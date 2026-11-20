@@ -2,7 +2,8 @@ import Testimonials from "@/components/v1/sections/shared/Testimonials";
 import { type Slide } from "@/components/v1/sections/shared/TestimonialsCarousel";
 
 // Same carousel layout as the homepage "Stories from production" section,
-// without a big title (the subtitle alone introduces it),
+// with the title and subtitle above the carousel instead of beside the
+// portrait, in this page's display face to match the H1,
 // with quotes from early-stage teams. Quotes are copied word for word from
 // the customer stories and testimonials already on the site.
 const STARTUP_SLIDES: Slide[] = [
@@ -60,11 +61,10 @@ export default function StartupStories() {
   return (
     <Testimonials
       slides={STARTUP_SLIDES}
+      title="Startups building on Inngest"
       body="Founders and early engineers on what it's like to build on Inngest."
       watermark
       compact
-      alignHeadingToQuote
-      portraitClassName="sm:max-w-none"
     />
   );
 }
