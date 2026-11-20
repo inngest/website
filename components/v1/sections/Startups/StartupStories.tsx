@@ -1,8 +1,8 @@
 import Testimonials from "@/components/v1/sections/shared/Testimonials";
 import { type Slide } from "@/components/v1/sections/shared/TestimonialsCarousel";
-import { HOME_SECTION_TITLE } from "@/components/v1/sections/shared/sectionTitle";
 
 // Same carousel layout as the homepage "Stories from production" section,
+// with the default uppercase display title so it matches this page's H1,
 // with quotes from early-stage teams. Quotes are copied word for word from
 // the customer stories and testimonials already on the site.
 const STARTUP_SLIDES: Slide[] = [
@@ -61,7 +61,6 @@ export default function StartupStories() {
     <Testimonials
       slides={STARTUP_SLIDES}
       title="Startups building on Inngest"
-      titleClassName={HOME_SECTION_TITLE}
       body="Founders and early engineers on what it's like to build on Inngest."
       watermark
       compact
