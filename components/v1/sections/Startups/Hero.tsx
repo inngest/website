@@ -5,7 +5,29 @@ import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
 import FormTestimonial from "@/components/v1/sections/shared/FormTestimonial";
 import HowItWorks from "./HowItWorks";
 import StartupForm from "./StartupForm";
+import {
+  FEATURES,
+  PLAN_NAMES,
+  type FeatureCell,
+} from "@/components/v1/sections/Pricing/plans";
 import { PROGRAM_RULES } from "./program";
+
+// What Pro includes, from the same comparison data as /pricing so the page
+// can't drift from the plan.
+const PRO_HIGHLIGHTS: { label: string; feature: string }[] = [
+  { label: "Executions", feature: "Executions" },
+  { label: "Concurrent steps", feature: "Concurrent steps" },
+  { label: "Seats", feature: "Seats" },
+  { label: "Max run length", feature: "Maximum run length" },
+];
+
+function proValue(featureName: string): string | null {
+  const cell: FeatureCell | undefined = FEATURES.find(
+    (f) => f.name === featureName
+  )?.plans[PLAN_NAMES.pro];
+  if (cell === undefined || typeof cell === "boolean") return null;
+  return typeof cell === "string" ? cell : cell.value;
+}
 
 const linkClassName = "underline hover:text-v1-frost/80";
 
@@ -57,6 +79,30 @@ export default function Hero() {
 
         <div className="flex flex-col gap-10">
           <div className="flex flex-col gap-4">
+            <h2 className="text-v1-heading-sm text-v1-frost">What you get</h2>
+            <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
+              <li>50% off the Pro plan for 12 months</li>
+              {PRO_HIGHLIGHTS.map(({ label, feature }) => {
+                const value = proValue(feature);
+                return value ? (
+                  <li key={feature}>
+                    {label}: {value}
+                  </li>
+                ) : null;
+              })}
+            </ul>
+            <p className="text-v1-body-sm-loose text-v1-frost/80">
+              Usage above those limits is billed at standard Pro rates.{" "}
+              <a
+                {...refLinkProps("/pricing?ref=startups")}
+                className={linkClassName}
+              >
+                Compare plans
+              </a>
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4 border-t border-v1-steel/20 pt-8">
             <h2 className="text-v1-heading-sm text-v1-frost">Who qualifies</h2>
             <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
               <li>
