@@ -2,7 +2,7 @@ import Image from "next/image";
 import ButtonLink from "@/components/v1/ButtonLink";
 import { refLinkProps } from "@/utils/v1/ref";
 import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
-import FormTestimonial from "@/components/v1/sections/shared/FormTestimonial";
+import HeroQuotes from "./HeroQuotes";
 import HowItWorks from "./HowItWorks";
 import StartupForm from "./StartupForm";
 import {
@@ -31,43 +31,48 @@ function proValue(featureName: string): string | null {
 
 const linkClassName = "underline hover:text-v1-frost/80";
 
-// H1 and intro, the three steps as cards, the customer logo strip, then
-// a grid with the application form on the left and the criteria and
-// social proof on the right.
+// Split hero like neon.com/startups: label, H1, offer and CTA on the left,
+// rotating customer quotes on the right. Then the logo strip, the three
+// steps, and a grid with the application form on the left and the offer
+// and criteria on the right.
 export default function Hero() {
   return (
     <section
       aria-labelledby="startups-hero-heading"
       className="mx-auto w-full max-w-[1440px] px-6 pb-20 pt-[88px] text-v1-frost sm:px-9 sm:pb-[100px] sm:pt-[104px] lg:px-0 lg:pb-[10px] lg:pt-[144px]"
     >
-      <h1
-        id="startups-hero-heading"
-        className="text-v1-display-sm text-center font-v1Display uppercase leading-[1.25] tracking-[-0.01em] [font-size:clamp(2.5rem,7.5vw,5rem)] lg:px-[70px]"
-      >
-        Startup Program
-      </h1>
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-[70px]">
+        <div className="flex flex-col items-start gap-6">
+          <p className="text-v1-eyebrow uppercase text-v1-accent-salmon">
+            Startup Program
+          </p>
+          <h1
+            id="startups-hero-heading"
+            className="font-v1Display uppercase leading-[1.1] tracking-[-0.01em] text-v1-frost [font-size:clamp(2.5rem,6vw,4.5rem)]"
+          >
+            Durable from day one.
+          </h1>
+          <p className="text-v1-body-lg-loose max-w-[560px] text-v1-frost">
+            Building something new? Qualifying startups get 50% off the Inngest
+            Pro plan for 12 months. Bootstrapped or venture-backed, the offer is
+            the same.
+          </p>
+          <ButtonLink href="#apply" variant="accent" size="md">
+            Apply now
+          </ButtonLink>
+        </div>
 
-      <p className="text-v1-body-lg-loose mx-auto mt-6 max-w-[760px] text-center text-v1-frost lg:mt-8">
-        Building something new? Qualifying startups get 50% off the Inngest Pro
-        plan for 12 months. Bootstrapped or venture-backed, the offer is the
-        same.
-      </p>
-
-      <div className="mt-8 flex justify-center">
-        <ButtonLink href="#apply" variant="accent" size="md">
-          Apply now
-        </ButtonLink>
+        <HeroQuotes />
       </div>
 
-      <HowItWorks />
-
-      {/* Social proof sits between the steps and the form, so the logos
-          land before the ask. */}
-      <div className="mt-12 lg:mt-[52px] lg:px-[70px]">
+      {/* Customer logos right under the hero, like Neon's investor strip. */}
+      <div className="mt-16 lg:mt-20 lg:px-[70px]">
         <div className="border-t border-v1-frost/[0.08] pt-6 lg:pt-8">
           <LogoStrip label="Trusted in production by" />
         </div>
       </div>
+
+      <HowItWorks />
 
       <div className="mt-12 grid grid-cols-1 gap-y-12 lg:mt-[52px] lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-x-12 lg:gap-y-0 lg:px-[70px]">
         <div
@@ -133,35 +138,6 @@ export default function Hero() {
               Approvals are at Inngest&apos;s discretion, and we may remove the
               discount if application details turn out to be inaccurate.
             </p>
-          </div>
-
-          <div className="border-t border-v1-steel/20 pt-8">
-            <FormTestimonial
-              logo={{
-                // Same lockup as the home LogoStrip; the spiral mark is
-                // taller than the wordmark, so it renders a bit taller
-                // than the Resend default to keep the letters even.
-                src: "/assets/customers/ordinal-logo-white.svg",
-                alt: "Ordinal",
-                width: 109,
-                height: 30,
-              }}
-              quote={
-                <>
-                  Inngest let us outsource all the infrastructure under our
-                  orchestration, to continue to scale Ordinal with just two
-                  engineers. Defining what needs to happen in code just makes
-                  sense to me.
-                </>
-              }
-              link={{ href: "/customers/ordinal?ref=startups-testimonial" }}
-              caption={
-                <>
-                  <span className="block">Francisco Delgado</span>
-                  <span className="block">Co-founder, Ordinal</span>
-                </>
-              }
-            />
           </div>
 
           <div className="flex flex-row items-center gap-4 border-t border-v1-steel/20 pt-8">
