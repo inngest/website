@@ -48,7 +48,7 @@ export default function Hero() {
             Durable from day one.
           </h1>
           <p className="text-v1-body-lg-loose max-w-[560px] text-v1-frost">
-            Ship reliable workflows and AI agents without building the
+            Ship reliable workflows and agents without building the
             infrastructure underneath. Bootstrapped or venture-backed, the
             offer is the same.
           </p>
