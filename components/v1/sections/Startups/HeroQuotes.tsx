@@ -59,7 +59,8 @@ const QUOTES = [
   },
 ];
 
-// Logos render at one shared height so the tab row reads evenly.
+// Logos share one max height and shrink to fit their column, so the tab
+// row stays on one line at narrow widths.
 const LOGO_HEIGHT = 22;
 
 export default function HeroQuotes() {
@@ -86,7 +87,7 @@ export default function HeroQuotes() {
       <div
         role="tablist"
         aria-label="Choose a customer"
-        className="flex flex-wrap items-center gap-x-8 gap-y-4"
+        className="grid grid-cols-4 items-center gap-x-6"
       >
         {QUOTES.map((item, i) => (
           <button
@@ -96,7 +97,7 @@ export default function HeroQuotes() {
             aria-selected={i === active}
             aria-label={item.label}
             onClick={() => go(i)}
-            className="cursor-pointer"
+            className="flex min-w-0 cursor-pointer items-center"
           >
             <img
               src={item.logo.src}
@@ -105,10 +106,10 @@ export default function HeroQuotes() {
               width={Math.round((item.logo.width / item.logo.height) * LOGO_HEIGHT)}
               height={LOGO_HEIGHT}
               className={cn(
-                "block w-auto motion-safe:transition-opacity motion-safe:duration-500",
+                "block h-auto max-w-full object-contain object-left motion-safe:transition-opacity motion-safe:duration-500",
                 i === active ? "opacity-100" : "opacity-25 hover:opacity-60"
               )}
-              style={{ height: LOGO_HEIGHT }}
+              style={{ maxHeight: LOGO_HEIGHT }}
             />
           </button>
         ))}
