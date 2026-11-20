@@ -2,46 +2,41 @@ import Image from "next/image";
 import ButtonLink from "@/components/v1/ButtonLink";
 import { refLinkProps } from "@/utils/v1/ref";
 import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
-import HeroQuotes from "./HeroQuotes";
+import FormTestimonial from "@/components/v1/sections/shared/FormTestimonial";
+import { PLAN_NAMES, getPlan } from "@/components/v1/sections/Pricing/plans";
 import HowItWorks from "./HowItWorks";
 import StartupForm from "./StartupForm";
-import {
-  FEATURES,
-  PLAN_NAMES,
-  type FeatureCell,
-} from "@/components/v1/sections/Pricing/plans";
 import { PROGRAM_RULES } from "./program";
-
-// What Pro includes, from the same comparison data as /pricing so the page
-// can't drift from the plan.
-const PRO_HIGHLIGHTS: { label: string; feature: string }[] = [
-  { label: "Executions", feature: "Executions" },
-  { label: "Concurrent steps", feature: "Concurrent steps" },
-  { label: "Seats", feature: "Seats" },
-  { label: "Max run length", feature: "Maximum run length" },
-];
-
-function proValue(featureName: string): string | null {
-  const cell: FeatureCell | undefined = FEATURES.find(
-    (f) => f.name === featureName
-  )?.plans[PLAN_NAMES.pro];
-  if (cell === undefined || typeof cell === "boolean") return null;
-  return typeof cell === "string" ? cell : cell.value;
-}
 
 const linkClassName = "underline hover:text-v1-frost/80";
 
-// Split hero like neon.com/startups: label, H1, offer and CTA on the left,
-// rotating customer quotes on the right. Then the logo strip, the three
-// steps, and a grid with the application form on the left and the offer
-// and criteria on the right.
+/** 1_000_000 → "1M", 100 → "100". */
+function compact(n: number | string): string {
+  if (typeof n !== "number") return n;
+  if (n >= 1_000_000) return `${n / 1_000_000}M`;
+  if (n >= 1_000) return `${n / 1_000}K`;
+  return String(n);
+}
+
+// Headline offer, with Pro's included limits from the same plan data as
+// /pricing so the page can't drift from the plan.
+const pro = getPlan(PLAN_NAMES.pro).cost;
+const OFFER = [
+  "50% off Pro for 12 months",
+  `${compact(pro.includedRuns)} executions a month`,
+  `${compact(pro.includedConcurrency)} concurrent steps`,
+];
+
+// Hero: label, H1, intro and CTA on the left; the offer on the right (like
+// braintrust.dev/startups). Then the logo strip, the steps as a flow right
+// above the form, and the form with the criteria and one quote beside it.
 export default function Hero() {
   return (
     <section
       aria-labelledby="startups-hero-heading"
       className="mx-auto w-full max-w-[1440px] px-6 pb-20 pt-[88px] text-v1-frost sm:px-9 sm:pb-[100px] sm:pt-[104px] lg:px-0 lg:pb-[10px] lg:pt-[144px]"
     >
-      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:px-[70px]">
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:px-[70px]">
         <div className="flex flex-col items-start gap-6">
           <p className="text-v1-eyebrow uppercase text-v1-accent-salmon">
             Startup Program
@@ -53,19 +48,46 @@ export default function Hero() {
             Durable from day one.
           </h1>
           <p className="text-v1-body-lg-loose max-w-[560px] text-v1-frost">
-            Building something new? Qualifying startups get 50% off the Inngest
-            Pro plan for 12 months. Bootstrapped or venture-backed, the offer is
-            the same.
+            Ship reliable workflows and AI agents without building the
+            infrastructure underneath. Bootstrapped or venture-backed, the
+            offer is the same.
           </p>
           <ButtonLink href="#apply" variant="accent" size="md">
             Apply now
           </ButtonLink>
         </div>
 
-        <HeroQuotes />
+        <div className="flex flex-col gap-6 lg:border-l lg:border-v1-steel/35 lg:pl-12">
+          <ul className="flex flex-col gap-3">
+            {OFFER.map((item) => (
+              <li
+                key={item}
+                className="flex items-baseline gap-3 text-v1-frost [font-size:clamp(1.5rem,2.6vw,2rem)] leading-[1.2] tracking-[-0.01em]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="font-v1Mono text-[0.75em] text-v1-accent-salmon"
+                >
+                  +
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <p className="text-v1-caption max-w-[440px] text-v1-frost/70">
+            For new customers founded in the last{" "}
+            {PROGRAM_RULES.maxCompanyAgeYears} years with{" "}
+            {PROGRAM_RULES.minEmployees} to {PROGRAM_RULES.maxEmployees}{" "}
+            employees, bootstrapped or raised {PROGRAM_RULES.minRaisedLabel} to{" "}
+            {PROGRAM_RULES.maxRaisedLabel}. Usage above Pro limits is billed at
+            standard rates.{" "}
+            <a {...refLinkProps("/pricing?ref=startups")} className={linkClassName}>
+              Compare plans
+            </a>
+          </p>
+        </div>
       </div>
 
-      {/* Customer logos right under the hero, like Neon's investor strip. */}
       <div className="mt-16 lg:mt-20 lg:px-[70px]">
         <div className="border-t border-v1-frost/[0.08] pt-6 lg:pt-8">
           <LogoStrip label="Trusted in production by" />
@@ -84,30 +106,6 @@ export default function Hero() {
 
         <div className="flex flex-col gap-10">
           <div className="flex flex-col gap-4">
-            <h2 className="text-v1-heading-sm text-v1-frost">What you get</h2>
-            <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
-              <li>50% off the Pro plan for 12 months</li>
-              {PRO_HIGHLIGHTS.map(({ label, feature }) => {
-                const value = proValue(feature);
-                return value ? (
-                  <li key={feature}>
-                    {label}: {value}
-                  </li>
-                ) : null;
-              })}
-            </ul>
-            <p className="text-v1-body-sm-loose text-v1-frost/80">
-              Usage above those limits is billed at standard Pro rates.{" "}
-              <a
-                {...refLinkProps("/pricing?ref=startups")}
-                className={linkClassName}
-              >
-                Compare plans
-              </a>
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-4 border-t border-v1-steel/20 pt-8">
             <h2 className="text-v1-heading-sm text-v1-frost">Who qualifies</h2>
             <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
               <li>
@@ -125,10 +123,7 @@ export default function Hero() {
             </ul>
             <p className="text-v1-body-sm-loose text-v1-frost/80">
               In Y Combinator?{" "}
-              <a
-                {...refLinkProps("/yc?ref=startups")}
-                className={linkClassName}
-              >
+              <a {...refLinkProps("/yc?ref=startups")} className={linkClassName}>
                 Request the YC deal
               </a>{" "}
               instead.
@@ -138,6 +133,32 @@ export default function Hero() {
               Approvals are at Inngest&apos;s discretion, and we may remove the
               discount if application details turn out to be inaccurate.
             </p>
+          </div>
+
+          <div className="border-t border-v1-steel/20 pt-8">
+            <FormTestimonial
+              logo={{
+                src: "/assets/customers/ordinal-logo-white.svg",
+                alt: "Ordinal",
+                width: 109,
+                height: 30,
+              }}
+              quote={
+                <>
+                  Inngest let us outsource all the infrastructure under our
+                  orchestration, to continue to scale Ordinal with just two
+                  engineers. Defining what needs to happen in code just makes
+                  sense to me.
+                </>
+              }
+              link={{ href: "/customers/ordinal?ref=startups-testimonial" }}
+              caption={
+                <>
+                  <span className="block">Francisco Delgado</span>
+                  <span className="block">Co-founder, Ordinal</span>
+                </>
+              }
+            />
           </div>
 
           <div className="flex flex-row items-center gap-4 border-t border-v1-steel/20 pt-8">
