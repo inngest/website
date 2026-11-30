@@ -7,7 +7,7 @@ import SharedFaq, {
  * Temporal-specific question set.
  */
 
-const FAQS: FaqItem[] = [
+export const FAQS: FaqItem[] = [
   {
     id: "temporal-alternative",
     question: "Is there a Temporal alternative?",
