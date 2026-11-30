@@ -916,7 +916,7 @@ function Door({
             <span
               className={
                 needsHold
-                  ? `${DOOR_LABEL} self-start rounded-full bg-[#020202] px-3 py-1 !text-[13px] text-white motion-safe:animate-hold-bob`
+                  ? `${DOOR_LABEL} self-start whitespace-nowrap rounded-full bg-[#020202] px-3 py-1 !text-[12px] !tracking-[1px] text-white motion-safe:animate-hold-bob`
                   : DOOR_LABEL
               }
             >
