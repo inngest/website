@@ -42,7 +42,7 @@ const BLOG_DIR = path.join(process.cwd(), "content/blog");
 type Scope = {
   path: string;
   heading: string;
-  // Optional <title> override. The on-page H1 stays `heading`.
+  // Optional document title, used as written. The visible H1 stays `heading`.
   metaTitle?: string;
   subtitle?: string;
   showSubtitle?: boolean;
@@ -283,15 +283,11 @@ export async function generateMetadata({
   if (!post) return {};
   const scope = post.data;
   // `absolute` so the root "%s | Inngest" template doesn't append a
-  // second "Inngest" after "… - Inngest Blog". `metaTitle` overrides the
-  // <title> when the SEO title should differ from the on-page H1.
-  const titleBase =
-    typeof scope.metaTitle === "string" && scope.metaTitle.trim()
-      ? scope.metaTitle.trim()
-      : scope.heading;
-  const title = titleBase.endsWith(" - Inngest Blog")
-    ? titleBase
-    : `${titleBase} - Inngest Blog`;
+  // second "Inngest" after "… - Inngest Blog". `metaTitle` is the
+  // document title as written; otherwise the visible heading is used.
+  const title = scope.metaTitle?.trim()
+    ? scope.metaTitle.trim()
+    : `${scope.heading} - Inngest Blog`;
   const description = scope.subtitle ?? "";
   const url = `${process.env.NEXT_PUBLIC_HOST ?? ""}${scope.path}`;
   // `getFullURL` leaves an already-absolute URL (e.g. a cdn.inngest.com
