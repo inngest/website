@@ -517,6 +517,11 @@ module.exports = {
       keyframes: {
         // 12 Days: the yellow frame around a lesson video breathes, to
         // say "tap to watch".
+        // 12 Days: today's "Press and hold to open" pill bobs.
+        "hold-bob": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-4px)" },
+        },
         "lesson-glow": {
           "0%, 100%": { opacity: "1", boxShadow: "inset 0 0 0 0 #F7DA10" },
           "50%": { opacity: "0.55", boxShadow: "inset 0 0 0 4px #F7DA10" },
@@ -592,6 +597,7 @@ module.exports = {
         },
       },
       animation: {
+        "hold-bob": "hold-bob 1.2s ease-in-out infinite",
         "lesson-glow": "lesson-glow 1.6s ease-in-out infinite",
         "ac-pulse": "ac-pulse 6s ease-out infinite both",
         "ac-card": "ac-card 160ms ease-out",

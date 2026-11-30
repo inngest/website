@@ -32,6 +32,33 @@ export const COURSE_REPO = {
   href: "https://github.com/inngest/12-days-of-workflows/blob/main/README.md",
 } as const;
 
+/**
+ * Each day's folder in the course repo, in day order. The folder names
+ * don't always match the lesson titles, so they're listed here.
+ */
+const DAY_REPO_DIRS = [
+  "01-survive-failure",
+  "02-fail-fast",
+  "03-split-the-work",
+  "04-wait-for-a-human",
+  "05-deliver-on-the-25th",
+  "06-one-user-per-lane",
+  "07-respect-rate-limits",
+  "08-wait-for-quiet",
+  "09-send-to-everyone",
+  "10-paid-users-first",
+  "11-batch-the-boring-stuff",
+  "12-measure-what-works",
+];
+
+/** The open door's "Code on GitHub" link: that day's folder. */
+export function dayRepoHref(day: number): string {
+  const dir = DAY_REPO_DIRS[day - 1];
+  return dir
+    ? `https://github.com/inngest/12-days-of-workflows/tree/main/days/${dir}`
+    : COURSE_REPO.href;
+}
+
 /** Year the calendar runs. */
 export const YEAR = 2026;
 

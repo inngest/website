@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import {
   COURSE_REPO,
+  dayRepoHref,
   CALENDAR,
   CALENDAR_JOIN,
   DAY_ZERO,
@@ -648,6 +649,9 @@ function Door({
 
   // Holding today's door creaks it open a little, as a preview.
   const creak = needsHold ? hold * 24 : 0;
+  // Until then, today's door peeks open every few seconds on its own,
+  // showing a sliver of the lesson behind it: "this one opens".
+  const peek = needsHold && !open && hold === 0 && !reduceMotion;
 
   const opensOn = unlockLabel(day.day);
 
@@ -723,7 +727,7 @@ function Door({
                 {day.docs.label} docs <span aria-hidden="true">→</span>
               </Link>
               <a
-                href={COURSE_REPO.href}
+                href={dayRepoHref(day.day)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-v1Label text-[13px] underline-offset-4 hover:underline"
@@ -812,11 +816,22 @@ function Door({
               ? reduceMotion
                 ? { opacity: 0 }
                 : { rotateY: -92, opacity: 0 }
+              : peek
+              ? { rotateY: PEEK_KEYFRAMES, opacity: 1 }
               : { rotateY: reduceMotion ? 0 : -creak, opacity: 1 }
           }
           transition={
             reduceMotion
               ? { duration: 0.2 }
+              : peek
+              ? {
+                  rotateY: {
+                    duration: 3.2,
+                    times: PEEK_TIMES,
+                    ease: "easeInOut",
+                    repeat: Infinity,
+                  },
+                }
               : hold > 0
               ? { duration: 0 }
               : open
@@ -898,7 +913,13 @@ function Door({
 
             <span className="text-[16px] leading-[1.3]">{day.teaser}</span>
 
-            <span className={DOOR_LABEL}>
+            <span
+              className={
+                needsHold
+                  ? `${DOOR_LABEL} self-start rounded-full bg-[#020202] px-3 py-1 !text-[13px] text-white motion-safe:animate-hold-bob`
+                  : DOOR_LABEL
+              }
+            >
               {needsHold
                 ? hold > 0
                   ? "Keep holding…"
@@ -941,6 +962,13 @@ const DOOR_BORDER = {
   borderBottomWidth: 7,
   borderStyle: "solid",
 } as const;
+
+/**
+ * Today's door, waiting: shut, then swings open a crack and wobbles
+ * shut again, once every 3.2s.
+ */
+const PEEK_KEYFRAMES = [0, 0, -16, -9, -13, 0];
+const PEEK_TIMES = [0, 0.55, 0.68, 0.76, 0.84, 1];
 
 /** Small spaced-out labels: "Day", "Locked", "Opens December 11". */
 const DOOR_LABEL =
