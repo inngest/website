@@ -124,6 +124,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Steps",
       href: `/docs/durable-execution/primitives/step-run?ref=${REF}-day-1`,
     },
+    youtubeId: "EoFI_Bmzb4g", // TEMP: test video, drop this commit before merging
   },
   {
     day: 2,
