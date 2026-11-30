@@ -98,8 +98,12 @@ export interface WorkflowDay {
   /** Short, real SDK code. Keep it to a few lines; the door is small. */
   code: string;
   docs: { label: string; href: string };
-  /** The lesson video, once it's cut. Until then the door shows a slot. */
-  video?: string;
+  /**
+   * The lesson's YouTube video ID: the part after `v=` (or after
+   * `youtu.be/`). Unlisted videos work. Until it's set, the door shows
+   * a "video coming" slot.
+   */
+  youtubeId?: string;
 }
 
 /**

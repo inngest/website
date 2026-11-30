@@ -23,6 +23,7 @@ import {
 } from "@/components/v1/sections/TwelveDays/data";
 import { buttonClass } from "@/components/v1/sections/TwelveDays/poster";
 import JoinForm from "@/components/v1/sections/TwelveDays/JoinForm";
+import LessonVideo from "@/components/v1/sections/TwelveDays/LessonVideo";
 import { copyText } from "@/components/v1/sections/TwelveDays/copyText";
 import { handleStartFreeClick } from "@/utils/v1/startFreeCta";
 import { trackInstallCopy } from "@/utils/v1/trackInstallCopy";
@@ -671,13 +672,11 @@ function Door({
               Lesson {day.day} · {day.primitive}
             </p>
             {/* Lesson video, or its slot until it's cut. */}
-            {day.video ? (
-              <video
-                src={day.video}
-                controls
-                playsInline
-                preload="metadata"
-                className="aspect-video w-full rounded-md border-2 border-[#020202] bg-[#020202]"
+            {day.youtubeId ? (
+              <LessonVideo
+                youtubeId={day.youtubeId}
+                day={day.day}
+                primitive={day.primitive}
               />
             ) : (
               <div

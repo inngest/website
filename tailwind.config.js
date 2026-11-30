@@ -515,6 +515,12 @@ module.exports = {
         "v1-wipe": "cubic-bezier(0.7, 0, 0.15, 1)",
       },
       keyframes: {
+        // 12 Days: the yellow frame around a lesson video breathes, to
+        // say "tap to watch".
+        "lesson-glow": {
+          "0%, 100%": { opacity: "1", boxShadow: "inset 0 0 0 0 #F7DA10" },
+          "50%": { opacity: "0.55", boxShadow: "inset 0 0 0 4px #F7DA10" },
+        },
         // Annotated code: note pills glow in turn every few seconds until
         // the reader opens a note; note cards fade in.
         "ac-pulse": {
@@ -586,6 +592,7 @@ module.exports = {
         },
       },
       animation: {
+        "lesson-glow": "lesson-glow 1.6s ease-in-out infinite",
         "ac-pulse": "ac-pulse 6s ease-out infinite both",
         "ac-card": "ac-card 160ms ease-out",
         "start-here": "start-here 3.2s ease-in-out infinite",
