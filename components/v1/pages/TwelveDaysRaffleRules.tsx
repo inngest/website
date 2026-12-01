@@ -63,7 +63,7 @@ const RULES: { id: string; title: string; body: ReactNode }[] = [
         sponsored by {SPONSOR}, {SPONSOR_ADDRESS} (&ldquo;Sponsor&rdquo;).
         Questions: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. The Raffle is
         not sponsored, endorsed or administered by, or associated with, Garmin,
-        Bambu Lab, Sony, Ember, Amazon, Nintendo, LEGO, Breville, Meta or any
+        Bambu Lab, Sony, Ember, Amazon, Nintendo, LEGO, Breville, Apple or any
         other prize manufacturer. CodeTV, Sponsor&rsquo;s partner for the 12
         Days of Workflows livestream, does not administer the Raffle.
       </p>
