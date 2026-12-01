@@ -29,6 +29,7 @@ import {
   ReportTableOfContents,
   ReportMobileContentsBar,
 } from "@/components/Blog/Report";
+import { refLinkProps } from "@/utils/v1/ref";
 
 const ARTICLE_BODY_ID = "blog-article-body";
 
@@ -41,6 +42,8 @@ const BLOG_DIR = path.join(process.cwd(), "content/blog");
 type Scope = {
   path: string;
   heading: string;
+  // Optional document title, used as written. The visible H1 stays `heading`.
+  metaTitle?: string;
   subtitle?: string;
   showSubtitle?: boolean;
   author?: string | string[];
@@ -251,9 +254,23 @@ function extractArticleHeadings(content: string): BlogTocItem[] {
 }
 
 export function generateStaticParams(): { slug: string }[] {
-  return loadAllPostsMeta()
-    .filter((p) => !p.data.redirect)
-    .map((p) => ({ slug: p.slug }));
+  const posts = loadAllPostsMeta().filter((p) => !p.data.redirect);
+
+  // The <title>, H1, Open Graph title and /blog listing all come from
+  // `heading`. A post without one ships as "undefined - Inngest Blog" and
+  // silently drops out of /blog, so fail the build instead.
+  const missingHeading = posts
+    .filter(
+      (p) => typeof p.data.heading !== "string" || p.data.heading.trim() === ""
+    )
+    .map((p) => p.slug);
+  if (missingHeading.length > 0) {
+    throw new Error(
+      `Blog posts missing a "heading" in front matter: ${missingHeading.join(", ")}`
+    );
+  }
+
+  return posts.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({
@@ -266,8 +283,11 @@ export async function generateMetadata({
   if (!post) return {};
   const scope = post.data;
   // `absolute` so the root "%s | Inngest" template doesn't append a
-  // second "Inngest" after "… - Inngest Blog".
-  const title = `${scope.heading} - Inngest Blog`;
+  // second "Inngest" after "… - Inngest Blog". `metaTitle` is the
+  // document title as written; otherwise the visible heading is used.
+  const title = scope.metaTitle?.trim()
+    ? scope.metaTitle.trim()
+    : `${scope.heading} - Inngest Blog`;
   const description = scope.subtitle ?? "";
   const url = `${process.env.NEXT_PUBLIC_HOST ?? ""}${scope.path}`;
   // `getFullURL` leaves an already-absolute URL (e.g. a cdn.inngest.com
@@ -616,7 +636,7 @@ function RelatedContent({ posts }: { posts: RelatedPost[] }) {
                 way — rather than `asChild` — avoids cloneElement/
                 Children.only, so this whole tree can render in a Server
                 Component without the lazy-child RSC failure. */}
-            <Link href={`/blog/${p.slug}`} className="block h-full rounded-lg">
+            <Link {...refLinkProps(`/blog/${p.slug}`)} className="block h-full rounded-lg">
               <SpotlightFrame
                 tilt
                 className="h-full"
