@@ -12,9 +12,8 @@ import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
  * heartbeat, one of those six is retried once, one sleeps, one waits.
  *
  * Inngest executions = runs × (steps + 1) = 9 per run.
- *   Pro is $99 with 1M included, then $50 / million.
- *   Business is $499 with 10M included, then $25 / million.
- *   The figure is whichever plan is cheaper.
+ *   Pro is $99 with 1M included and up to 100 concurrent steps.
+ *   Business is $499 with 10M included and 500 concurrent steps.
  *
  * Temporal Actions per run = 16:
  *   1 workflow start + 6 activities + 1 retry + 6 heartbeats + 1 timer + 1 signal.
@@ -24,44 +23,48 @@ import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
  *   greater of $500 and 10% of usage.
  *   The figure is whichever plan is cheaper. Storage and workers are excluded.
  *
- * 100k runs → 0.9M executions ($99 Pro) and 1.6M Actions ($88 Developer).
- * 1M runs → 9M executions ($499 Pro or Business) and 16M Actions ($880 Developer).
- * 10M runs → 90M executions ($2,499 Business) and 160M Actions
- * ($4,862.50 overage + $500 plan fee = $5,362.50, shown as $5,360).
+ * The cards start from Inngest execution volume, then convert the same
+ * workload to Temporal Actions using the 9:16 ratio above.
+ *
+ * 100k executions → ~177.8k Actions
+ * ($99 Pro vs ~$10 Temporal Developer).
+ * 1M executions → ~1.78M Actions
+ * ($99 Pro vs ~$98 Temporal Developer).
+ * 10M executions → ~17.78M Actions
+ * ($499 Business vs ~$978 Temporal Developer).
  */
 
 const INNGEST_UNITS = 9;
 const TEMPORAL_UNITS = 16;
 
 const VOLUMES: {
-  runs: string;
+  volume: string;
   label: string;
   temporal: string;
   inngest: string;
-  note: string;
+  scenario: string;
   painful?: boolean;
 }[] = [
   {
-    runs: "100,000 runs a month",
+    volume: "100,000 executions",
     label: "Where teams start",
-    temporal: "$88",
+    temporal: "$10",
     inngest: "$99",
-    note: "Developer plan, no base fee. Temporal is the smaller invoice.",
+    scenario: "On Inngest · equivalent to ~178K Temporal Actions",
   },
   {
-    runs: "1 million runs a month",
+    volume: "1 million executions",
     label: "Growth",
-    temporal: "$880",
-    inngest: "$499",
-    note: "The bills cross. Temporal is still on Developer, and the invoice is already higher.",
-    painful: true,
+    temporal: "$98",
+    inngest: "$99",
+    scenario: "On Inngest · equivalent to ~1.78M Temporal Actions",
   },
   {
-    runs: "10 million runs a month",
+    volume: "10 million executions",
     label: "At scale",
-    temporal: "$5,360",
-    inngest: "$2,499",
-    note: "Same run, a hundred times the volume. Workers and Active Storage for every open run are still not in Temporal’s number.",
+    temporal: "$978",
+    inngest: "$499",
+    scenario: "On Inngest · equivalent to ~17.8M Temporal Actions",
     painful: true,
   },
 ];
@@ -100,7 +103,9 @@ export default function PricingScale() {
         id="ct-pricing-heading"
         title="Cheap to start, then what?"
         titleClassName="lg:max-w-[1100px]"
-        body="Temporal’s Actions conceal more than Inngest counts for the same work. Every workflow start, every activity attempt, every timer, signal, and heartbeat—all actions, all billed."
+        body={
+          'Temporal intentionally makes it easy to get stuck in—literally. "Actions" burn down at nearly double the rate for the same work on Inngest, making scale painful.'
+        }
         bodyClassName="max-w-[640px]"
       />
 
@@ -118,7 +123,7 @@ export default function PricingScale() {
             </p>
             <Meter units={INNGEST_UNITS} max={TEMPORAL_UNITS} tone="frost" />
             <p className="text-v1-body-sm mt-4 text-v1-frost/70">
-              Executions. The run, plus the eight steps you wrote.
+              Executions: The run, plus the eight steps you wrote.
             </p>
           </div>
           <div>
@@ -130,8 +135,8 @@ export default function PricingScale() {
             </p>
             <Meter units={TEMPORAL_UNITS} max={TEMPORAL_UNITS} tone="salmon" />
             <p className="text-v1-body-sm mt-4 text-v1-frost/70">
-              Actions. A workflow start, six long steps each as an activity and
-              a heartbeat, one retry, a timer, and a signal.
+              Actions: Workflow start, six steps, six heartbeats, a retry, timer,
+              and signal.
             </p>
           </div>
         </motion.div>
@@ -139,7 +144,7 @@ export default function PricingScale() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {VOLUMES.map((volume, i) => (
             <motion.div
-              key={volume.runs}
+              key={volume.volume}
               {...reveals.item(i + 1)}
               className="flex flex-col gap-6 border-2 border-v1-frost p-6 sm:p-8"
             >
@@ -148,8 +153,11 @@ export default function PricingScale() {
                   {volume.label}
                 </p>
                 <h3 className="font-v1Heading text-[28px] leading-[1.15] tracking-[-0.02em] text-v1-frost">
-                  {volume.runs}
+                  {volume.volume}
                 </h3>
+                <p className="text-v1-body-sm mt-2 text-v1-frost/70">
+                  {volume.scenario}
+                </p>
               </div>
               <dl className="flex flex-col gap-4">
                 <div className="flex items-baseline justify-between gap-4 border-b border-v1-frost/20 pb-4">
@@ -171,18 +179,15 @@ export default function PricingScale() {
                   </dd>
                 </div>
               </dl>
-              <p className="text-v1-body-sm text-v1-frost/70">{volume.note}</p>
             </motion.div>
           ))}
         </div>
 
         <p className="max-w-[820px] font-v1Body text-[12px] leading-4 text-v1-frost/60">
-          Cheaper published plan, platform invoice only. One 8-step run — six
-          heartbeats, one retry, a sleep, and a wait — is 9 Inngest executions
-          and 16 Temporal Actions. Temporal Developer is $50/M plus 10% support;
-          Business includes 2.5M, then volume rates, and the greater of $500 and
-          10% of usage. Inngest Pro is $99 with 1M then $50/M, Business is $499
-          with 10M then $25/M, and storage and workers are excluded.
+          Scenario assumptions: one 8-step run with six heartbeats, one retry, a
+          sleep, and a wait. Temporal Actions are Inngest executions × 16 ÷ 9.
+          Temporal worker capacity and storage are excluded. Figures use the
+          applicable published plan and round to the nearest dollar.
         </p>
       </div>
     </Section>
