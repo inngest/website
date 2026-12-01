@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "motion/react";
 import { reveals } from "@/utils/v1/reveals";
 import {
@@ -118,6 +119,16 @@ export default function RaffleSection({ now }: { now: Date | null }) {
         </div>
 
         <PrizeCalendar today={today} entered={days} now={now} />
+
+        <p className="max-w-[760px] font-v1Label text-[13px] leading-[1.5] text-[#020202]/80">
+          {RAFFLE.rules.lead}{" "}
+          <Link
+            href={RAFFLE.rules.href}
+            className="underline underline-offset-4 hover:no-underline"
+          >
+            {RAFFLE.rules.label}
+          </Link>
+        </p>
       </div>
     </section>
   );
