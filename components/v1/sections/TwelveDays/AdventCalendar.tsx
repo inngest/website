@@ -448,7 +448,6 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
             style={{
               ...DOOR_BORDER,
               backgroundColor: COLORS.salmon,
-              backgroundImage: SHUTTER_SLATS,
             }}
           >
             <span
@@ -758,8 +757,8 @@ function Door({
         >
           {/* Front face, after Savannah's door design: day and number,
               lock state, the illustration breaking out of its window,
-              the teaser, the date and a pull handle, on a slatted
-              shutter. Today's door bounces on its bottom edge until it's
+              the teaser, the date and a pull handle.
+              Today's door bounces on its bottom edge until it's
               opened (CSS transform only). */}
           <motion.span
             key={rattle}
@@ -770,7 +769,6 @@ function Door({
             style={{
               ...DOOR_BORDER,
               backgroundColor: face.bg,
-              backgroundImage: SHUTTER_SLATS,
             }}
             // A locked shutter rattles in its frame when tapped.
             animate={
@@ -870,10 +868,6 @@ const DOOR_LABEL =
   "font-sans text-[15px] font-normal uppercase leading-[1.5] tracking-[2.25px]";
 
 const HANDLE = "#F7DA10";
-
-/** A locker shutter's slats: thin dark lines across the door's face. */
-const SHUTTER_SLATS =
-  "repeating-linear-gradient(to bottom, transparent 0 26px, rgb(2 2 2 / 0.12) 26px 29px)";
 
 /** The window's size in the design, which the art positions are in. */
 const ART_WINDOW = { w: 295.5, h: 208 };
