@@ -38,6 +38,12 @@ export const metadata: Metadata = {
       },
     ],
   },
+  verification: {
+    other: {
+      // Meta (Facebook/Instagram) domain verification for the Inngest business portfolio
+      "facebook-domain-verification": "6wclm50824brwzlcdxwql59rrugkjz",
+    },
+  },
 };
 
 // Root layout is intentionally chrome-free: it only sets up <html>/<body>,
