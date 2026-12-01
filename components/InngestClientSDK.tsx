@@ -6,12 +6,19 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useAnonymousID } from "src/shared/trackingHooks";
 import { useFirstTouch } from "src/shared/firstTouch";
 import { trackPageView } from "src/utils/tracking";
+import { useConsent } from "@/utils/consent";
 
 export function PageViews() {
   const { anonymousID, existing } = useAnonymousID();
   // Capture/persist first-touch attribution (utm_*, ref, landing_url, referrer).
   // The hook is a no-op on subsequent visits because the cookie already exists.
   useFirstTouch();
+  // The Inngest website tracker only loads once the visitor allows
+  // Performance (utils/consent.ts). Events recorded before then stay in
+  // `window._inngestQueue` and are sent when it loads. Forms don't depend
+  // on it; they go through /api/forms/submit.
+  const allowed = useConsent("performance");
+  if (!allowed) return null;
 
   return (
     <Script
