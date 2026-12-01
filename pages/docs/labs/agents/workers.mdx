@@ -90,7 +90,7 @@ export const work = sandbox({
 });
 ```
 
-`system`, `tools`, `sandboxes`, and `skills` can also be functions of the run. `id`, `triggers`, `thread`, `inbox`, `card`, and `discovery` must be plain values, because Inngest reads them when your app syncs. See [The definition](/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition).
+`system`, `tools`, `sandboxes`, and `skills` can also be functions of the run. `id`, `triggers`, `thread`, `card`, and `discovery` must be plain values, because Inngest reads them when your app syncs. See [The definition](/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition).
 
 ## Serve from `fetch`
 
@@ -121,12 +121,12 @@ The client is the same as on any host:
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "support",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -139,7 +139,7 @@ Turn on the `nodejs_compat` compatibility flag, as [Serve functions](/docs/durab
 - **Nothing is read at import time.** Read bindings inside a function, never at the top of a module.
 - **Keep field functions free of side effects.** They run again when a run resumes.
 - **Other entry points need `setEnv()` too.** A `scheduled` handler that sends events calls `setEnv(env)` first.
-- **No storage to bind.** Threads, history, and `kv.thread` are held by Inngest, so there's nothing to set up in D1 or KV.
+- **No storage to bind.** Threads and history are held by Inngest, so there's nothing to set up in D1 or KV.
 
 ## Next steps
 

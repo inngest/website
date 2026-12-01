@@ -1,17 +1,17 @@
 import { Info, AnnotatedCode, Annotation } from "shared/Docs/mdx";
 
 export const metaTitle = "Threads | Inngest Agents";
-export const description = "Group an Inngest agent's events into threads: name a thread from your events, see what a thread keeps between runs, keep your own state on it, and watch more events.";
+export const description = "Group an Inngest agent's events into threads: name a thread from your events, see what a thread keeps between runs, and watch more events.";
 
 # Threads
 
-> Group related events into one conversation, so every run on it shares the model's history and your state.
+> Group related events into one conversation, so every run on it shares the model's history.
 
 <Info>
   Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. [What's Labs?](/docs/labs?ref=docs-labs-agents-threads)
 </Info>
 
-A thread is one conversation with an agent, such as a support ticket, a customer, or a pull request. Runs on the same thread see the same model history, the same sandbox, and the same values you stored. A run ends when it has handled its messages, and the next message on the thread starts a new run that picks up where the last one stopped.
+A thread is one conversation with an agent, such as a support ticket, a customer, or a pull request. Runs on the same thread see the same model history and the same sandbox. A run ends when it has handled its messages, and the next message on the thread starts a new run that picks up where the last one stopped.
 
 ## Name a thread
 
@@ -27,14 +27,14 @@ import { claude } from "../models/claude";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web.",
 });
 ```
 
 <Annotation id="thread" lines="8" tease="one thread per PR" title="thread" href="/docs/labs/agents/reference?ref=docs-labs-agents-threads#thread-keys-and-inbox-sources" linkText="Thread keys">
-Every event about pull request 42 lands on the thread with key `"42"`. The key is always a string.
+Every event about pull request 42 lands on the thread with key `"42"`. A key must be a string, so `string(int(...))` turns the number `pr` into one.
 </Annotation>
 
 </AnnotatedCode>
@@ -83,10 +83,13 @@ A thread keeps these between runs, with nothing for you to configure:
 - **The model's history.** The [loop](/docs/labs/agents/models?ref=docs-labs-agents-threads) saves it after each batch, so the next run's model sees the whole conversation. Long histories are summarized automatically.
 - **Unhandled messages.** A message that a run didn't get to, for example because the run failed, is delivered first to the next run on the thread.
 - **Sandboxes.** Each [sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-threads) belongs to its thread. It pauses when a run ends and resumes with its files on the next run.
-- **Your own values.** Anything you store with `kv.thread`. See [Keep your own state](#keep-your-own-state).
+- **Timers.** A timer the model sets with its `wake` tool stays on the thread, so no run waits for it. `cancel_wake` removes it.
+- **Open work.** Agents a run started, and a question it asked with `request_input`, stay on the thread when the run ends. A new run starts when an answer or a result arrives. The thread gives up on open work after 24 hours.
 - **How the last run ended.** A handler's `previousRun` is `undefined` on a thread's first run. After that it's `{ runId, status, at, error? }`, where `status` is `"completed"`, `"failed"`, or `"cancelled"`.
 
 Inngest holds all of this, not your app. You don't set up a database, and restarting or redeploying your app loses nothing.
+
+A thread with nothing happening on it ends after `limits.idle`, which is 7 days by default. Its history and sandboxes go with it. To end a thread sooner, call `thread.end()` in a handler. It ends the thread once the run ends.
 
 ## Start a thread for each event
 
@@ -125,57 +128,15 @@ export const prHelper = agents.agent({
     prOpened,
     prComment,
     ciFailed,
-    { event: deployed, thread: "event.data.pull" },
+    { event: deployed, thread: "string(int(event.data.pull))" },
   ],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web.",
 });
 ```
 
 A `deploy/finished` event with `pull: 42` now lands on the same thread as the pull request's other events.
-
-## Keep your own state
-
-`kv.thread` stores values on the thread under names you choose. The values are there on every later run on the thread.
-
-<AnnotatedCode>
-
-```typescript {{ title: "inngest/agents/prHelper.ts" }}
-import { agents } from "../client";
-import { ciFailed, prComment, prOpened } from "../events";
-
-export const prHelper = agents.agent(
-  {
-    id: "pr-helper",
-    triggers: [prOpened, prComment, ciFailed],
-    thread: "event.data.pr",
-  },
-  async ({ event, kv, thread }) => {
-    if (event.is(ciFailed)) {
-      const failures = ((await kv.thread.get<number>("failures")) ?? 0) + 1;
-
-      await kv.thread.set("failures", failures);
-
-      return `CI has failed ${failures} times on #${thread.key}`;
-    }
-  },
-);
-```
-
-<Annotation id="get" lines="12" tease="no step" title="get()" href="/docs/labs/agents/reference?ref=docs-labs-agents-threads#thread-state" linkText="Thread state">
-A run receives the thread's values when it starts, so reading one is local and isn't a step.
-</Annotation>
-
-<Annotation id="set" lines="14" tease="one step" title="set()" href="/docs/labs/agents/reference?ref=docs-labs-agents-threads#thread-state" linkText="Thread state">
-Sends the new value to the thread as one step. The thread applies writes in the order it receives them.
-</Annotation>
-
-</AnnotatedCode>
-
-- `kv.thread.delete(key)` removes a value.
-- `kv.thread.all()` returns every value the run holds, including the agent's own values, whose keys start with `__`. Don't start your own keys with `__`.
-- `kv.thread` is only available inside a run. To read a thread's state from a route or a script, send the agent an event and have it reply. See [Reading state from outside a run](/docs/labs/agents/reference?ref=docs-labs-agents-threads#reading-state-from-outside-a-run).
 
 ## Watch more events
 
@@ -189,7 +150,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
   },
   async ({ event, thread }) => {
     if (event.is(prOpened)) {

@@ -26,7 +26,7 @@ Tue 09:00   (nothing posted: no pull request went stale)
 
 ## The code
 
-The function remembers which pull requests it already reported, so it doesn't repeat itself. A plain function has no thread state, so keep that list in your own storage. `reportedStore` below is the smallest version that works. Replace it with a table or a Redis key you already use.
+The function remembers which pull requests it already reported, so it doesn't repeat itself. Keep that list in your own storage. `reportedStore` below is the smallest version that works. Replace it with a table or a Redis key you already use.
 
 <AnnotatedCode>
 
@@ -80,15 +80,15 @@ export const watcher = inngest.createFunction(
 A schedule is a trigger like any other.
 </Annotation>
 
-<Annotation id="seen" lines="10-12" tease="your own storage" title="Bring your own store" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-scheduled-watcher#keep-your-own-state" linkText="Threads">
-A plain function has no `kv.thread`. `reportedStore` is your own code, in a step so a retry doesn't call it twice.
+<Annotation id="seen" lines="10-12" tease="your own storage" title="Bring your own store">
+`reportedStore` is your own code, in a step so a retry doesn't call it twice.
 </Annotation>
 
-<Annotation id="digest" lines="19-26" tease="one model call" title="The digest" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-scheduled-watcher#call-a-model-directly" linkText="Call it once">
+<Annotation id="digest" lines="22-29" tease="one model call" title="The digest" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-scheduled-watcher#call-a-model-directly" linkText="Call it once">
 A direct model call isn't a step by itself, so it runs inside one.
 </Annotation>
 
-<Annotation id="post" lines="28-38" tease="retried until it lands" title="Post, then mark" href="/docs/labs/agents/reliability?ref=docs-labs-agents-recipes-scheduled-watcher" linkText="Reliability">
+<Annotation id="post" lines="31-33" tease="retried until it lands" title="Post, then mark" href="/docs/labs/agents/reliability?ref=docs-labs-agents-recipes-scheduled-watcher" linkText="Reliability">
 A failed post throws and the step retries. Pull requests are marked reported only after it succeeds.
 </Annotation>
 
@@ -199,7 +199,7 @@ The [model](/docs/labs/agents/quick-start?ref=docs-labs-agents-recipes-scheduled
 
 - **A plain function** runs on a schedule, with steps and no agent.
 - [One model call](/docs/labs/agents/models?ref=docs-labs-agents-recipes-scheduled-watcher#call-a-model-directly) writes the digest inside a step.
-- **Your own storage** keeps what was reported. An agent would use [`kv.thread`](/docs/labs/agents/threads?ref=docs-labs-agents-recipes-scheduled-watcher#keep-your-own-state), which a plain function doesn't have.
+- **Your own storage** keeps what was reported. An agent on a cron trigger would remember through its thread's history instead.
 - [Retried steps](/docs/labs/agents/reliability?ref=docs-labs-agents-recipes-scheduled-watcher) keep a failed post from being marked reported.
 
 ## Run it

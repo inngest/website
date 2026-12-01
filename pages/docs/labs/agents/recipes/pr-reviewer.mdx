@@ -1,7 +1,7 @@
 import { Info, AnnotatedCode, Annotation } from "shared/Docs/mdx";
 
 export const metaTitle = "PR reviewer | Inngest Agents";
-export const description = "Build an agent that checks out a pull request in a read-only sandbox, runs its tests, reads the changes and posts its review as a comment through a tool you write.";
+export const description = "Build an agent that checks out a pull request in a sandbox with a read-only token, runs its tests, reads the changes and posts its review as a comment through a tool you write.";
 
 # PR reviewer
 
@@ -33,7 +33,11 @@ import { eventType } from "inngest";
 import { z } from "zod";
 
 export const prOpened = eventType("pr/opened", {
-  schema: z.object({ pr: z.number(), author: z.string() }),
+  schema: z.object({
+    pr: z.number(),
+    branch: z.string(),
+    author: z.string(),
+  }),
 });
 ```
 
@@ -49,7 +53,7 @@ import { comment } from "../tools/comment";
 export const reviewer = agents.agent({
   id: "reviewer",
   triggers: [prOpened],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system:
     "Run the tests, list problems with file and line, change no tracked " +
@@ -60,7 +64,7 @@ export const reviewer = agents.agent({
 ```
 
 <Annotation id="trigger" lines="9-10" tease="one thread per PR" title="Start from your event" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-pr-reviewer#name-a-thread" linkText="Which conversation is this?">
-Starts when a pull request opens. Each pull request is its own thread, keyed by its number.
+Starts when a pull request opens. Each pull request is its own thread, keyed by its number as a string: a thread key must be a string, so `string(int(...))` turns the number into one.
 </Annotation>
 
 <Annotation id="answer" lines="12-14" tease="no handler needed" title="The review is a tool call" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-pr-reviewer#let-the-agent-run-the-loop" linkText="Delete the handler">
@@ -88,11 +92,11 @@ const { run, read, search } = sandbox.tools;
 export const review = sandbox({
   id: "review",
   repo: ({ event }) => {
-    const { pr } = event.data as { pr: number };
+    const { branch } = event.data as { branch: string };
 
     return {
       url: "https://github.com/acme/web",
-      ref: `refs/pull/${pr}/head`,
+      ref: branch,
       auth: secret("GITHUB_READ_TOKEN"),
       push: false,
     };
@@ -102,7 +106,7 @@ export const review = sandbox({
 ```
 
 <Annotation id="repo" lines="8-13" tease="the pull request's head" title="Check out the pull request" href="/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-recipes-pr-reviewer#repos" linkText="Reference: repos">
-Checks out the head of the pull request. A sandbox is defined apart from any agent, so `event.data` is `unknown` until you state its shape.
+Checks out the pull request's head branch, which the event carries. A checkout takes a branch, tag or commit of the repository, so a pull request from a fork needs another way in. A sandbox is defined apart from any agent, so `event.data` is `unknown` until you state its shape.
 </Annotation>
 
 <Annotation id="readonly" lines="14-15" tease="nothing can push" title="Read only" href="/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-recipes-pr-reviewer#repos" linkText="Reference: repos">
@@ -120,7 +124,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { gh } from "../lib/github";
 
-export const comment = tool.step({
+export const comment = tool({
   description: "Comments on a pull request",
   input: z.object({ pr: z.number(), body: z.string() }),
   run: async ({ pr, body }) => {
@@ -156,12 +160,12 @@ The client adds `sandboxMiddleware()`.
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "pr-reviewer",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -172,10 +176,9 @@ The [model](/docs/labs/agents/quick-start?ref=docs-labs-agents-recipes-pr-review
 ## How it works
 
 - [Your own event](/docs/labs/agents/threads?ref=docs-labs-agents-recipes-pr-reviewer#name-a-thread) starts the agent on the pull request's thread.
-- [A repository in the sandbox](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-recipes-pr-reviewer#repos) is checked out at the event's ref.
+- [A repository in the sandbox](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-recipes-pr-reviewer#repos) is checked out at the event's branch.
 - [The built-in tools](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-recipes-pr-reviewer#code-tools), listed one by one, limit the model to a shell, `read` and `search`.
 - [A comment tool](/docs/labs/agents/tools?ref=docs-labs-agents-recipes-pr-reviewer#give-tools-to-an-agent) posts the review, so the token that posts stays in your app.
-- [Reports](#report-findings-to-a-caller) send structured findings to a caller that started the reviewer.
 
 ## Run it
 
@@ -192,60 +195,16 @@ npm run dev
 npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
 ```
 
-`GITHUB_READ_TOKEN` only reads `acme/web`, and `GITHUB_TOKEN` posts the review. Send a pull request from the Dev Server's **Send event** button at [localhost:8288](http://localhost:8288), or from code, with the number of an open pull request:
+`GITHUB_READ_TOKEN` only reads `acme/web`, and `GITHUB_TOKEN` posts the review. Send a pull request from the Dev Server's **Send event** button at [localhost:8288](http://localhost:8288), or from code, with the number and head branch of an open pull request:
 
 ```typescript {{ title: "scripts/openPr.ts" }}
 import { inngest } from "../inngest/client";
 
 await inngest.send({
   name: "pr/opened",
-  data: { pr: 42, author: "maya" },
+  data: { pr: 42, branch: "fix-pagination", author: "maya" },
 });
 ```
-
-## Report findings to a caller
-
-When a webhook starts the reviewer, nothing waits for its result, so posting a comment is the right output. When another agent starts it, such as a [lead](/docs/labs/agents/recipes/agent-teams?ref=docs-labs-agents-recipes-pr-reviewer), that caller can read structured findings as they're made. Define a report type, and the model gets a `report` tool beside `comment`:
-
-```typescript {{ title: "inngest/events.ts" }}
-import { eventType } from "inngest";
-import { z } from "zod";
-
-export const findingSchema = z.object({
-  file: z.string(),
-  line: z.number(),
-  problem: z.string(),
-});
-
-export const finding = eventType("review/finding", { schema: findingSchema });
-```
-
-Export the schema beside the type, because a caller parses reports with it.
-
-A caller that starts the agent and asks for the report type gets each finding as the model writes it:
-
-```typescript
-const review = await reviewer.start(
-  { pr: 42 },
-  { reports: [{ event: finding, required: true }] },
-);
-
-for await (const batch of inbox.batches()) {
-  for (const message of batch) {
-    const named: { name: string; data: unknown } = message;
-
-    if (named.name === finding.name) {
-      const found = findingSchema.parse(named.data);
-
-      console.log(`${found.file}:${found.line} - ${found.problem}`);
-    }
-  }
-}
-```
-
-`message.is(finding)` can't narrow to a report type, so the caller compares the name and parses the data with the report's schema. See [Receive reports while an agent works](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-pr-reviewer#receive-reports-while-an-agent-works).
-
-A run started by `pr/opened` isn't asked for reports, so it still posts a comment.
 
 ## Variations
 

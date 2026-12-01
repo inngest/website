@@ -26,12 +26,12 @@ Tools are how an agent acts. The model reads each tool's description and input s
 1. **The model sees the tool.** The loop turns each tool's `description` and `input` schema into a definition the model can read.
 2. **The model asks for a call.** Its reply names the tool and the input.
 3. **The input is checked.** Input that doesn't match the schema goes back to the model as an error, and your code doesn't run.
-4. **Your code runs as a step.** `tool.step()` runs `run` as one step. `tool.group()` runs it as a group, so each `step.run()` inside is its own step. A failed step is retried. A call that still fails returns its error to the model.
+4. **Your code runs as a step.** `tool()` runs `run` as one step. `tool.group()` runs it as a group, so each `step.run()` inside is its own step. A failed step is retried. A call that still fails returns its error to the model.
 5. **The result goes back to the model.** The loop adds it to the history, and the next model call reads it.
 
 ## Define a tool
 
-`tool.step()` defines a tool that runs as one durable step.
+`tool()` defines a tool that runs as one durable step.
 
 <AnnotatedCode>
 
@@ -40,7 +40,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { fetchLog } from "../lib/ci";
 
-export const readLog = tool.step({
+export const readLog = tool({
   description: "Read the CI log of a pull request",
   input: z.object({ pr: z.number() }),
   run: async ({ pr }) => {
@@ -73,7 +73,7 @@ import { readLog } from "../tools/readLog";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web. Post your answers with comment.",
   tools: { readLog, comment },
@@ -85,7 +85,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { gh } from "../lib/github";
 
-export const comment = tool.step({
+export const comment = tool({
   description: "Post a comment on a pull request",
   input: z.object({ pr: z.number(), body: z.string() }),
   run: async ({ pr, body }) => {
@@ -96,7 +96,16 @@ export const comment = tool.step({
 
 `gh` is your own GitHub client, which reads your token from the environment. Each tool call is a row in the run's trace.
 
-The model also has tools you don't list: the tools of the agent's [sandboxes](/docs/labs/agents/sandboxes?ref=docs-labs-agents-tools), the [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#let-the-model-start-agents) for working with other agents, and `wait`. A tool you list with the same name replaces the built-in one.
+The model also has tools you don't list:
+
+- The tools of the agent's [sandboxes](/docs/labs/agents/sandboxes?ref=docs-labs-agents-tools).
+- `request_input` to ask whoever the agent works for a question, and `wake` and `cancel_wake` to have the thread wake the agent later.
+- `open_skill`, when the agent has [skills](/docs/labs/agents/skills?ref=docs-labs-agents-tools).
+- `listen` and `unlisten`, only when the agent has a [`listen` list](#let-the-model-watch-events).
+- The [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#let-the-model-start-agents) for working with other agents, only when the agent has [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools) turned on.
+- `stay_quiet`, which ends the model's turn without a reply. Only an agent with something to wait for has it: a `listen` list, `discovery`, or a handler of your own.
+
+A tool you list named `request_input`, `wake`, `cancel_wake`, `listen`, `unlisten`, or `stay_quiet` replaces the built-in one.
 
 ## Run several steps in one tool
 
@@ -133,7 +142,7 @@ import { agent } from "inngest/experimental/agents";
 import { z } from "zod";
 import { fetchLog } from "../lib/ci";
 
-export const readLog = tool.step({
+export const readLog = tool({
   description: "Read the CI log of a pull request",
   input: z.object({ pr: z.number() }),
   run: async ({ pr }) => {
@@ -160,7 +169,7 @@ import { agent } from "inngest/experimental/agents";
 import { z } from "zod";
 import { gh } from "../lib/github";
 
-export const safeComment = tool.step({
+export const safeComment = tool({
   description: "Post a comment on a pull request",
   input: z.object({ pr: z.number(), body: z.string() }),
   run: async ({ pr, body }) => {
@@ -184,7 +193,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { fetchLog } from "../lib/ci";
 
-export const readLog = tool.step({
+export const readLog = tool({
   description: "Read the CI log of a pull request",
   input: z.object({ pr: z.number() }),
   untrusted: ({ pr }) => `CI log of #${pr}`,
@@ -202,7 +211,7 @@ A tool you define inside a handler can use the run's values, such as `thread`. P
 
 ```typescript
 async ({ inbox, loop, thread }) => {
-  const note = tool.step({
+  const note = tool({
     description: "Leave a note on this pull request",
     input: z.object({ text: z.string() }),
     run: async ({ text }) => {
@@ -230,7 +239,7 @@ import { claude } from "../models/claude";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web.",
   listen: [
@@ -338,7 +347,7 @@ The hosting app passes it to `createAgents()`, and `agents.functions()` serves i
 export const agents = createAgents(inngest, { tools: [postComment] });
 ```
 
-Agents can use the shared tools their [discovery settings](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools#limit-who-it-may-start) allow, without listing them. By default, that's every shared tool in their own app, and read-only tools in other apps. `postComment` writes, so an agent in another app has to allow it by address: `discovery: { tools: ["acme-web/post-comment"] }`.
+An agent with [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools#limit-who-it-may-start) turned on can use the shared tools its settings allow, without listing them. By default, that's every shared tool in its own app, and read-only tools in other apps. An agent without `discovery` only gets the shared tools it lists in `tools`. `postComment` writes, so an agent in another app has to allow it by address: `discovery: { tools: ["acme-web/post-comment"] }`. Any `discovery` object also gives the model the agent tools.
 
 ## Next steps
 

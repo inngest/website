@@ -13,8 +13,6 @@ export const description = "Read an Inngest agent's inbox: handle the messages t
 
 Every run has an inbox for its thread. The event that started the run is the first message in it. Anything sent to the thread while the run works, such as a customer's follow-up or a CI result, waits in the inbox in order instead of starting a second run. An agent with no handler reads its inbox for you, and adds new messages to the model's next call.
 
-The inbox is built on [`step.subscribe()`](/docs/durable-execution/primitives/step-subscribe?ref=docs-labs-agents-inboxes), which the client's `inboxMiddleware()` adds.
-
 ## Handle each message
 
 Loop over `inbox` to take one message at a time. The loop ends when nothing is unread, and the run ends with it.
@@ -28,7 +26,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
   },
   async ({ inbox, step, thread }) => {
     for await (const message of inbox) {
@@ -99,7 +97,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
     inbox: [ciPassed],
   },
   async ({ inbox }) => {
@@ -114,39 +112,23 @@ export const prHelper = agents.agent(
 
 An `inbox` event is placed on a thread by the agent's `thread` expression. A source can set its own `thread`, or an `if` condition, in the same form as a trigger. See [Thread keys and inbox sources](/docs/labs/agents/reference?ref=docs-labs-agents-inboxes#thread-keys-and-inbox-sources).
 
-## Wait for the next message
+## Read without a loop
 
-`inbox.next()` returns the oldest unread message. If nothing is unread, it waits until a message arrives. The run uses no compute while it waits, and the wait survives restarts and deploys of your app.
-
-Pass a `timeout` to stop waiting. `next()` then returns `null`.
+`inbox.next()` returns the oldest unread message, and `inbox.take({ timeout: 0 })` returns every unread message as an array. Neither waits: when nothing is unread, both return `null`. The first `next()` returns the event that started the run.
 
 ```typescript
-async ({ inbox, step, thread }) => {
-  await inbox.next();
+async ({ inbox }) => {
+  const first = await inbox.next();
 
-  const next = await inbox.next({ timeout: "10m" });
-
-  if (next === null) {
-    await step.run("nudge", async () => {
-      return await gh.comment(Number(thread.key), "CI hasn't reported in 10 minutes.");
-    });
-  }
+  const rest = await inbox.take({ timeout: 0 });
 },
 ```
 
-The first `next()` returns the event that started the run.
-
-## Check without waiting
-
-`inbox.drain()` returns every unread message without waiting. It returns `[]` when nothing is unread.
-
-```typescript
-const waiting = await inbox.drain();
-```
+To wait for a reply, end the run. The thread starts a new run when a message arrives.
 
 ## Open another inbox
 
-To receive an event for this run only, open a second inbox with `step.subscribe()`. Filter it with `if`, because an inbox you open isn't tied to the thread.
+To receive an event for this run only, open a second inbox with [`step.subscribe()`](/docs/durable-execution/primitives/step-subscribe?ref=docs-labs-agents-inboxes). Unlike the run's own inbox, it waits: `next()` blocks until a message arrives, and `next({ timeout })` returns `null` when none does. Filter it with `if`, because an inbox you open isn't tied to the thread.
 
 <AnnotatedCode>
 

@@ -53,7 +53,7 @@ print(failing)
 
 The run's trace shows each `readLog` call as its own step. A failed call is retried like any step, and a call that still fails raises an error the script can catch.
 
-Scripts also get the agent tools with no setup: `tools.list_agents`, `describe_agent`, `start_agent`, `message_agent`, `stop_agent`, and `agent_result`, which waits for a started agent to finish. The same [discovery rules](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-call-tools-from-sandboxes) apply as for the model, and `discovery: false` removes them.
+When the agent sets [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-call-tools-from-sandboxes), scripts also get `tools.list_agents`, `start_agent`, `message_agent`, and `stop_agent`, under the same discovery rules as the model.
 
 ## Give scripts a tool that uses the run
 
@@ -74,7 +74,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, ciFailed],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
     model: claude,
     system: "You help with pull requests on acme/web.",
     sandboxes: { work },

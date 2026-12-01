@@ -16,7 +16,7 @@ An Inngest agent is a durable function that calls a model in a loop. You give it
 
 ## Concepts
 
-You define an agent once. Inngest runs it on many threads, one for each conversation, and each thread has its own inbox, history, state, and sandbox.
+You define an agent once. Inngest runs it on many threads, one for each conversation, and each thread has its own inbox, history, and sandbox.
 
 ### What you define
 
@@ -27,25 +27,25 @@ You define an agent once. Inngest runs it on many threads, one for each conversa
 
 ### What each conversation gets
 
-- **Thread.** The conversation an event belongs to, such as a customer, a support ticket, or a pull request. You name it with an expression over your event, such as `"event.data.ticket"`. A thread keeps the model's history and your own state between runs. See [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-overview).
+- **Thread.** The conversation an event belongs to, such as a customer, a support ticket, or a pull request. You name it with an expression over your event, such as `"event.data.ticket"`. A thread keeps the model's history between runs. See [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-overview).
 - **Inbox.** The queue of messages on a thread. Messages that arrive while a run works wait in its inbox and reach the model on its next call, so a correction lands mid-task instead of starting a second run. See [Inboxes](/docs/labs/agents/inboxes?ref=docs-labs-agents-overview).
 - **Run.** One execution of the agent on a thread. A run handles the messages in its inbox and ends. The next message on the thread starts a new run that picks up the same history.
 - **Sandbox.** An isolated machine for the thread, where the model can run commands, read and edit files, and work in a checked-out repository. It pauses between runs and keeps its files. See [Sandboxes](/docs/labs/agents/sandboxes?ref=docs-labs-agents-overview).
 
 ### How agents work together
 
-- **Agent teams.** A run can start other agents, message them while they work, and wait for their results. See [Agent teams](/docs/labs/agents/agent-teams?ref=docs-labs-agents-overview).
-- **Agent discovery.** Each agent publishes a card that says what it does, so a model can find the right agent at run time. See [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview).
+- **Agent teams.** A run can start other agents and message them while they work. Their results arrive as messages, and the thread starts a later run to handle them. See [Agent teams](/docs/labs/agents/agent-teams?ref=docs-labs-agents-overview).
+- **Agent discovery.** Each agent publishes a card that says what it does. Set `discovery: true` on an agent and its model can find the right agent at run time. See [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview).
 
 <Mermaid
-  label="Events and messages reach an agent, which defines the model, system prompt, tools, and skills. The agent routes each event by its thread key, here to thread T-1 or thread T-2. Inside thread T-1, the inbox feeds a run, where the loop calls the model and tools, each as a step. The run reads and writes the thread's history, state, and sandbox, and starts, messages, and receives results from other agents."
+  label="Events and messages reach an agent, which defines the model, system prompt, tools, and skills. The agent routes each event by its thread key, here to thread T-1 or thread T-2. Inside thread T-1, the inbox feeds a run, where the loop calls the model and tools, each as a step. The run reads and writes the thread's history and sandbox, and starts, messages, and receives results from other agents."
   chart={`flowchart TB
   E(["Events and messages"]):::muted --> AG["Agent<br>model, system prompt, tools, skills"]:::accent
   AG -->|"thread key: T-1"| I
   AG -->|"thread key: T-2"| T2["Thread T-2"]:::muted
   subgraph T1["Thread T-1"]
     I["Inbox"]:::info --> R["Run<br>the loop calls the model and tools,<br>each as a step"]:::accent
-    R <-.-> H["History, state, and sandbox"]:::info
+    R <-.-> H["History and sandbox"]:::info
   end
   R <-->|"start, message, results"| O(["Other agents"]):::muted`}
 />
@@ -76,17 +76,13 @@ You define an agent once. Inngest runs it on many threads, one for each conversa
 
 ## Set up the client
 
-Every example on this page uses the same client. `inboxMiddleware()` adds `step.subscribe()`, which agents use to read their inboxes, and `createAgents()` gives you `agents.agent()` to define agents.
+Every example on this page uses the same client. `createAgents()` gives you `agents.agent()` to define agents.
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
-export const inngest = new Inngest({
-  id: "acme",
-  middleware: [inboxMiddleware()],
-});
+export const inngest = new Inngest({ id: "acme" });
 
 export const agents = createAgents(inngest);
 ```
@@ -162,7 +158,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { orders } from "../lib/orders";
 
-export const lookupOrder = tool.step({
+export const lookupOrder = tool({
   description: "Look up an order by its ID",
   input: z.object({ id: z.string() }),
   run: async ({ id }) => {
@@ -176,7 +172,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { helpdesk } from "../lib/helpdesk";
 
-export const sendReply = tool.step({
+export const sendReply = tool({
   description: "Send a reply to the customer on their ticket",
   input: z.object({ ticket: z.string(), body: z.string() }),
   run: async ({ ticket, body }) => {
@@ -189,7 +185,7 @@ export const sendReply = tool.step({
 
 ### Give a tool several steps
 
-`tool.step()` runs the whole tool as one step. When a tool does several things that can fail separately, such as loading an order, issuing a refund, and emailing a receipt, define it with `tool.group()` and put each part in its own `step.run()`.
+A `tool()` runs as one step. When a tool does several things that can fail separately, such as loading an order, issuing a refund, and emailing a receipt, define it with `tool.group()` and put each part in its own `step.run()`.
 
 <AnnotatedCode>
 
@@ -365,7 +361,7 @@ export const reviewer = agents.agent(
   {
     id: "pr-reviewer",
     triggers: [prOpened, prComment],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
     model: claude,
     system: "You review pull requests on acme/web. Run the tests before you review.",
     sandboxes: { checkout },
@@ -435,12 +431,12 @@ An app with sandboxes adds `sandboxMiddleware()` to its client:
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "acme",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -484,7 +480,6 @@ export const securityReviewer = agents.agent({
   tools: { readDiff },
   card: {
     description: "Reviews a pull request for security problems",
-    capabilities: ["security review", "leaked secrets", "unsafe input handling"],
   },
 });
 
@@ -496,7 +491,6 @@ export const docsReviewer = agents.agent({
   tools: { readDiff },
   card: {
     description: "Checks that a pull request updates the docs it should",
-    capabilities: ["documentation review", "changelog entries"],
   },
 });
 ```
@@ -505,7 +499,7 @@ export const docsReviewer = agents.agent({
 Types the input that other agents and your code start this agent with.
 </Annotation>
 
-<Annotation id="card" lines="15-18" tease="how it's found" title="Card" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview" linkText="Agent discovery">
+<Annotation id="card" lines="15-17" tease="how it's found" title="Card" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview" linkText="Agent discovery">
 What a model reads when it decides which agent to start. Describe the problems the agent handles, in the words a caller would use.
 </Annotation>
 
@@ -522,22 +516,23 @@ import { comment } from "../tools/comment";
 export const lead = agents.agent({
   id: "review-lead",
   triggers: [prReady],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system:
     "Find the reviewers that fit this pull request and start each one. " +
     "When they finish, combine their findings into one review and post it with comment.",
+  discovery: true,
   tools: { comment },
 });
 ```
 
-<Annotation id="discovery" lines="11-13" tease="no wiring" title="Find and start agents" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview" linkText="Agent discovery">
-Every model agent has `list_agents`, `describe_agent`, and `start_agent` tools by default. Each specialist's result comes back to the lead's inbox, and the loop adds it to the next model call.
+<Annotation id="discovery" lines="11-14" tease="no wiring" title="Find and start agents" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-overview" linkText="Agent discovery">
+`discovery: true` gives the lead `list_agents`, `start_agent`, `message_agent`, and `stop_agent`. Without it the lead can't start anyone. Each specialist's result arrives on the lead's thread as an `agent/finished` message.
 </Annotation>
 
 </AnnotatedCode>
 
-A run that starts agents with `start_agent` stays open until they finish, so the lead combines every result in the same run. To start an agent from your own code instead, call `securityReviewer.start({ pr: 42 })` and wait for `.result()`. The [Lead and specialists recipe](/docs/labs/agents/recipes/agent-teams?ref=docs-labs-agents-overview) has the complete project.
+When the lead has started agents and ends its turn, its run ends too. The thread keeps track of the open agents and starts a new run when their results arrive, so the lead combines them there. To start an agent from your own code instead, call `securityReviewer.start({ pr: 42 })` inside an Inngest function, and wait for `.result()`. The [Lead and specialists recipe](/docs/labs/agents/recipes/agent-teams?ref=docs-labs-agents-overview) has the complete project.
 
 ## When to use Inngest Agents
 

@@ -123,7 +123,7 @@ export const requestChange = inngest.createFunction(
 ```
 
 <Annotation id="result" lines="8" tease="start, then wait" title="Start and wait" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-coding-agent#start-an-agent-from-code" linkText="Wait for the result">
-`result()` returns the agent's answer when its run finishes.
+`result()` returns the agent's answer when its run finishes. It throws `AgentNeedsInputError` if the run ended by asking a question, so catch it where you would rather return the question than fail.
 </Annotation>
 
 </AnnotatedCode>

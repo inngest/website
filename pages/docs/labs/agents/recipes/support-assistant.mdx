@@ -67,11 +67,11 @@ export const support = agents.agent({
 });
 ```
 
-<Annotation id="thread" lines="8-9" tease="one thread per ticket" title="Start from your events" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-support-assistant#name-a-thread" linkText="Which conversation is this?">
+<Annotation id="thread" lines="10" tease="one thread per ticket" title="Start from your events" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-support-assistant#name-a-thread" linkText="Which conversation is this?">
 Both events carry the ticket, so a ticket's messages share one thread and its history.
 </Annotation>
 
-<Annotation id="tools" lines="10-11" tease="no handler needed" title="Model and tools" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-support-assistant#let-the-agent-run-the-loop" linkText="Delete the handler">
+<Annotation id="tools" lines="11-13" tease="no handler needed" title="Model and tools" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-support-assistant#let-the-agent-run-the-loop" linkText="Delete the handler">
 With no handler, the agent runs the model with these tools until it answers. The answer is only the run's output, so `sendReply` is how the customer hears it.
 </Annotation>
 
@@ -82,7 +82,7 @@ import { tool } from "inngest/experimental";
 import { z } from "zod";
 import { helpdesk } from "../lib/helpdesk";
 
-export const sendReply = tool.step({
+export const sendReply = tool({
   description: "Sends a reply to the customer on their ticket",
   input: z.object({ ticket: z.string(), body: z.string() }),
   run: async ({ ticket, body }) => {
@@ -118,7 +118,7 @@ export const helpdesk = {
 import { tool } from "inngest/experimental";
 import { z } from "zod";
 
-export const lookupOrder = tool.step({
+export const lookupOrder = tool({
   description: "Find an order by ID",
   input: z.object({ id: z.string() }),
   run: async ({ id }) => {
@@ -144,7 +144,7 @@ The [client](/docs/labs/agents/quick-start?ref=docs-labs-agents-recipes-support-
 
 - [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-recipes-support-assistant#what-a-thread-keeps) give each ticket its own history.
 - [An agent with no handler](/docs/labs/agents/models?ref=docs-labs-agents-recipes-support-assistant#let-the-agent-run-the-loop) answers from a definition alone.
-- [A tool you write](/docs/labs/agents/tools?ref=docs-labs-agents-recipes-support-assistant#give-tools-to-an-agent) sends the reply, as a step that retries on failure and never sends twice.
+- [A tool you write](/docs/labs/agents/tools?ref=docs-labs-agents-recipes-support-assistant#give-tools-to-an-agent) sends the reply, as a step that retries on failure.
 
 ## Run it
 

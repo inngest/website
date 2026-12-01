@@ -161,7 +161,7 @@ const scratch = sandbox({ id: "scratch" });
 export const coder = agents.agent({
   id: "coder",
   triggers: [prOpened],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "Fix what you are asked to fix, run the tests, then push a branch.",
   sandboxes: {
@@ -182,7 +182,6 @@ interface AgentSandbox {
   commands: DurableSandbox["commands"];
   $: DurableSandbox["$"];
   files: DurableSandbox["files"];
-  tools: SandboxTools;
   recycle(): Promise<void>;
   close(): Promise<void>;
 }
@@ -197,7 +196,6 @@ interface AgentSandboxWithRepo extends AgentSandbox {
 | `commands` | `commands.run(id, command, options?)`. See the [durable sandbox](#durable-sandbox). |
 | `$` | Runs a command as one step: `` $`git status` ``. See [Commands with dollar](#commands-with-dollar). Starts in the sandbox's `cwd`. |
 | `files` | `files.write(id, { path, data })` and `files.read(id, path)`. |
-| `tools` | Experimental. The sandbox's built-in tools, named `<key>_<tool>`, to lend to a started agent: `agent.start(input, { tools: sandboxes.work.tools })`. The child runs them as steps of its own run against this machine. Only `run`, `read`, `edit`, `write`, `search` and `runCode` are lent, never `push`. |
 | `repo.push(branch)` | Pushes a local branch under the same name, the same push as the model's `<key>_push`. Present only when the definition has a `repo`. [Push](#push) |
 | `recycle()` | Sets the sandbox aside at once, as `idle` says. The next use brings it back. Throws if the snapshot or destroy fails. |
 | `close()` | Saves the sandbox as `idle` says, then destroys it, if it was created. Call it only when the run is ending. |
@@ -216,7 +214,7 @@ export const fixer = agents.agent(
   {
     id: "fixer",
     triggers: [prOpened],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
     model: claude,
     system: "Fix what you are asked to fix.",
     sandboxes: { work },
@@ -297,7 +295,7 @@ The model sees each tool as `<key>_<tool>`: the key in the agent's `sandboxes` r
 - `edit` runs in your app: it reads the file, replaces the text and writes it back. When `old_string` is not found, the error quotes the closest lines in the file, so the model can copy them.
 - `write` creates parent directories and replaces the whole file. It refuses empty content, so a model can't wipe a file by mistake.
 - A script in `runCode` calls tools as `tools.<name>(...)`, with keyword arguments in Python. A tool declared with [`waits: true`](#tools) makes the script exit and re-run from its journal.
-- In an agent run, `runCode`'s script can also call the agent's own tools: `list_agents`, `describe_agent`, `start_agent`, `message_agent`, `stop_agent` and `agent_result` while discovery is on, and `report` when the run owes [reports](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference-sandboxes). The same rules apply as for the model. A tool given with `runCode.with({ tools })` under the same name wins.
+- In an agent run, `runCode`'s script can also call the agent's own tools: `list_agents`, `start_agent`, `message_agent` and `stop_agent` when the agent turns on [`discovery`](/docs/labs/agents/reference?ref=docs-labs-agents-reference-sandboxes#cards-and-discovery), and `report` when the run owes [reports](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference-sandboxes). The same rules apply as for the model. A tool given with `runCode.with({ tools })` under the same name wins.
 - `runCode`'s description lists every tool the script can call, with its arguments and the first sentence of its description, so the prompt need not spell them out.
 
 ```typescript {{ title: "inngest/sandboxes/deployer.ts" }}
@@ -516,7 +514,7 @@ export const coolDown = tool.group({
 
 - A plain function's input type is `Parameters<F>[0]` and its output `Awaited<ReturnType<F>>`. A function or reference takes the data of its trigger and returns its return.
 - A server's tool names can't be listed by the types: the name type is `` `${key}_${string}` ``, the input is `Record<string, unknown>` and the output is `unknown`.
-- A listed sandbox's tools and the discovery and agent tools arrive without wiring.
+- A listed sandbox's tools arrive without wiring. The discovery and agent tools arrive when the agent turns on `discovery`.
 
 ### ToolContext
 
@@ -915,12 +913,12 @@ Using the global `step.sandbox` without the middleware throws an error that says
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "coder",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);

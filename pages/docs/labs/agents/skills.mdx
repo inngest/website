@@ -66,7 +66,7 @@ import { readLog } from "../tools/readLog";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web.",
   tools: { readLog, comment },
@@ -74,7 +74,7 @@ export const prHelper = agents.agent({
 });
 ```
 
-The path resolves against the working directory of your app's process, so deploy the `skills` folder with your app. Skills change when you deploy.
+The path resolves against the working directory of your app's process, so deploy the `skills` folder with your app. The folder has to exist when the file loads, or loading fails. Skills change when you deploy.
 
 ## How skills work
 
@@ -82,7 +82,7 @@ The path resolves against the working directory of your app's process, so deploy
 - **`open_skill` returns the instructions.** An agent with skills gets an `open_skill` tool. Asked for a review, the model calls `open_skill({ name: "review-checklist" })` and follows the checklist.
 - **Files go to the sandbox.** A skill's other files, such as scripts, are copied to `/skills/<name>/` in the agent's first sandbox the model can use. Without a sandbox, the model gets the instructions only.
 - **Skills don't add tools.** If a skill says "Run the linter" and the agent has no way to run it, the model says so. Give it a [sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-skills) or a `lint` tool of your own.
-- **Skills appear on the agent's card.** Other agents see the skill names and descriptions when they [discover](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-skills) this agent.
+- **Skills appear on the agent's card.** Other agents see the skill names and descriptions when they [discover](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-skills) this agent with `list_agents`.
 
 ## Next steps
 

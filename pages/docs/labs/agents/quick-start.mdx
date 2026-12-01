@@ -19,7 +19,6 @@ You need:
 
 - Node.js 20 or newer.
 - An [Anthropic API key](https://console.anthropic.com/).
-- The Inngest Dev Server 1.52.0 or newer. `npx inngest-cli@latest` is always new enough.
 
 ## 1. Install the packages
 
@@ -27,7 +26,7 @@ You need:
 npm install inngest@agents zod @anthropic-ai/sdk
 ```
 
-The agent APIs ship on the `agents` tag of the `inngest` package. `inngest@latest` doesn't include `inngest/experimental/agents`.
+The agent APIs ship on the `agents` tag of the `inngest` package. `inngest@latest` doesn't include `inngest/experimental/agents`. Tool schemas need Zod 4, which is what `npm install zod` installs today.
 
 Set your API key:
 
@@ -39,18 +38,14 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
-export const inngest = new Inngest({
-  id: "support",
-  middleware: [inboxMiddleware()],
-});
+export const inngest = new Inngest({ id: "support" });
 
 export const agents = createAgents(inngest);
 ```
 
-`inboxMiddleware()` adds `step.subscribe()`, which agents use to read their inboxes. `createAgents()` returns `agents`, which defines every agent in the app.
+`createAgents()` returns `agents`, which defines every agent in the app.
 
 ## 3. Choose a model
 
@@ -70,7 +65,7 @@ A tool is a function the model can call. It runs in your app as a durable step.
 import { tool } from "inngest/experimental";
 import { z } from "zod";
 
-export const lookupOrder = tool.step({
+export const lookupOrder = tool({
   description: "Look up an order by its ID",
   input: z.object({ id: z.string() }),
   run: async ({ id }) => {
@@ -133,7 +128,7 @@ createServer({
 }).listen(3000);
 ```
 
-`agents.functions()` returns every agent you defined, plus the functions that hold their threads. Import each agent file before you call it. You'll see more functions than agents in the Dev Server, because each agent is served as several functions.
+`agents.functions()` returns every agent you defined, plus the function that holds its threads. Import each agent file before you call it. You'll see two functions per agent in the Dev Server: `support` and `support-thread`.
 
 Start your app and the Dev Server in two terminals:
 

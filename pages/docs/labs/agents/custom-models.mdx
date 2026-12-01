@@ -11,7 +11,7 @@ export const description = "Use any model with Inngest Agents: write a model fun
   Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. [What's Labs?](/docs/labs?ref=docs-labs-agents-custom-models)
 </Info>
 
-`anthropic()` is the model the SDK ships. An agent's `model` accepts any function that takes the loop's request and returns the model's reply, so you can connect any provider. The loop, tools, discovery, and observability work the same with any model.
+`anthropic()` is the model the SDK ships. An agent's `model` accepts any function that takes the loop's request and returns the model's reply, so you can connect any provider.
 
 ## The model contract
 
@@ -47,9 +47,9 @@ interface AgentModelResponse {
 
 - **Required fields.** A reply needs only `message` and `toolCalls`. Report the other fields when your provider returns them.
 - **`message`.** The loop stores it in the history unchanged and passes it back to your function on the next call, so it can be in your provider's own format.
-- **`contextWindow`.** The model's context size in tokens. The loop uses it to decide when to summarize a long history.
+- **`contextWindow`.** The model's context size in tokens. The loop summarizes the start of a long history once it passes 70% of it.
 - **`placesBriefing`.** Set it when your function places the agent's briefing itself from `request.briefing`. Otherwise the loop appends the briefing to `system`.
-- **Errors.** The model call runs inside a step, so a thrown error is retried. Throw [`NonRetriableError`](/docs/durable-execution/guides-and-advanced/error-handling/non-retriable-errors?ref=docs-labs-agents-custom-models) for errors a retry can't fix, such as a request the provider rejects.
+- **Errors.** The model call runs inside a step, so a thrown error is retried. Throw [`NonRetriableError`](/docs/durable-execution/guides-and-advanced/error-handling/non-retriable-errors?ref=docs-labs-agents-custom-models) for errors a retry can't fix, such as a request the provider rejects. An error that carries a `status` of 4xx (other than 408, 409, and 429), or a provider type such as `invalid_request_error`, is already treated as non-retriable.
 
 ## Mark the function with `agentModel()`
 
@@ -185,7 +185,7 @@ const toText = (content: unknown): string => {
 
 - The function returns OpenAI's assistant message as `message.content`, and casts it back on the next call, because the loop stores it unchanged.
 - `input` is untrusted JSON from the model. The tool's own schema checks it before the tool runs.
-- Usage is reported when OpenAI returns it, so cost tracking and scores work.
+- Usage is reported when OpenAI returns it, so the loop's result carries the token counts.
 
 ## Example: a model without tool calling
 
@@ -294,7 +294,7 @@ const buildPrompt = (request: AgentModelRequest): string => {
 ```
 
 - The function decides whether the model called a tool. A model that ignores the format gets its reply treated as text, so expect this to be less reliable than native tool calling.
-- The function leaves out `usage` because this server doesn't report tokens. Cost dashboards then show the model as unaccounted for, rather than free.
+- The function leaves out `usage` because this server doesn't report tokens.
 
 ## Next steps
 

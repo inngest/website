@@ -1,7 +1,7 @@
 import { Info, AnnotatedCode, Annotation } from "shared/Docs/mdx";
 
 export const metaTitle = "Models and the loop | Inngest Agents";
-export const description = "How an Inngest agent calls its model: choose a model, let the agent run the loop, take it over in a handler, change its options, steer what reaches the model, report progress, get typed answers, and replace the loop.";
+export const description = "How an Inngest agent calls its model: choose a model, let the agent run the loop, take it over in a handler, change its options, steer what reaches the model, report progress, and get typed answers.";
 
 # Models and the loop
 
@@ -30,7 +30,7 @@ On each batch of messages from the inbox, the loop:
 2. **Calls the model, as a step.** Rate limits and server errors are retried inside the step, after the provider's `retry-after` when it sends one.
 3. **Runs the tools the model asked for, each as a step.** Calls from one reply run at the same time by default, and their results go back to the model in the order it called them. A tool that throws or returns an error gives the model an error result to react to.
 4. **Adds new messages.** Before the next model call, it takes anything new from the inbox, filtered by your `steer` function if you set one.
-5. **Repeats until the model answers.** The loop stops when the model replies without asking for a tool, calls `wait`, reaches `maxTurns`, or matches a `stop` condition.
+5. **Repeats until the model answers.** The loop stops when the model replies without asking for a tool, calls a tool that ends its turn (`stay_quiet` or `request_input`), reaches `maxTurns`, matches a `stop` condition, or a `budget` check ends it.
 6. **Saves the history.** The model's history is saved to the thread. When it nears the model's context window, the start of the conversation is summarized, and the summary is reused on later calls.
 
 ## Choose a model
@@ -55,7 +55,7 @@ To use another provider, see [Bring your own model](/docs/labs/agents/custom-mod
 
 ```typescript
 model: ({ event }) => {
-  return event.name === "ci/run.failed" ? claude.with({ effort: "high" }) : claude;
+  return event.name === "ci/failed" ? claude.with({ effort: "high" }) : claude;
 },
 ```
 
@@ -73,7 +73,7 @@ import { readLog } from "../tools/readLog";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "event.data.pr",
+  thread: "string(int(event.data.pr))",
   model: claude,
   system: "You help with pull requests on acme/web. Post your answers with comment.",
   tools: { readLog, comment },
@@ -82,7 +82,7 @@ export const prHelper = agents.agent({
 
 The run's output isn't sent anywhere. To reach a person, give the model a tool that does, such as `comment` here, or [write a handler](#write-a-handler).
 
-The loop keeps the history on the [thread](/docs/labs/agents/threads?ref=docs-labs-agents-models#what-a-thread-keeps), adds new [inbox](/docs/labs/agents/inboxes?ref=docs-labs-agents-models) messages before each model call, and stops after 40 turns by default. See [How the loop works](#how-the-loop-works). Every model agent also has the [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-models#let-the-model-start-agents) for working with other agents, and a `wait` tool that ends its turn until the next message arrives.
+The loop keeps the history on the [thread](/docs/labs/agents/threads?ref=docs-labs-agents-models#what-a-thread-keeps), adds new [inbox](/docs/labs/agents/inboxes?ref=docs-labs-agents-models) messages before each model call, and stops after 40 turns by default. See [How the loop works](#how-the-loop-works). The model also has a few built-in tools, such as `request_input` to ask a question. With [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-models) turned on it has the [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-models#let-the-model-start-agents) for working with other agents, and an agent with something to wait for has `stay_quiet`, which ends its turn without a reply. See [Tools](/docs/labs/agents/tools?ref=docs-labs-agents-models#give-tools-to-an-agent).
 
 ## Write a handler
 
@@ -101,7 +101,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "event.data.pr",
+    thread: "string(int(event.data.pr))",
     model: claude,
     system: "You help with pull requests on acme/web.",
     tools: { readLog },
@@ -152,20 +152,20 @@ loop: { maxTurns: 10 },
 | `toolChoice` | `"auto"`, `"required"`, `"none"`, or `{ tool: "name" }`. Use `"required"` for a model that tends to answer in chat instead of calling tools. |
 | `stop` | Ends the loop when a condition matches, such as `hasToolCall("finish")` to stop after a `finish` tool runs. |
 | `budget` | Runs before each model call. Return a reason to end the loop, for example when a cost cap is reached. |
-| `parallelTools` | Runs the tool calls of one reply at the same time. |
+| `parallelTools` | Runs the tool calls of one reply at the same time. Default `true`; `false` runs them one after another. |
 
-In a handler, pass options to one call, `loop(batch, { maxTurns: 10 })`, or derive a loop with `loop.with({ maxTurns: 10 })`. The [loop reference](/docs/labs/agents/reference?ref=docs-labs-agents-models#the-loop) lists every option.
+In a handler, pass `maxTurns`, `toolChoice`, `steer`, `onTurn`, and a few others to one call, `loop(batch, { maxTurns: 10 })`, or derive a loop with every option using `loop.with({ stop, budget })`. The [loop reference](/docs/labs/agents/reference?ref=docs-labs-agents-models#the-loop) lists every option.
 
 ## Choose which messages reach the model
 
 `steer` receives the new messages the loop took from the inbox before a model call, and returns the ones to send. The rest come back in `result.unread`. Here, CI passing doesn't interrupt the model:
 
 ```typescript
-const result = await loop(batch, {
+loop: {
   steer: (messages) => {
     return messages.filter((message) => !ciPassed.is(message));
   },
-});
+},
 ```
 
 ## Report progress after each turn
@@ -210,34 +210,6 @@ if (!verdict.output.safe) {
 </Annotation>
 
 </AnnotatedCode>
-
-## Replace the loop
-
-To run your own loop, set `loop` to a function. It receives a batch of messages and returns a [result](/docs/labs/agents/reference?ref=docs-labs-agents-models#the-result). The agent's triggers, thread, and inbox work as before.
-
-```typescript {{ title: "inngest/agents/echo.ts" }}
-import { agents } from "../client";
-
-export const echo = agents.agent({
-  id: "echo",
-  loop: async (batch) => {
-    const text = typeof batch === "string" ? batch : JSON.stringify(batch);
-
-    return {
-      text,
-      end: "done",
-      unread: [],
-      turns: 0,
-      noToolCallTurns: 0,
-      history: [],
-      usage: { input: 0, output: 0 },
-      toolCalls: [],
-    };
-  },
-});
-```
-
-With no handler, the agent returns `text` as the run's output.
 
 ## Next steps
 

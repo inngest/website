@@ -42,12 +42,12 @@ The client creates `agents`, which defines every agent in the app. Add `sandboxM
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "support",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -82,7 +82,7 @@ export const question = eventType("support/question", {
 import { tool } from "inngest/experimental";
 import { z } from "zod";
 
-export const lookupOrder = tool.step({
+export const lookupOrder = tool({
   description: "Look up an order by its ID",
   input: z.object({ id: z.string() }),
   run: async ({ id }) => {
@@ -153,7 +153,7 @@ export const nightlyReview = inngest.createFunction(
 
 ## Skills
 
-Each skill is a folder with a `SKILL.md`. `skills.folder("./skills")` resolves against the directory your app starts in, so deploy the folder with your app. See [Skills](/docs/labs/agents/skills?ref=docs-labs-agents-structure).
+Each skill is a folder with a `SKILL.md`. `skills.folder("./skills")` resolves against the directory your app starts in, so deploy the folder with your app. The folder must exist when the file is imported. See [Skills](/docs/labs/agents/skills?ref=docs-labs-agents-structure).
 
 ## Serve
 
@@ -172,7 +172,7 @@ createServer({
 }).listen(3000);
 ```
 
-An agent is registered when its file is imported, and `agents.functions()` returns what's registered. Each agent is served as several functions: the one that runs it, the ones that hold its threads, and relays for cleanup and results. The app also serves a function that announces its agents' cards. Serve all of them.
+An agent is registered when its file is imported, and `agents.functions()` returns what's registered. Each agent is served as two functions: the one that runs it and the one that holds its threads. Serve all of them. An app that hosts shared tools gets one more function, which announces its agents' cards.
 
 ## Group files as the app grows
 
