@@ -31,6 +31,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function strings(
+  value: unknown,
+  keys: readonly string[]
+): Record<string, string> | undefined {
+  if (!isRecord(value)) return undefined;
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const v = value[key];
+    if (typeof v === "string" && v) out[key] = v.slice(0, 1000);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * The Segment context fields the browser may pass (only when consent
+ * allows; see utils/v1/formSubmit.ts). Anything else is dropped.
+ */
+function browserContext(value: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(value)) return undefined;
+  const campaign = strings(value.campaign, [
+    "source",
+    "medium",
+    "name",
+    "term",
+    "content",
+  ]);
+  const page = strings(value.page, ["path", "referrer", "search", "title", "url"]);
+  const extra = strings(value, ["locale", "timezone"]);
+  const out: Record<string, unknown> = {
+    ...(campaign ? { campaign } : {}),
+    ...(page ? { page } : {}),
+    ...(extra ?? {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+}
+
 async function sendInngestEvent(event: {
   name: string;
   data: Record<string, unknown>;
@@ -105,9 +141,16 @@ export async function POST(req: Request) {
     SEGMENT_EVENTS.has(segment.event) &&
     isRecord(segment.properties)
   ) {
-    await trackSegment(req, segment.event, segment.properties, {
-      anonymousId: body.anonymousId,
-    });
+    await trackSegment(
+      req,
+      segment.event,
+      segment.properties,
+      { anonymousId: body.anonymousId },
+      {
+        userId: typeof body.userId === "string" ? body.userId.slice(0, 200) : undefined,
+        context: browserContext(body.context),
+      }
+    );
   }
 
   return delivered

@@ -4,8 +4,10 @@ import { hasConsent } from "@/utils/consent";
 /**
  * Sends a website form submission through /api/forms/submit, which
  * delivers the Inngest event (lead routing) and the Segment event from
- * the server. Works whatever the visitor chose in the cookie banner; the
- * visitor's anonymous IDs are only attached when consent allows it.
+ * the server. Works whatever the visitor chose in the cookie banner. The
+ * visitor's IDs (anonymous and, if signed in, Segment user ID) and the
+ * browser context Segment would normally add (page, locale, UTM campaign)
+ * are only attached when consent allows it.
  *
  * Callers should likewise only include attribution (ref, first touch)
  * when `attributionAllowed()` is true.
@@ -36,23 +38,75 @@ function inngestAnonymousId(): string | null {
   return match ? decodeURIComponent(match.split("=")[1] ?? "") || null : null;
 }
 
-async function segmentAnonymousId(): Promise<string | null> {
-  if (!hasConsent("performance")) return null;
+/**
+ * The browser's Segment IDs: the anonymous ID, plus the user ID when the
+ * visitor is signed in (the app sets it on the shared inngest.com
+ * domain). Only with Performance consent, when Segment is loaded.
+ */
+async function segmentIds(): Promise<{
+  anonymousId: string | null;
+  userId: string | null;
+}> {
+  if (!hasConsent("performance")) return { anonymousId: null, userId: null };
   try {
     const user = await Promise.race([
       analytics.user(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
     ]);
-    return user?.anonymousId() ?? null;
+    return {
+      anonymousId: user?.anonymousId() ?? null,
+      userId: user?.id() ?? null,
+    };
   } catch {
-    return null;
+    return { anonymousId: null, userId: null };
   }
+}
+
+const CAMPAIGN_PARAMS: Record<string, string> = {
+  utm_source: "source",
+  utm_medium: "medium",
+  utm_campaign: "name",
+  utm_term: "term",
+  utm_content: "content",
+};
+
+/**
+ * The context Segment's browser library adds on its own, rebuilt here
+ * because the event is now sent from the server: page details and
+ * locale with Performance consent, UTM campaign details with Marketing.
+ */
+function browserContext(): Record<string, unknown> | undefined {
+  if (typeof window === "undefined" || !hasConsent("performance")) {
+    return undefined;
+  }
+  const context: Record<string, unknown> = {
+    page: {
+      path: window.location.pathname,
+      referrer: document.referrer,
+      search: window.location.search,
+      title: document.title,
+      url: window.location.href,
+    },
+    locale: navigator.language,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+  if (hasConsent("marketing")) {
+    const params = new URLSearchParams(window.location.search);
+    const campaign: Record<string, string> = {};
+    for (const [param, key] of Object.entries(CAMPAIGN_PARAMS)) {
+      const value = params.get(param);
+      if (value) campaign[key] = value;
+    }
+    if (Object.keys(campaign).length) context.campaign = campaign;
+  }
+  return context;
 }
 
 /** True when the submission was delivered. Never throws. */
 export async function submitForm(submission: FormSubmission): Promise<boolean> {
-  const anonymousId = await segmentAnonymousId();
+  const { anonymousId, userId } = await segmentIds();
   const inngestAnon = inngestAnonymousId();
+  const context = browserContext();
   const body = {
     ...submission,
     inngest: {
@@ -63,6 +117,8 @@ export async function submitForm(submission: FormSubmission): Promise<boolean> {
       },
     },
     ...(anonymousId ? { anonymousId } : {}),
+    ...(userId ? { userId } : {}),
+    ...(context ? { context } : {}),
   };
   try {
     const res = await fetch("/api/forms/submit", {
