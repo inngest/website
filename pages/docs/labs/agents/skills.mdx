@@ -82,7 +82,7 @@ The path resolves against the working directory of your app's process, so deploy
 - **`open_skill` returns the instructions.** An agent with skills gets an `open_skill` tool. Asked for a review, the model calls `open_skill({ name: "review-checklist" })` and follows the checklist.
 - **Files go to the sandbox.** A skill's other files, such as scripts, are copied to `/skills/<name>/` in the agent's first sandbox the model can use. Without a sandbox, the model gets the instructions only.
 - **Skills don't add tools.** If a skill says "Run the linter" and the agent has no way to run it, the model says so. Give it a [sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-skills) or a `lint` tool of your own.
-- **Skills appear on the agent's card.** Other agents see the skill names and descriptions when they [discover](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-skills) this agent with `list_agents`.
+- **Skills appear on the agent's card.** Other agents see the skill names and descriptions when they [discover](/docs/labs/agents/agent-teams?ref=docs-labs-agents-skills#find-agents-with-discovery) this agent with `list_agents`.
 
 ## Next steps
 

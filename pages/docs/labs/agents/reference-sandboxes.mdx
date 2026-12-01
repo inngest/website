@@ -646,7 +646,7 @@ tool.shared(definition: SharedToolDefinition): SharedTool
 | `description` | none | What the model reads, and the card's description unless `card` sets one. |
 | `input` | required | A Standard Schema of an object. It becomes the hosted function's trigger schema, so callers in other apps are checked against it. |
 | `output` | none | A Standard Schema. A result that does not match fails the call. |
-| `card` | an agent card's defaults | `description`, `tags`, `explicit`, `share`, `owner`, `effects` and `speed`, as on an [agent's card](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-reference-sandboxes). |
+| `card` | an agent card's defaults | `description`, `tags`, `explicit`, `share`, `owner`, `effects` and `speed`, as on an [agent's card](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference-sandboxes#give-an-agent-a-card). |
 | `untrusted`, `displayName` | none | As for `tool()`. |
 | `run` | required | `(input, context) => result`. Runs in the hosting app, one run of its function per call. `context` has `step`, `runId`, `event`, `attempt` and `logger`. |
 
@@ -855,7 +855,7 @@ skills.folder(path: string): SkillSource
 - Two skills with one name are an error when the agent is defined.
 - The model sees every skill's name and description in its prompt. `open_skill({ name: string }): string` returns one skill's body. It is the same tool for every skill, and only an agent with skills has it. It works with no sandbox.
 - A skill's files are placed in `/skills/<name>/` in the first sandbox the model can use among the agent's listed sandboxes. An agent with skills and no sandbox gets instructions only.
-- The agent's card lists each skill's name and description. See [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-reference-sandboxes).
+- The agent's card lists each skill's name and description. See [Agent discovery](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference-sandboxes#give-an-agent-a-card).
 
 ```md
 ---

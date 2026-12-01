@@ -47,7 +47,7 @@ export const researcher = agents.agent({
 });
 ```
 
-<Annotation id="card" lines="9-11" tease="found by description" title="Card" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card" linkText="Publish a card">
+<Annotation id="card" lines="9-11" tease="found by description" title="Card" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card" linkText="Publish a card">
 The lead's model reads `description` to decide when to pick this agent. Agents in the lead's own app are visible to a lead with `discovery` set as soon as they're defined.
 </Annotation>
 
@@ -100,7 +100,7 @@ export const lead = agents.agent({
 Types what callers send, and appears on the agent's card.
 </Annotation>
 
-<Annotation id="system" lines="15" tease="no names in code" title="Discovery" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#how-a-model-finds-agents" linkText="Find agents">
+<Annotation id="system" lines="15" tease="no names in code" title="Discovery" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#find-agents-with-discovery" linkText="Find agents">
 Setting `discovery` gives the lead `list_agents`, `start_agent`, `message_agent` and `stop_agent`. Without it an agent has none of them. Each result comes back as an `agent/finished` message.
 </Annotation>
 
@@ -158,7 +158,7 @@ The [model](/docs/labs/agents/quick-start?ref=docs-labs-agents-recipes-agent-tea
 
 ## How it works
 
-- [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#how-a-model-finds-agents) lets the lead find specialists by their card `description`, with no imports between them.
+- [Agent discovery](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#find-agents-with-discovery) lets the lead find specialists by their card `description`, with no imports between them.
 - [Start and wait](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#start-an-agent-from-code) lets a plain function wait for the lead's answer.
 - [A sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-recipes-agent-teams) gives the coder a machine to run its code.
 
@@ -179,11 +179,10 @@ At [localhost:8288](http://localhost:8288), open `ask-team`, choose **Invoke** a
 
 ## Variations
 
-- [`discovery.agents`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#limit-who-it-may-start) limits who the lead may find and start. Use it once there are agents the lead shouldn't start.
-- [`share: "team"`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#choose-who-can-find-it) with `effects: "read"` on its card lets other apps find the researcher once the card refreshes. Other apps find only read agents by default.
+- [`discovery.agents`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#filter-what-a-model-may-start) limits who the lead may find and start. Use it once there are agents the lead shouldn't start.
+- [`share: "team"`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card) with `effects: "read"` on its card lets other apps find the researcher once the card refreshes. Other apps find only read agents by default.
 
 ## Next steps
 
 - [Agent teams](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams)
-- [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams)
 - Next recipe: [MCP assistant](/docs/labs/agents/recipes/mcp-assistant?ref=docs-labs-agents-recipes-agent-teams)

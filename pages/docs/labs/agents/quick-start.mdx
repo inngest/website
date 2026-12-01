@@ -45,7 +45,7 @@ export const inngest = new Inngest({ id: "support" });
 export const agents = createAgents(inngest);
 ```
 
-`createAgents()` returns `agents`, which defines every agent in the app.
+`createAgents()` returns `agents`, which defines every agent in the app. It adds the inbox middleware itself. An app whose agents use sandboxes also needs `sandboxMiddleware()` from `inngest/experimental` in the client's `middleware`.
 
 ## 3. Choose a model
 
@@ -101,7 +101,7 @@ export const support = agents.agent({
 });
 ```
 
-<Annotation id="triggers" lines="13" tease="what starts a run" title="Triggers" href="/docs/labs/agents/agents?ref=docs-labs-agents-quick-start#add-triggers" linkText="Agents">
+<Annotation id="triggers" lines="13" tease="what starts a run" title="Triggers" href="/docs/labs/agents/reference?ref=docs-labs-agents-quick-start#the-definition" linkText="Agents reference">
 A `support/question` event starts a run. An agent takes the same triggers as any Inngest function.
 </Annotation>
 
@@ -128,7 +128,7 @@ createServer({
 }).listen(3000);
 ```
 
-`agents.functions()` returns every agent you defined, plus the function that holds its threads. Import each agent file before you call it. You'll see two functions per agent in the Dev Server: `support` and `support-thread`.
+`agents.functions()` returns every agent you defined, plus the function that holds its threads. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see two functions per agent in the Dev Server: `support` and `support-thread`. Serve all of them. An app that hosts shared tools gets one more function, which announces its agents' cards.
 
 Start your app and the Dev Server in two terminals:
 
@@ -165,9 +165,35 @@ Now send a follow-up for the same customer, such as `"When will it arrive?"`. Th
 
 Stop and restart your app between the two questions. The thread's history is held by Inngest, not by your app, so nothing is lost.
 
+## Project layout
+
+Agents, models, tools, and sandboxes are plain exports. An agent imports what it uses, and code that starts an agent imports the agent. Tools, models, and sandboxes don't depend on the client, so several agents can share one.
+
+```
+inngest/
+  client.ts
+  serve.ts
+  events.ts
+  models/
+    claude.ts
+  agents/
+    support.ts
+  tools/
+    lookupOrder.ts
+  sandboxes/
+  functions/
+skills/
+  refunds/
+    SKILL.md
+```
+
+- **Events** can live in one file. Agents trigger on them, and the code that sends events imports the same types.
+- **Plain functions**, such as a nightly job, go in `functions/`. They can call `agent.start()`, which works only inside an Inngest function.
+- **Skills** are folders with a `SKILL.md`. `skills.folder("./skills")` resolves against the directory your app starts in, so deploy the folder with your app. See [Skills](/docs/labs/agents/skills?ref=docs-labs-agents-quick-start).
+
 ## Next steps
 
 - [Overview](/docs/labs/agents/overview?ref=docs-labs-agents-quick-start) introduces every concept and walks through three complete agents.
 - [Tools](/docs/labs/agents/tools?ref=docs-labs-agents-quick-start) shows how to let the agent act, for example by replying to the customer.
 - [Models and the loop](/docs/labs/agents/models?ref=docs-labs-agents-quick-start) shows how to write a handler that takes over the loop.
-- [Project structure](/docs/labs/agents/structure?ref=docs-labs-agents-quick-start) shows where agents, tools, and models live as your app grows.
+- [Agents reference](/docs/labs/agents/reference?ref=docs-labs-agents-quick-start#the-definition) lists every field of an agent's definition.

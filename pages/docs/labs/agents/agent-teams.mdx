@@ -13,7 +13,7 @@ export const description = "Build teams of Inngest agents: start an agent from c
 
 Agents can work together. Your code or an agent's model can start another agent, send it messages while it works, ask it questions, and wait for its result. Messages between agents arrive in each agent's [inbox](/docs/labs/agents/inboxes?ref=docs-labs-agents-agent-teams). Results go back to whoever started the agent.
 
-Splitting work across agents keeps each agent's prompt and tools focused. [Agents working together](/docs/labs/agents/agents?ref=docs-labs-agents-agent-teams#agents-working-together) explains the problems this creates in most multi-agent setups, and how Inngest Agents handles them.
+Splitting work across agents keeps each agent's prompt and tools focused.
 
 ## How agents talk to each other
 
@@ -134,7 +134,7 @@ A model agent gets a `reply` tool once a question reaches its run, and answers w
 
 ## Let the model start agents
 
-When an agent sets [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-agent-teams), its model gets tools to work with other agents.
+When an agent sets [`discovery`](#find-agents-with-discovery), its model gets tools to work with other agents.
 
 | Tool | What it does |
 | --- | --- |
@@ -152,6 +152,47 @@ Replies arrive in the model's inbox as `agent/message`, `agent/question`, `agent
 - **What happens when the starter ends.** A started agent keeps running when the run that started it ends.
 - **How deep it goes.** Started agents can start agents, three levels deep by default. Set `limits.depth` to change it. See [Reliability](/docs/labs/agents/reliability?ref=docs-labs-agents-agent-teams#cap-delegation-depth).
 - **Messages from outside.** In a thread another agent started, a message with no sender, such as one a person sent, is labeled as coming from outside the team, so the model doesn't mistake it for its starter.
+
+## Find agents with discovery
+
+Discovery is off by default. With `discovery: true`, the model gets the agent tools above and can list the agents it may see and start the one it needs. Any `discovery` object (`agents`, `tools` or `prepare`) turns it on too.
+
+### Give an agent a card
+
+Every agent publishes a card, whether or not discovery is on. A model reads the card's `description` to pick an agent, and `start_agent` checks its input against the agent's `invoke()` schema.
+
+```typescript
+card: {
+  description: "Reviews a pull request for security problems",
+  tags: ["security", "review"],
+  effects: "read",
+  share: "team",
+},
+```
+
+- **`description`** is the only text a model matches on. It can be `{ does, use, avoid }`.
+- **`tags`** are labels that filters match exactly. A model never sees them.
+- **`effects`** is `"read"`, `"write"` (the default) or `"destructive"`. Filters match it exactly. It adds no approval step.
+- **`share`** is `"private"` (the default, visible to agents in its own app) or `"team"` (every app in the environment). Other apps see a card after the app announces it, which needs an event key. `share` isn't access control: code in your app can start any agent it imports.
+
+`list_agents` takes no input and returns every agent the caller can see, with its address, description, input, skills, `effects` and whether it's paused. There's no search: the model reads the list and picks. An agent never lists itself. The [reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#cards-and-discovery) lists every card field.
+
+### Filter what a model may start
+
+`discovery.agents` limits which agents a model can find and start. This is experimental.
+
+```typescript
+discovery: {
+  agents: [securityReviewer, "platform/linter", { tags: ["docs"] }],
+},
+```
+
+An entry is an imported agent, an address, or a filter over `app` (`"self"` is the agent's own app), `tags`, `owner` and `effects`. An agent is allowed if any entry matches. `list_agents` shows only allowed agents, and `start_agent` refuses the rest. Without `discovery.agents`, a model may use every agent in its own app and read-only agents in other apps.
+
+- **Started agents inherit the limit.** An agent a model started never sees more than its starter was allowed.
+- **Shared tools work the same way.** `discovery.tools` limits the [shared tools](/docs/labs/agents/tools?ref=docs-labs-agents-agent-teams#share-a-tool-between-apps) a model can use.
+- **Your code sets identity.** `discovery.prepare` fills parts of a start's input from your code, so the model can't change them.
+- **Your code isn't limited.** `agent.start()` starts any agent it imports.
 
 ## Handle an agent that fails
 
@@ -235,6 +276,6 @@ void reviewLater();
 
 ## Next steps
 
-- [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-agent-teams) controls which agents a model can find and start.
+- [Cards and discovery reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#cards-and-discovery) lists every card field and filter.
 - [Lead and specialists recipe](/docs/labs/agents/recipes/agent-teams?ref=docs-labs-agents-agent-teams) builds a lead that hands work to specialists.
 - [Thread handles reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#thread-handles) lists every method of a handle.

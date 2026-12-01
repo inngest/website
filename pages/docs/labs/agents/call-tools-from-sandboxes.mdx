@@ -53,7 +53,7 @@ print(failing)
 
 The run's trace shows each `readLog` call as its own step. A failed call is retried like any step, and a call that still fails raises an error the script can catch.
 
-When the agent sets [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-call-tools-from-sandboxes), scripts also get `tools.list_agents`, `start_agent`, `message_agent`, and `stop_agent`, under the same discovery rules as the model.
+When the agent sets [`discovery`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-call-tools-from-sandboxes#find-agents-with-discovery), scripts also get `tools.list_agents`, `start_agent`, `message_agent`, and `stop_agent`, under the same discovery rules as the model.
 
 ## Give scripts a tool that uses the run
 

@@ -61,7 +61,7 @@ export const agents = createAgents(inngest);
 
 ## The definition
 
-`agents.agent(definition, handler?)` takes the fields below. See [Agents](/docs/labs/agents/agents?ref=docs-labs-agents-reference).
+`agents.agent(definition, handler?)` takes the fields below. See [Quick start](/docs/labs/agents/quick-start?ref=docs-labs-agents-reference) and [Models and the loop](/docs/labs/agents/models?ref=docs-labs-agents-reference#write-a-handler).
 
 - A field marked *value* takes a value only. Inngest reads `id`, `triggers`, `thread`, `card` and `discovery` when your app syncs or an event is routed.
 - A field marked *value or function* also takes a function of `{ event, thread }`, which may be async. `event` is the event that started the run and `thread` is `{ key: string }`.
@@ -199,7 +199,7 @@ A thread is one loop function per agent, `<id>-thread`, keyed by the thread key.
 
 ## The handler
 
-The second argument of `agents.agent()`. It gets one argument: the function's usual context (`step` and the rest) with these fields beside it. See [Agents](/docs/labs/agents/agents?ref=docs-labs-agents-reference).
+The second argument of `agents.agent()`. It gets one argument: the function's usual context (`step` and the rest) with these fields beside it. See [Quick start](/docs/labs/agents/quick-start?ref=docs-labs-agents-reference) and [Models and the loop](/docs/labs/agents/models?ref=docs-labs-agents-reference#write-a-handler).
 
 | Field | Description |
 | --- | --- |
@@ -756,7 +756,7 @@ limits: { depth?: number; idle?: number | string }
 
 ## Cards and discovery
 
-Every agent publishes a card, and a model with `discovery` on finds cards with `list_agents`. A card is the same for every reader. Which cards a caller can see is decided separately for each caller. See [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-reference).
+Every agent publishes a card, and a model with `discovery` on finds cards with `list_agents`. A card is the same for every reader. Which cards a caller can see is decided separately for each caller. See [Agent teams](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference#find-agents-with-discovery).
 
 ```typescript {{ title: "Signature" }}
 type AgentCard = {

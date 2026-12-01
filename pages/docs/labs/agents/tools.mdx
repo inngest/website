@@ -102,7 +102,7 @@ The model also has tools you don't list:
 - `request_input` to ask whoever the agent works for a question, and `wake` and `cancel_wake` to have the thread wake the agent later.
 - `open_skill`, when the agent has [skills](/docs/labs/agents/skills?ref=docs-labs-agents-tools).
 - `listen` and `unlisten`, only when the agent has a [`listen` list](#let-the-model-watch-events).
-- The [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#let-the-model-start-agents) for working with other agents, only when the agent has [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools) turned on.
+- The [agent tools](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#let-the-model-start-agents) for working with other agents, only when the agent has [`discovery`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#find-agents-with-discovery) turned on.
 - `stay_quiet`, which ends the model's turn without a reply. Only an agent with something to wait for has it: a `listen` list, `discovery`, or a handler of your own.
 
 A tool you list named `request_input`, `wake`, `cancel_wake`, `listen`, `unlisten`, or `stay_quiet` replaces the built-in one.
@@ -331,7 +331,7 @@ export const postComment = tool.shared({
 Names the function that hosts the tool. Other apps reach it by `<app id>/post-comment`.
 </Annotation>
 
-<Annotation id="card" lines="9" tease="who can find it" title="card" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools" linkText="Agent discovery">
+<Annotation id="card" lines="9" tease="who can find it" title="card" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#give-an-agent-a-card" linkText="Agent discovery">
 Takes the same fields as an agent's card. `share: "team"` makes it visible to every app in the environment.
 </Annotation>
 
@@ -347,7 +347,7 @@ The hosting app passes it to `createAgents()`, and `agents.functions()` serves i
 export const agents = createAgents(inngest, { tools: [postComment] });
 ```
 
-An agent with [`discovery`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-tools#limit-who-it-may-start) turned on can use the shared tools its settings allow, without listing them. By default, that's every shared tool in its own app, and read-only tools in other apps. An agent without `discovery` only gets the shared tools it lists in `tools`. `postComment` writes, so an agent in another app has to allow it by address: `discovery: { tools: ["acme-web/post-comment"] }`. Any `discovery` object also gives the model the agent tools.
+An agent with [`discovery`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-tools#filter-what-a-model-may-start) turned on can use the shared tools its settings allow, without listing them. By default, that's every shared tool in its own app, and read-only tools in other apps. An agent without `discovery` only gets the shared tools it lists in `tools`. `postComment` writes, so an agent in another app has to allow it by address: `discovery: { tools: ["acme-web/post-comment"] }`. Any `discovery` object also gives the model the agent tools.
 
 ## Next steps
 
