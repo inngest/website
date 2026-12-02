@@ -190,12 +190,12 @@ export default function PricingScale() {
 
         <motion.div
           {...reveals.item(4)}
-          className="border-2 border-v1-accent-salmon p-6 sm:p-8 lg:flex lg:items-start lg:justify-between lg:gap-12"
+          className="bg-v1-accent-salmon px-4 py-3 sm:px-5 lg:flex lg:items-center lg:gap-6"
         >
-          <p className="font-v1Label text-[13px] uppercase tracking-[0.04em] text-v1-accent-salmon">
+          <p className="shrink-0 font-v1Label text-[11px] uppercase tracking-[0.04em] text-v1-frost">
             Not included in Temporal’s price
           </p>
-          <p className="text-v1-body-md mt-4 max-w-[780px] text-v1-frost/80 lg:mt-0">
+          <p className="mt-2 font-v1Body text-[14px] leading-5 text-v1-frost lg:mt-0">
             Active and Retained Storage, plus the compute and operations for the
             worker fleet that executes every workflow and activity. Inngest uses
             your existing HTTP deployment—no separate workers required.
