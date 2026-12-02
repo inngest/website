@@ -190,9 +190,9 @@ export default function PricingScale() {
 
         <motion.div
           {...reveals.item(4)}
-          className="bg-v1-accent-salmon px-4 py-3 sm:px-5 lg:flex lg:items-center lg:gap-6"
+          className="border border-v1-accent-salmon/70 bg-transparent px-4 py-3 sm:px-5 lg:flex lg:items-center lg:gap-6"
         >
-          <p className="shrink-0 font-v1Label text-[11px] uppercase tracking-[0.04em] text-v1-frost">
+          <p className="shrink-0 font-v1Label text-[12px] font-semibold uppercase tracking-[0.04em] text-v1-accent-salmon">
             Not included in Temporal’s price
           </p>
           <p className="mt-2 font-v1Body text-[14px] leading-5 text-v1-frost lg:mt-0">
