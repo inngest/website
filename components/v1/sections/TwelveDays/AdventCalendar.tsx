@@ -365,16 +365,6 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
             <p className="text-[14px] leading-[20px] text-[#020202]/75">
               {DAY_ZERO.body}
             </p>
-            <div className="mt-1 flex flex-col gap-1.5 rounded-md border-2 border-[#020202] p-3">
-              <p className="font-v1Label text-[12px]">
-                {DAY_ZERO.prerequisitesTitle}
-              </p>
-              <ul className="flex list-disc flex-col gap-0.5 pl-5 text-[14px] leading-[20px]">
-                {DAY_ZERO.prerequisites.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
             <ol className="mt-2 flex list-none flex-col gap-5 pl-0">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-3">

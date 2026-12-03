@@ -386,14 +386,6 @@ export const DAY_ZERO = {
   label: "Day 0 · Setup",
   /** Setup is optional: the lessons and the raffle work without it. */
   requirement: "Recommended, not required",
-  /** Shown before the setup steps. The prompt checks these for you. */
-  prerequisitesTitle: "You'll need",
-  prerequisites: [
-    "Git",
-    "Node.js 22 or newer",
-    "pnpm 9 or newer (the prompt can install it)",
-    "A coding agent like Claude Code or Cursor, for the prompt (optional)",
-  ],
   /** On the front of the door, in the same voice as the lesson teasers. */
   teaser: "“Wait, do I need to set anything up first?”",
   cue: "Open me first",
