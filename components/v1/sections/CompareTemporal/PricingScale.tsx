@@ -161,7 +161,12 @@ export default function PricingScale() {
               </div>
               <dl className="flex flex-col gap-4">
                 <div className="flex items-baseline justify-between gap-4 border-b border-v1-frost/20 pb-4">
-                  <dt className="text-v1-body-md text-v1-frost/60">Temporal</dt>
+                  <dt className="text-v1-body-md text-v1-frost/60">
+                    Temporal
+                    <span className="mt-1 block font-v1Label text-[10px] uppercase tracking-[0.04em] text-v1-frost/50">
+                      Actions + support
+                    </span>
+                  </dt>
                   <dd
                     className={
                       volume.painful
@@ -183,11 +188,25 @@ export default function PricingScale() {
           ))}
         </div>
 
+        <motion.div
+          {...reveals.item(4)}
+          className="border border-v1-accent-salmon/70 bg-transparent px-4 py-3 sm:px-5 lg:flex lg:items-center lg:gap-6"
+        >
+          <p className="shrink-0 font-v1Label text-[12px] font-semibold uppercase tracking-[0.04em] text-v1-accent-salmon">
+            Not included in Temporal’s price
+          </p>
+          <p className="mt-2 font-v1Body text-[14px] leading-5 text-v1-frost lg:mt-0">
+            Active and Retained Storage, plus the compute and operations for the
+            worker fleet that executes every workflow and activity. Inngest uses
+            your existing HTTP deployment—no separate workers required.
+          </p>
+        </motion.div>
+
         <p className="max-w-[820px] font-v1Body text-[12px] leading-4 text-v1-frost/60">
           Scenario assumptions: one 8-step run with six heartbeats, one retry, a
           sleep, and a wait. Temporal Actions are Inngest executions × 16 ÷ 9.
-          Temporal worker capacity and storage are excluded. Figures use the
-          applicable published plan and round to the nearest dollar.
+          Figures use the applicable published plan and round to the nearest
+          dollar.
         </p>
       </div>
     </Section>
