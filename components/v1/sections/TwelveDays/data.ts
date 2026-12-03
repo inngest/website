@@ -151,7 +151,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Steps",
       href: `/docs/durable-execution/primitives/step-run?ref=${REF}-day-1`,
     },
-    youtubeId: "EoFI_Bmzb4g", // TEMP: test video, drop this commit before merging
+    youtubeId: "itZiY-4ha5w",
   },
   {
     day: 2,
@@ -779,11 +779,11 @@ export const DAILY_PRIZES: DailyPrize[] = [
   },
   {
     day: 9,
-    prize: "LEGO mega set",
+    prize: "LEGO set",
     pun: "One box, many parts.",
-    value: 350,
+    value: 230,
     emoji: "🧱",
-    image: "/assets/v1/12-days/prizes/lego-set.png",
+    image: "/assets/v1/12-days/prizes/lego-notre-dame.png",
   },
   {
     day: 10,
@@ -803,11 +803,11 @@ export const DAILY_PRIZES: DailyPrize[] = [
   },
   {
     day: 12,
-    prize: "Meta Quest 3S",
-    pun: "Evaluate reality.",
-    value: 300,
-    emoji: "🥽",
-    image: "/assets/v1/12-days/prizes/meta-quest-3s.png",
+    prize: "Mac mini",
+    pun: "Small box, big evals.",
+    value: 600,
+    emoji: "🖥️",
+    image: "/assets/v1/12-days/prizes/mac-mini.png",
   },
 ];
 
