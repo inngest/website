@@ -155,24 +155,40 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                 {CALENDAR_JOIN.title}
               </h3>
               <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] text-white/80">
-                {CALENDAR_JOIN.body}
+                {CALENDAR_JOIN.body} {CALENDAR_JOIN.emails}
               </p>
               <div className="mt-4">
                 <JoinForm day={raffleDay} tone="dark" id="twelve-days" />
               </div>
-              {/* Only before the first door: once a raffle is open the
-                  form says so itself, and after the 18th it's over. */}
-              {(!now || now.getTime() < unlockAt(1).getTime()) && (
-                <p className="mt-3 font-v1Label text-[13px] text-white/60">
-                  {CALENDAR_JOIN.note.before}
-                  <a
-                    href={CALENDAR_JOIN.note.link.href}
-                    className="underline underline-offset-4 hover:no-underline"
-                  >
-                    {CALENDAR_JOIN.note.link.label}
-                  </a>
-                  {CALENDAR_JOIN.note.after}
-                </p>
+              {/* How the raffle works, in the same words as the raffle
+                  section, until the last raffle closes. While a raffle is
+                  open the form adds the eligibility fine print itself;
+                  before the first door it's here instead. */}
+              {(!now ||
+                raffleDay !== null ||
+                now.getTime() < unlockAt(1).getTime()) && (
+                <div className="mt-3 flex max-w-[620px] flex-col gap-1 font-v1Label text-[13px] text-white/70">
+                  <p>
+                    <a
+                      href={CALENDAR_JOIN.raffle.link.href}
+                      className="underline underline-offset-4 hover:no-underline"
+                    >
+                      {CALENDAR_JOIN.raffle.link.label}
+                    </a>
+                    : {CALENDAR_JOIN.raffle.text}
+                  </p>
+                  {raffleDay === null && (
+                    <p>
+                      {RAFFLE.eligibility}{" "}
+                      <Link
+                        href={RAFFLE.rules.href}
+                        className="underline underline-offset-4 hover:no-underline"
+                      >
+                        {RAFFLE.rules.label}
+                      </Link>
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -337,13 +353,28 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
           aria-hidden={!open}
         >
           <div className="flex flex-col gap-3">
-            <p className="font-v1Label text-[13px]">{DAY_ZERO.label}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-v1Label text-[13px]">{DAY_ZERO.label}</p>
+              <span className="rounded-full border-2 border-[#020202] bg-[#0BDD48] px-2.5 py-0.5 font-v1Label text-[12px]">
+                {DAY_ZERO.requirement}
+              </span>
+            </div>
             <h3 className="font-sans text-[28px] font-black leading-[1.05] tracking-[-0.01em]">
               {DAY_ZERO.title}
             </h3>
             <p className="text-[14px] leading-[20px] text-[#020202]/75">
               {DAY_ZERO.body}
             </p>
+            <div className="mt-1 flex flex-col gap-1.5 rounded-md border-2 border-[#020202] p-3">
+              <p className="font-v1Label text-[12px]">
+                {DAY_ZERO.prerequisitesTitle}
+              </p>
+              <ul className="flex list-disc flex-col gap-0.5 pl-5 text-[14px] leading-[20px]">
+                {DAY_ZERO.prerequisites.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
             <ol className="mt-2 flex list-none flex-col gap-5 pl-0">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-3">

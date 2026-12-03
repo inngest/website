@@ -293,7 +293,7 @@ export default function JoinForm({
           aria-hidden="true"
           className="absolute -left-[9999px] h-px w-px overflow-hidden"
         >
-          <label htmlFor={`${id}-website`}>Website</label>
+          <label htmlFor={`${id}-website`}>Leave this empty (spam check)</label>
           <input
             id={`${id}-website`}
             tabIndex={-1}

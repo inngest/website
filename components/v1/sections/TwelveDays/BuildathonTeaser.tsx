@@ -93,24 +93,6 @@ export default function BuildathonTeaser() {
           </motion.div>
 
           <motion.div {...reveals.body} className="flex flex-col gap-4">
-            <h3 className={POSTER_EYEBROW}>{BUILDATHON.rulesTitle}</h3>
-            <ol className="flex flex-col gap-3 pl-0">
-              {BUILDATHON.rules.map((r, i) => (
-                <li
-                  key={r}
-                  className="flex list-none gap-3 text-[18px] leading-[28px]"
-                >
-                  <span className="font-v1Label text-[#F65C4F]">{i + 1}.</span>
-                  {r}
-                </li>
-              ))}
-            </ol>
-            <p className="pl-[34px] text-[14px] italic leading-[22px] text-[#020202]/70">
-              {BUILDATHON.rulesFootnote}
-            </p>
-          </motion.div>
-
-          <motion.div {...reveals.body} className="flex flex-col gap-4">
             <h3 className={POSTER_EYEBROW}>{BUILDATHON.primitivesTitle}</h3>
             <ol className="grid grid-cols-1 gap-2 pl-0 sm:grid-cols-2">
               {DAYS.map((d) => (
@@ -141,12 +123,9 @@ export default function BuildathonTeaser() {
           </motion.div>
         </div>
 
-        {/* The entry form. Sticky on wide screens so it stays in reach
-            while people read the rules. */}
-        <div
-          id="submit"
-          className="flex scroll-mt-24 flex-col gap-5 lg:sticky lg:top-24"
-        >
+        {/* The entry form, with the four requirements, an example entry
+            and the raffle note right above it. */}
+        <div id="submit" className="flex scroll-mt-24 flex-col gap-5">
           <div className="flex flex-col gap-2">
             <p className={`${POSTER_EYEBROW} text-[#F65C4F]`}>
               {BUILDATHON.chips[0]}
@@ -155,6 +134,36 @@ export default function BuildathonTeaser() {
               {BUILDATHON.formTitle}
             </h3>
             <p className="font-v1Label text-[15px]">{BUILDATHON.when}</p>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border-[3px] border-[#020202] bg-white p-5 sm:p-6">
+            <h4 className="font-v1Label text-[14px] text-[#F65C4F]">
+              {BUILDATHON.rulesTitle}
+            </h4>
+            <ol className="flex flex-col gap-2 pl-0">
+              {BUILDATHON.rules.map((r, i) => (
+                <li
+                  key={r}
+                  className="flex list-none gap-3 text-[16px] leading-[24px]"
+                >
+                  <span className="font-v1Label text-[#F65C4F]">{i + 1}.</span>
+                  {r}
+                </li>
+              ))}
+            </ol>
+            <p className="text-[13px] italic leading-[20px] text-[#020202]/70">
+              {BUILDATHON.rulesFootnote}
+            </p>
+            <div className="flex flex-col gap-1 border-t-2 border-[#020202] pt-3">
+              <p className="font-v1Label text-[13px]">
+                {BUILDATHON.example.title}
+              </p>
+              <p className="text-[15px] leading-[22px]">
+                {BUILDATHON.example.body}
+              </p>
+            </div>
+            <p className="border-t-2 border-[#020202] pt-3 font-v1Label text-[13px]">
+              {BUILDATHON.separate}
+            </p>
           </div>
           <BuildathonForm />
         </div>
