@@ -349,7 +349,7 @@ export const CALENDAR_JOIN = {
   body: "A five-minute lesson, the code and the docs behind every door.",
   /** What the sign-up sends, right above the form. */
   emails:
-    "Sign up and we'll email you once a day, December 7–18, when each new door opens. Unsubscribe anytime.",
+    "Sign up and we'll email you when each new door opens, December 7–18, plus reminders before the build-a-thon deadline and the livestream. Unsubscribe anytime.",
   /** Under the form while the raffle runs. "Daily raffle" links down to it. */
   raffle: {
     link: { label: "Daily raffle", href: "#raffle" },
@@ -429,7 +429,7 @@ export const SIGNUP = {
   sending: "Signing you up…",
   sent: "You're in!",
   sentBody:
-    "We'll email you once a day, December 7–18, when each new door opens.",
+    "We'll email you when each new door opens, plus build-a-thon and livestream reminders.",
   enteredBody: (day: number) =>
     `You're in the Day ${day} raffle. Raffles are daily, so come back when tomorrow's door opens to enter again. We'll email you when it does.`,
   failed: "That didn't go through. Try again?",
