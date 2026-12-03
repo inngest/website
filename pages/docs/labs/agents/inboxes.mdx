@@ -26,7 +26,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
   },
   async ({ inbox, step, thread }) => {
     for await (const message of inbox) {
@@ -97,7 +97,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
     inbox: [ciPassed],
   },
   async ({ inbox }) => {
@@ -110,17 +110,17 @@ export const prHelper = agents.agent(
 );
 ```
 
-An `inbox` event is placed on a thread by the agent's `thread` expression. A source can set its own `thread`, or an `if` condition, in the same form as a trigger. See [Thread keys and inbox sources](/docs/labs/agents/reference?ref=docs-labs-agents-inboxes#thread-keys-and-inbox-sources).
+An `inbox` event is placed on a thread by the agent's `thread` function. A source can set its own `thread`, or an `if` condition, in the same form as a trigger. See [Thread keys and inbox sources](/docs/labs/agents/reference?ref=docs-labs-agents-inboxes#thread-keys-and-inbox-sources).
 
 ## Read without a loop
 
-`inbox.next()` returns the oldest unread message, and `inbox.take({ timeout: 0 })` returns every unread message as an array. Neither waits: when nothing is unread, both return `null`. The first `next()` returns the event that started the run.
+`inbox.next()` returns the oldest unread message, and `inbox.take()` returns every unread message as an array. Neither waits: when nothing is unread, both return `null`. The first `next()` returns the event that started the run.
 
 ```typescript
 async ({ inbox }) => {
   const first = await inbox.next();
 
-  const rest = await inbox.take({ timeout: 0 });
+  const rest = await inbox.take();
 },
 ```
 

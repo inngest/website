@@ -60,7 +60,7 @@ import { sendReply } from "../tools/sendReply";
 export const support = agents.agent({
   id: "support",
   triggers: [ticketOpened, ticketReplied],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: claude,
   system: "Answer each ticket and send the answer with sendReply.",
   tools: { lookupOrder, sendReply },

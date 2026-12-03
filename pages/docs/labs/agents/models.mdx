@@ -38,14 +38,18 @@ On each batch of messages from the inbox, the loop:
 `anthropic()` returns a model for the Anthropic API. Define it once and import it in each agent.
 
 ```typescript {{ title: "inngest/models/claude.ts" }}
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropic } from "inngest/experimental/agents";
 
-export const claude = anthropic({ model: "claude-sonnet-5-5" });
+export const claude = anthropic({
+  client: new Anthropic(),
+  model: "claude-sonnet-5-5",
+});
 
 export const quick = claude.with({ effort: "low", maxTokens: 500 });
 ```
 
-- `anthropic()` reads `ANTHROPIC_API_KEY` from the environment unless you pass `apiKey`. It needs the `@anthropic-ai/sdk` package.
+- `anthropic()` takes your `@anthropic-ai/sdk` client. `new Anthropic()` reads `ANTHROPIC_API_KEY` from the environment.
 - `.with()` returns a variant of the model with other options, for one agent or one call.
 - `anthropic()` knows its prices, so every loop result reports cost in dollars as well as tokens.
 
@@ -73,7 +77,7 @@ import { readLog } from "../tools/readLog";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web. Post your answers with comment.",
   tools: { readLog, comment },
@@ -101,7 +105,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, prComment, ciFailed],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
     model: claude,
     system: "You help with pull requests on acme/web.",
     tools: { readLog },

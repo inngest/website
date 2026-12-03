@@ -35,7 +35,7 @@ import { comment } from "../tools/comment";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web. Run the failing test before you explain it.",
   tools: { comment },

@@ -53,7 +53,7 @@ import { comment } from "../tools/comment";
 export const reviewer = agents.agent({
   id: "reviewer",
   triggers: [prOpened],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system:
     "Run the tests, list problems with file and line, change no tracked " +
@@ -64,7 +64,7 @@ export const reviewer = agents.agent({
 ```
 
 <Annotation id="trigger" lines="9-10" tease="one thread per PR" title="Start from your event" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-pr-reviewer#name-a-thread" linkText="Which conversation is this?">
-Starts when a pull request opens. Each pull request is its own thread, keyed by its number as a string: a thread key must be a string, so `string(int(...))` turns the number into one.
+Starts when a pull request opens. Each pull request is its own thread, keyed by its number as a string: a thread key must be a string, so `String()` turns the number into one.
 </Annotation>
 
 <Annotation id="answer" lines="12-14" tease="no handler needed" title="The review is a tool call" href="/docs/labs/agents/models?ref=docs-labs-agents-recipes-pr-reviewer#let-the-agent-run-the-loop" linkText="Delete the handler">

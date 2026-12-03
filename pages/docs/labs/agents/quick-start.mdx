@@ -50,12 +50,16 @@ export const agents = createAgents(inngest);
 ## 3. Choose a model
 
 ```typescript {{ title: "inngest/models/claude.ts" }}
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropic } from "inngest/experimental/agents";
 
-export const claude = anthropic({ model: "claude-sonnet-5-5" });
+export const claude = anthropic({
+  client: new Anthropic(),
+  model: "claude-sonnet-5-5",
+});
 ```
 
-`anthropic()` reads `ANTHROPIC_API_KEY` from the environment. To use another provider, see [Bring your own model](/docs/labs/agents/custom-models?ref=docs-labs-agents-quick-start).
+`anthropic()` takes your `@anthropic-ai/sdk` client, and `new Anthropic()` reads `ANTHROPIC_API_KEY` from the environment. To use another provider, see [Bring your own model](/docs/labs/agents/custom-models?ref=docs-labs-agents-quick-start).
 
 ## 4. Add a tool
 
@@ -94,7 +98,7 @@ export const question = eventType("support/question", {
 export const support = agents.agent({
   id: "support",
   triggers: [question],
-  thread: "event.data.customer",
+  thread: (event) => event.data.customer,
   model: claude,
   system: "You answer questions about orders. Keep answers short.",
   tools: { lookupOrder },

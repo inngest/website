@@ -71,10 +71,10 @@ export const agents = createAgents(inngest);
 | --- | --- | --- |
 | `id` | value | The agent's id. Its address is `app/id`. |
 | `triggers` | value | What starts a run: what a function's `triggers` take (event types, event names, `{ cron }`, `invoke(schema)`). With none, `start()` and `start_agent` start the agent. |
-| `thread` | value | A CEL expression over `event` that names the thread an event belongs to, such as `"event.data.customer"`. It must evaluate to a string. [Thread keys](#thread-keys-and-inbox-sources) |
-| `inbox` | value or function | Event sources a live run receives, written like triggers. A bare event type is placed by the agent's `thread`. A function of `{ thread, event }`, the thread's key and the first event on it, returns `{ event, if }` lines, with `if` over `async`. [Inbox sources](#thread-keys-and-inbox-sources) |
+| `thread` | function | A function of the event that returns the key of the thread it belongs to, such as `(event) => event.data.customer`. It returns a string, or `{ key, tenant }`. [Thread keys](#thread-keys-and-inbox-sources) |
+| `inbox` | value or function | Event sources a live run receives, written like triggers. A bare event type is placed by the agent's `thread`. A function of `{ thread, event }`, the thread's key and the first event on it, returns `{ event, if }` lines, with `if` over `async`. Each event is checked against its type's schema before the handler reads it. [Inbox sources](#thread-keys-and-inbox-sources) |
 | `listen` | value | Experimental. The events the model may ask its thread to watch, each with a `scope` you write. With none, the model has no `listen` tool. [What the model may watch](#what-the-model-may-watch) |
-| `model` | value or function | What the loop calls each turn, such as `anthropic({ model })`. A model function of your own is wrapped in `agentModel()`; any other function is read as the per-run form. Without one the handler has no `loop`. [Models](#models), [Custom models](#custom-models) |
+| `model` | value or function | What the loop calls each turn, such as `anthropic({ client, model })`. A model function of your own is wrapped in `agentModel()`; any other function is read as the per-run form. Without one the handler has no `loop`. [Models](#models), [Custom models](#custom-models) |
 | `system` | value or function | The system prompt. |
 | `tools` | value or function | Extra tools for the model, by name. Tools of listed sandboxes need no listing, and neither do the [model tools](#model-tools). Sandbox code calls the tools given to `runCode.with({ tools })`. A shared tool (`tool.shared()`) listed here is called in the app that hosts it. |
 | `sandboxes` | value or function | Sandboxes by name. Each gives the model its tools, named after it (`work_run`), and opens when first used. `work.with({ model: false })` keeps one for code only. Each `repo` may be a function too. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference) |
@@ -101,23 +101,25 @@ system: async ({ event, thread }) => {
 A trigger and an `inbox` source may each set their own `thread`, which wins over the agent-wide one.
 
 ```typescript
-thread: "string(int(event.data.pr))",
+thread: (event) => String(event.data.pr),
 triggers: [
   prOpened,
   prComment,
   ciFailed,
-  { event: deployed, thread: "string(int(event.data.pull))" },
+  { event: deployed, thread: (event) => String(event.data.pull) },
 ],
-inbox: [{ event: ciPassed, thread: "string(int(event.data.pr))" }],
+inbox: [{ event: ciPassed, thread: (event) => String(event.data.pr) }],
 ```
 
 - A source written as just its event, as in `inbox: [ciPassed]`, is placed by the agent's own `thread`. An agent with no `thread` can't have one.
 - Events whose keys come out equal land on one thread.
-- A `thread` expression must give a string. A number in the event needs `string(int(event.data.pr))`: numbers arrive as doubles, and a bare `string()` of a large one comes out as `"1.234567e+06"`.
-- In `thread`, `event` is the event being placed: the trigger for a trigger, the arriving event for an `inbox` source.
-- In a source's `if`, `async` is the arriving event. There is no trigger event to compare it against.
-- A plain event trigger with no `thread` opens a fresh thread per event. `start()` settles its own key.
-- A trigger with nothing at its `thread` path opens a fresh thread. A source with nothing at its path reaches no thread. The trace warns in both cases and nothing throws.
+- `thread` gets the event being placed, as `{ id, name, data }`: the trigger for a trigger, the arriving event for an `inbox` source. An event type types its `data`.
+- It returns the key as a string, so a number needs `String(event.data.pr)`. Anything else throws.
+- Return `{ key, tenant }` to keep the thread inside a tenant. The same key in two tenants is two threads.
+- It runs in a step of the agent's routing function, so it may be async, and it runs after the agent's `middleware`, so it reads the event as your handler does.
+- A trigger whose `thread` returns nothing, or `""`, opens a fresh thread, and so does a plain event trigger with no `thread`. A source whose `thread` returns nothing reaches no thread. `start()` settles its own key.
+- A cron trigger doesn't use the agent's `thread`. Its thread is the agent's id unless the trigger sets its own.
+- With a `thread`, a source's `if` is a filter over `event`, checked first, like a trigger's. A source with only an `if` reaches every thread of the agent, and its `if` reads the arriving event as `async`.
 
 ### What the model may watch
 
@@ -179,22 +181,23 @@ An agent run ends as soon as its inbox is empty. `for await (const batch of inbo
 - A run started through a handle (`start()`, `message()`, `start_agent`, or `message_agent`) ends once it has answered and nothing is unread, so `result()` returns promptly.
 - A run does not wait for agents it started with `start_agent`. It ends with the outcome `waiting`, and the thread keeps them as open work. Each `agent/finished` starts a new run that reads it. The thread gives up on open work after 24 hours.
 - You wait for agents your code started with `start()` yourself, with `result()`.
-- A handler that waits in another way, such as `next()` with no timeout, keeps its run open while it waits.
+- To wait for something in a handler, open another inbox with `step.subscribe()`. The run stays open while it waits.
 
 ## The thread
 
-A thread is one loop function per agent, `<id>-thread`, keyed by the thread key. `agents.functions()` returns it beside the function that runs the handler. Neither is configurable.
+A thread is one loop function per agent, `<id>-thread`, keyed by the thread key. `agents.functions()` returns it beside the function that runs the handler and, for an agent with triggers or placed `inbox` sources, a routing function, `<id>-route`. None is configurable.
 
 | Function | What it does |
 | --- | --- |
 | The agent run | Runs your handler, or the loop. There are many over a thread's life. Each reads the thread's log while it works, and ends when nothing is unread. |
-| The thread loop | One per thread. It receives the agent's triggers and `inbox` sources and keeps the thread's message log, subscriptions, timers, sandboxes, open work, last run and the threads it started. It starts a run when something in the log is unread. |
+| The routing function | Receives the agent's triggers and placed `inbox` sources, runs `thread` on each event and sends it on to the thread the key names. |
+| The thread loop | One per thread. It receives what the routing function sends and keeps the thread's message log, subscriptions, timers, sandboxes, open work, last run and the threads it started. It starts a run when something in the log is unread. |
 
-- **Triggers reach the thread loop, which starts the run.** While a thread is active, new events reach it through its subscriptions.
+- **Triggers reach the routing function, then the thread loop, which starts the run.** While a thread is active, new events reach it through its subscriptions.
 - **The log is the source of truth.** If a run misses a message, it finds it on its next read of the log. A message is late in that case, not lost.
 - **Messages the last run didn't take are delivered first.** When a run ends or fails, anything in the log it didn't take up leads the next run's inbox.
 - **The thread holds open work.** A run that ended `waiting` for agents it started or an answer, or `needs_input` after `request_input`, leaves it open on the thread. A result or answer that arrives starts a new run. The thread gives up on open work after 24 hours, and the run it then starts is told which agents never answered.
-- **The thread holds timers.** `wake` timers live on the thread, at most 50, and each goes off after 1 second to 30 days.
+- **The thread holds timers.** `wake` timers live on the thread, at most 50, and each goes off after 1 second to 30 days. A `wake` for one more is refused, and the model is told to cancel one first.
 - **The thread ends** when nobody has touched it, and none of the threads it started is left, for `limits.idle` (default 7 days), when a handler calls `thread.end()`, or when `dismiss()` is called on its handle. Its history, state and sandboxes go with it, and so do the threads it started.
 
 ## The handler
@@ -234,7 +237,6 @@ thread.unlisten(
   event: string | EventType,
   where?: Record<string, string | number | boolean>,
 ): Promise<boolean>
-thread.report(type: EventType, data): Promise<void>
 thread.end(): void
 ```
 
@@ -244,7 +246,6 @@ thread.end(): void
 - It throws for an `agent/` or `inngest/` event and for a name with a `*`. The agent's [`listen` list](#what-the-model-may-watch) does not apply: this is your code, so you choose the event and the filter.
 - The **thread** holds the subscription, not the run, so a watch outlives the run that asked for it. A model has the same thing as [a tool](#listen-and-unlisten) once the agent lists what it may watch.
 - `unlisten(event, where?)`: Experimental. Asks the thread to stop watching. The `event` and `where` must be the ones it was asked to watch with.
-- `report(type, data)`: Experimental. Sends a typed report to where the run's starter asked for that type. `data` is checked against the type's schema first, and a bad report throws and sends nothing. It throws when the run was not started with that report type. Sent from a step, so a replay sends it once. [Reports](#reports)
 - `end()`: Experimental. Ends the thread for good once this run ends. The run's output still reaches whoever waits for it. The thread's history and state are deleted, its sandboxes destroyed, and the threads it started end with it.
 - To tell people something, call your own code in a step (`gh` is a client you write), or give the model a tool. See [Answer every message](/docs/labs/agents/inboxes?ref=docs-labs-agents-reference#handle-each-message).
 
@@ -272,7 +273,6 @@ type AgentFunction<TOutput, TInput> = {
 
 type StartOptions = {
   thread?: string;
-  reports?: (EventType | AgentReportRoute)[];
 };
 ```
 
@@ -300,39 +300,6 @@ const answer = await reviewer.start({ pr }).result();
 | Option | Default | Description |
 | --- | --- | --- |
 | `thread` | a new generated key | The key of the thread to start the run on, so a caller can keep one thread, and its sandboxes, across runs. |
-| `reports` | none | Experimental. The typed reports the agent sends back. [Reports](#reports) |
-
-### Reports
-
-Experimental. A started agent can owe its starter typed reports. A report type is an ordinary `eventType()` whose name does not start with `agent/` or `inngest/`. The SDK routes a report under the reserved data key `"::agents"`, so a report's own data can't use it.
-
-```typescript {{ title: "Signature" }}
-type AgentReportRoute = {
-  event: EventType;
-  to?: ThreadHandle | ThreadHandle[];
-  if?: string;
-  required?: boolean;
-};
-```
-
-- A plain event type in `reports` sends that report back to the thread that started the agent.
-- `to` sends it to other threads instead, such as `thread` or `agent.thread(key)`. `if` is a CEL condition over the report, with `async.data` as its data. Lines of one type merge.
-- `required: true` makes the report owed: the agent's loop reminds its model before it may finish. When an agent started with `start_agent` finishes without it, the `agent/finished` its starter reads lists it in `missing`.
-- The agent's model gets a `report({ type, data })` tool, its handler gets [`thread.report()`](#the-handler-s-thread), and its sandbox code gets `report` too.
-- The routes travel in the start's signed grant, so the agent needs no prior knowledge of the types. A receiver only takes a report from its own child or from a start whose grant names it for that type.
-- A report reaches the receiver's inbox under its own type's name, and `msg.data` is its data. The model reads it as `Report "<type>" from <address>`. Report types aren't part of the inbox message type yet, so `msg.is(milestone)` narrows to `never`, and comparing `msg.name` directly doesn't compile. Assign the message to `{ name: string; data: unknown }`, compare the name, and parse the data with the report's schema. See [Receive reports while an agent works](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference#receive-reports-while-an-agent-works).
-
-{/* not type-checked: start() with reports and a required line */}
-```typescript
-const milestone = eventType("milestone", {
-  schema: z.object({ step: z.string() }),
-});
-
-const coding = await coder.start(
-  { task },
-  { reports: [{ event: milestone, required: true }] },
-);
-```
 
 ## Thread handles
 
@@ -356,10 +323,6 @@ type StartedThread<TOutput> = ThreadHandle<TOutput> & RunHandle<TOutput>;
 
 type RunHandle<TOutput> = {
   result(options?: { timeout?: string | number }): Promise<TOutput>;
-  report<TData>(
-    type: EventType<TData>,
-    options?: { timeout?: string | number },
-  ): Promise<TData>;
 };
 
 type Sender =
@@ -371,7 +334,7 @@ A `timeout` is a number of milliseconds or a duration string such as `"30m"`.
 
 - `ThreadHandle`: from `agent.thread(key)` and, for an agent, as `msg.from`.
 - `StartedThread`: a `ThreadHandle` plus `result()`. It is what `await agent.start(input)` gives.
-- `RunHandle`: `result()` and `report()`. It is what `await handle.message(content)` gives.
+- `RunHandle`: `result()`. It is what `await handle.message(content)` gives.
 - `start()` and `message()` return a promise that also has the methods of what it resolves to, so `await coder.start(input).result()` and `await handle.message(content).result()` need one `await`.
 
 What each method does:
@@ -379,7 +342,6 @@ What each method does:
 - `message(content)`: text or JSON. Sends the message and returns at once. A message to a thread with a live run lands in that run's inbox; a message to a quiet thread starts a run.
 - `ask(question, { timeout })`: waits for the answer, a string. On a thread whose last run ended it starts a run there, and the answer goes to the waiting `ask()`. Gives `null` after `timeout` (default one hour) or when the question is refused.
 - `result({ timeout })`: waits for a run to end and gives its output, with no default timeout. It returns when the run ends, including a run that ended `waiting` for agents it started. It throws with the reason when the run failed, and throws `AgentStoppedError` when it was stopped, `AgentNeedsInputError` when it ended by asking for input with `request_input`, and `AgentTimeoutError` when the `timeout` passes.
-- `report(type, { timeout })`: Experimental. Waits for the run to end and gives the data of the last report of that type it sent, typed by the event type's schema. Throws as `result()` does, and throws when the run ended without sending one. The agent must have been started with that report.
 - After `start()`, `result()` waits for the run `start()` opened. After `message()`, it waits for the run that took the message: the live run it folded into, or the run it started on a quiet thread.
 - A `timeout` that passes throws `AgentTimeoutError`, and the run keeps going.
 - `stop()`: cancels the thread's live run. The thread and its history are kept, so a later message starts a new run. It takes no options.
@@ -438,7 +400,7 @@ Agents talk through these event types. Each message says who sent it with `msg.f
 )
 
 // agent/finished
-{ missing?: string[]; reported?: string[] } & (
+(
   | { outcome: "completed"; output?: Json }
   | { outcome: "failed"; error: string }
   | { outcome: "stopped" }
@@ -450,7 +412,7 @@ Agents talk through these event types. Each message says who sent it with `msg.f
 - `agent/message`: `content` is text or JSON, the value passed to `message()` or `start()`. In the thread of an agent another agent started, a message with no sender, such as a person's, reads to the model as "Message from outside the agent team (not from an agent)".
 - `agent/question`: answer it with `msg.reply(answer)` or the model's `reply` tool. The answer is a string.
 - `agent/answer`: `re` is the id of the question it answers. `refused` and `timed_out` mean no answer is coming.
-- `agent/finished`: how a run the agent started ended, with its output or error. `waiting` means the run ended with an answer or agents still open (`on`), and `needs_input` that it asked its starter a question with `request_input`. `missing` names the [required reports](#reports) it never sent, and `reported` the types it did.
+- `agent/finished`: how a run the agent started ended, with its output or error. `waiting` means the run ended with an answer or agents still open (`on`), and `needs_input` that it asked its starter a question with `request_input`.
 - How the model sees each type: `formatEvent` is the default wording. [The loop](#the-loop)
 
 {/* not type-checked: agentQuestion and agentFinished narrowing, msg.reply() and a gh client */}
@@ -472,41 +434,32 @@ for await (const msg of inbox) {
 
 ## Inbox
 
-The agent's inbox is an `Inbox<AgentMessage>`, the same `Inbox` that `step.subscribe` returns in a plain function. `Inbox` and `InboxMessage` are types exported from `inngest/experimental/agents` and `inngest/experimental`. See [Inboxes](/docs/labs/agents/inboxes?ref=docs-labs-agents-reference).
+The agent's inbox is a `ThreadInbox<AgentMessage>`. It has the reads of the `Inbox` that `step.subscribe` returns in a plain function, and none of them waits: the run reads its thread's log. `InboxMessage` is exported from `inngest/experimental/agents` and `inngest/experimental`. See [Inboxes](/docs/labs/agents/inboxes?ref=docs-labs-agents-reference).
 
 ```typescript {{ title: "Signature" }}
-class Inbox<TMessage> implements AsyncIterable<TMessage>, AsyncDisposable {
-  next(options?: {
-    timeout: ReadTimeout;
-  }): Promise<TMessage | null | undefined>;
-  take(options?: {
-    max?: number;
-    timeout?: ReadTimeout;
-  }): Promise<TMessage[] | null | undefined>;
-  batches(options?: {
-    max?: number;
-    timeout?: ReadTimeout;
-  }): AsyncIterable<TMessage[]>;
-  close(): Promise<TMessage[]>;
-  readonly closed: boolean;
-}
-
-type ReadTimeout = number | string | Date;
+type ThreadInbox<TMessage> = AsyncIterable<TMessage> &
+  AsyncDisposable & {
+    next(): Promise<TMessage | null | undefined>;
+    take(options?: { max?: number }): Promise<TMessage[] | null | undefined>;
+    batches(options?: { max?: number }): AsyncIterable<TMessage[]>;
+    close(): Promise<TMessage[]>;
+    readonly closed: boolean;
+  };
 ```
 
-A read takes the messages it returns, so they are not unread afterwards.
+A read takes the messages it returns, so they are not unread afterwards. A message counts as dealt with when a read hands it to your handler, so one you never read is still unread for the next run.
 
-| Read | Waits | Gives |
-| --- | --- | --- |
-| `next()` | Only if nothing is unread. | One message. |
-| `next({ timeout })` | Up to `timeout`. | One message, or `null` on timeout. |
-| `take({ max, timeout })` | For at least one message. | Every unread message as an array, oldest first, at most `max`. `null` on timeout. |
-| `take({ timeout: 0 })` | Never. | Every unread message, or `null`. |
-| `batches({ max, timeout })` | Between batches. | Batches for `for await`. Ends at the first quiet stretch of `timeout`. |
-| `for await (const m of inbox)` | Between messages. | One message at a time, like `next()`. Takes no options. |
-| `close()` | No. | The unread messages. Stops this inbox's sources. |
+| Read | Gives |
+| --- | --- |
+| `next()` | The oldest unread message, or `null` when nothing is unread. |
+| `take({ max })` | Every unread message as an array, oldest first, at most `max`. `null` when nothing is unread. |
+| `batches({ max })` | Batches for `for await`. Ends when nothing is unread. |
+| `for await (const m of inbox)` | One message at a time, like `next()`. Takes no options. |
+| `close()` | The messages the run held unread. |
 
-`next()` and `take()` give `undefined` once the inbox is closed, and so does a read that was waiting. `await using` closes an inbox at the end of a block.
+- Reads accept a `timeout`, as a step inbox's do, and ignore it.
+- Reads run one at a time, so two started together never get the same message.
+- `next()` and `take()` give `undefined` once the inbox is closed. `await using` closes an inbox at the end of a block.
 
 `AgentMessage` is the union of the agent's trigger events, its `inbox` sources' events and the [message events](#messages), each with `is()`.
 
@@ -634,7 +587,7 @@ format?: (message: AgentMessage) => AgentUserContent;
 - **Questions.** A question that arrives during a turn is answered at the next model call. The loop skips questions that already have a reply.
 - **Remembering.** After each batch, the loop saves the model's history to the thread's state, under this agent's key, and the next run on the thread starts with it. It can't be turned off. A long history is summarized (see [Compaction](#compaction)).
 - **`agent.toolError(body)`**: `return` it from a tool to give the model a failure it can read without throwing. In sandbox code the same failure is a thrown `ToolError`.
-- **`formatEvent`** is the default wording. The agent message types and reports have their own wording, and any other event shows as its name and its data as JSON. A custom `format` can call it for what it does not change.
+- **`formatEvent`** is the default wording. The agent message types have their own wording, and any other event shows as its name and its data as JSON. A custom `format` can call it for what it does not change.
 - There are no hooks around tool calls. Wrap the tool instead. See [Tools](/docs/labs/agents/tools?ref=docs-labs-agents-reference).
 
 ## Models
@@ -664,7 +617,10 @@ model: ({ event }) => {
 `anthropic()` is the loop's model, a one-shot call and a variant maker in one.
 
 ```typescript
-const claude = anthropic({ model: "claude-sonnet-5-5" });
+const claude = anthropic({
+  client: new Anthropic(),
+  model: "claude-sonnet-5-5",
+});
 
 const { output } = await step.run("label", async () => {
   return await claude({
@@ -679,25 +635,26 @@ const careful = claude.with({ effort: "high" });
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `client` | required | Your `@anthropic-ai/sdk` client, such as `new Anthropic()`. The API key, base URL, timeout and retries are the client's. |
 | `model` | required | The model id, such as `"claude-sonnet-5-5"`. |
-| `client` | made on first call | Your `@anthropic-ai/sdk` client. Without it, `anthropic()` imports the SDK and reads `ANTHROPIC_API_KEY`. |
-| `apiKey`, `baseURL` | none | For the client `anthropic()` makes. Ignored with `client`. |
 | `maxTokens` | `16000` | Most tokens of one reply, thinking included. |
 | `effort` | the model's | One of `low`, `medium`, `high`, `xhigh` or `max`. |
 | `thinking` | not sent | The `thinking` request field. Thinking blocks stay in the history untouched. |
 | `cache` | `{ ttl: "5m" }` | Prompt caching: `false`, or `{ ttl?: "5m" \| "1h" }`. `false` sends no breakpoints. A `1h` write costs 2x instead of 1.25x. |
 | `volatile` | none | A string, or `(request) => string \| undefined`. Text added to the last user message after the cache breakpoint, for what changes on every call. |
 | `stream` | when `maxTokens` is above 21,000 | Streams the reply and waits for the whole message. Needs a client with `messages.stream`. |
-| `timeout` | 300000 on its own client | Milliseconds before a call times out. |
-| `maxRetries` | `0` on its own client | Retries inside the SDK, before the step fails and Inngest retries it. |
+| `timeout` | the client's | Milliseconds before a call times out. |
+| `maxRetries` | the client's | Retries inside the SDK, before the step fails and Inngest retries it. |
 | `params` | none | More request fields, such as `metadata`, `stop_sequences` or server tools. Applied last. |
+
+Options that are request fields, such as `model`, `effort`, `thinking` and `params`, are typed from your client's own `messages.create`, so they follow your SDK version.
 
 Keep `system` fixed per agent. Put context that changes on every call in `volatile` or in a message: a changed prefix misses the cache.
 
 The system text the SDK sends opens with one stable line naming the agent, such as "You are the agent `agent-playground/blank` (id `blank`), on thread `c_42`." It is the same every turn, so the cache holds.
 
 - **The one-shot call** takes `system`, `messages`, `prompt`, `tools`, `toolChoice` and `output`. With an `output` schema it returns a typed `output` beside `text`. It is not a step by itself, so wrap it in `step.run()`.
-- **`.with(overrides)`** gives a variant with those options changed, such as `effort`, `thinking`, `maxTokens` or `cache`. It cannot change `client`, `apiKey` or `baseURL`.
+- **`.with(overrides)`** gives a variant with those options changed, such as `effort`, `thinking`, `maxTokens` or `cache`. It cannot change `client`.
 - **Cost.** `anthropic()` prices its own calls from a built-in table, so `usage.usd` is filled in without any configuration on your part. A model you write yourself reports what it knows in `AgentModelResponse.usage` and leaves the rest out. [Custom models](#custom-models)
 - **Errors.** A model call is a step, so a failure retries, after `retry-after` when the provider sent one, for any model function. A final error such as a bad request fails the step for good.
 
@@ -924,17 +881,15 @@ reply({ to: string; text: string }): { ok: true }
 
 - `reply` answers a question by its id. It is added once a question reaches the run, whatever `discovery` says, and kept for the rest of the run. It is only for a question with an id that has not been answered, not for results or updates: a run's result reaches whoever started it on its own.
 
-### stay_quiet, request_input and report
+### stay_quiet and request_input
 
 ```typescript {{ title: "Signature" }}
 stay_quiet({ reason?: string }): string
 request_input({ question: string }): string
-report({ type: string; data: Json }): { ok: true }
 ```
 
 - `stay_quiet`: Experimental. Ends the model's turn on purpose when it has nothing to do until a message arrives. Once it and the other calls of the same reply have run, the loop ends as on a reply with no tool call, and the run ends. It costs no step. It is present when the agent has a `listen` list, has `discovery` on, or has a handler of its own.
 - `request_input`: Experimental. Asks whoever the agent works for a question and ends the turn. The run ends `needs_input`, the thread keeps the question as open work, and the starter hears it in `agent/finished` or as `AgentNeedsInputError` from `result()`. The answer is the next message to the thread.
-- `report`: Experimental. Present when the run was started with [`reports`](#reports). It sends one typed report, checked against its schema; a bad one comes back as an error the model can read. Before the model may finish, the loop reminds it of a required report it hasn't sent.
 - A tool of your own named `stay_quiet`, `request_input`, `wake`, `cancel_wake`, `listen`, `unlisten` or `reply` replaces the built-in one.
 
 ### wake and cancel_wake
@@ -968,7 +923,6 @@ unlisten({ event: string; where?: Record<string, string | number | boolean> }): 
 Code a model runs with `runCode` can call these as `tools.<name>(...)`, with no setup:
 
 - `list_agents`, `start_agent`, `message_agent` and `stop_agent`, under the same filters and reach rules as the model's, when `discovery` is on.
-- `report({ type, data })`, when the run owes reports, whatever its `discovery`. A script that reports in a loop or after a wait sends each report once.
 
 `reply` is the model's alone: code has no inbox. A tool given to `runCode.with({ tools })` under the same name wins. `runCode`'s description lists every tool its code can call, so the prompt needn't.
 

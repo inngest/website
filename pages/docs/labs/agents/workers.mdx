@@ -45,6 +45,7 @@ Pass `model` as a function. It runs once when each run starts, so it can read th
 <AnnotatedCode>
 
 ```typescript {{ title: "inngest/agents/triage.ts" }}
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropic } from "inngest/experimental/agents";
 import { agents } from "../client";
 import { getEnv } from "../env";
@@ -54,11 +55,11 @@ import { work } from "../sandboxes/work";
 export const triage = agents.agent({
   id: "triage",
   triggers: [ticketOpened],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: () => {
     return anthropic({
+      client: new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY }),
       model: "claude-sonnet-5-5",
-      apiKey: getEnv().ANTHROPIC_API_KEY,
     });
   },
   system: "You triage support tickets.",
@@ -66,7 +67,7 @@ export const triage = agents.agent({
 });
 ```
 
-<Annotation id="model" lines="11-16" tease="runs per run" title="model as a function" href="/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition" linkText="The definition">
+<Annotation id="model" lines="12-17" tease="runs per run" title="model as a function" href="/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition" linkText="The definition">
 `getEnv()` is safe here, because a run only starts inside a request.
 </Annotation>
 

@@ -114,7 +114,7 @@ import { notion } from "../tools/notion";
 export const assistant = agents.agent({
   id: "assistant",
   triggers: [taskAssigned],
-  thread: "event.data.user",
+  thread: (event) => event.data.user,
   model: claude,
   system: "You do tasks in the person's Notion workspace.",
   tools: { notion },

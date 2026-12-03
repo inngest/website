@@ -73,7 +73,7 @@ import { readLog } from "../tools/readLog";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web. Post your answers with comment.",
   tools: { readLog, comment },
@@ -239,7 +239,7 @@ import { claude } from "../models/claude";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web.",
   listen: [

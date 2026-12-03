@@ -30,7 +30,7 @@ Inngest Agents lets you define an agent with a model, a system prompt, and tools
 export const support = agents.agent({
   id: "support",
   triggers: [ticketOpened, ticketReplied],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: claude,
   system: "You answer customer questions about orders.",
   tools: { lookupOrder, sendReply },

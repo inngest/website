@@ -1,7 +1,7 @@
 import { Info, AnnotatedCode, Annotation } from "shared/Docs/mdx";
 
 export const metaTitle = "Agent teams | Inngest Agents";
-export const description = "Build teams of Inngest agents: start an agent from code and wait for its result, talk to it while it works, let the model start and message agents, and receive typed reports.";
+export const description = "Build teams of Inngest agents: start an agent from code and wait for its result, talk to it while it works, and let the model start and message agents.";
 
 # Agent teams
 
@@ -56,7 +56,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, ciPassed],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
   },
   async ({ event, step, thread }) => {
     if (event.is(ciPassed)) {
@@ -209,54 +209,6 @@ if (message.is(agentFinished) && message.data.outcome === "failed") {
   });
 }
 ```
-
-## Receive reports while an agent works
-
-To get findings as an agent finds them, instead of one result at the end, ask for typed reports when you start it. This is experimental.
-
-<AnnotatedCode>
-
-```typescript
-import { eventType } from "inngest";
-import { z } from "zod";
-
-const findingSchema = z.object({ file: z.string(), problem: z.string() });
-
-const finding = eventType("review/finding", { schema: findingSchema });
-
-await reviewer.start(
-  { pr: Number(thread.key) },
-  { reports: [{ event: finding, required: true }] },
-);
-
-for await (const message of inbox) {
-  const named: { name: string; data: unknown } = message;
-
-  if (named.name === finding.name) {
-    const found = findingSchema.parse(named.data);
-
-    await step.run("post-finding", async () => {
-      return await gh.comment(Number(thread.key), `${found.file}: ${found.problem}`);
-    });
-  }
-}
-```
-
-<Annotation id="type" lines="4-6" tease="an event type" title="A report type">
-Any `eventType()`. Its name can't start with `agent/` or `inngest/`.
-</Annotation>
-
-<Annotation id="reports" lines="8-11" tease="what it owes" title="reports" href="/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#reports" linkText="Reports">
-Each entry is an event type, or `{ event, to, if, required }`. `to` sends reports to other threads, and `if` filters them.
-</Annotation>
-
-<Annotation id="parse" lines="14-17" tease="match the name, then parse" title="Read a report">
-`message.is(finding)` can't narrow to a report type yet, so compare the name and parse the data with the report's schema.
-</Annotation>
-
-</AnnotatedCode>
-
-The reviewer's model gets a `report` tool, and its handler gets `thread.report(finding, data)`. Each report is checked against the schema before it's sent. If the model tries to finish without sending a `required` report, it's reminded. If it never sends one, its `agent/finished` message lists the type in `missing`.
 
 ## Run work in the background
 

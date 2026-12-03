@@ -47,7 +47,7 @@ import { label } from "../tools/label";
 export const triage = agents.agent({
   id: "triage",
   triggers: [bugReported],
-  thread: "string(int(event.data.issue))",
+  thread: (event) => String(event.data.issue),
   model: claude,
   system:
     "Find similar issues, label this one, comment once. Link duplicates.",
@@ -56,7 +56,7 @@ export const triage = agents.agent({
 ```
 
 <Annotation id="trigger" lines="10-11" tease="one thread per issue" title="Start from your event" href="/docs/labs/agents/threads?ref=docs-labs-agents-recipes-issue-triage#name-a-thread" linkText="Which conversation is this?">
-Starts when a bug is reported. Each issue is its own thread, keyed by its number as a string: a thread key must be a string, so `string(int(...))` turns the number into one.
+Starts when a bug is reported. Each issue is its own thread, keyed by its number as a string: a thread key must be a string, so `String()` turns the number into one.
 </Annotation>
 
 <Annotation id="tools" lines="15" tease="GitHub calls you write" title="Search, label, comment" href="/docs/labs/agents/tools?ref=docs-labs-agents-recipes-issue-triage#give-tools-to-an-agent" linkText="Your own GitHub tools">

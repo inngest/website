@@ -74,7 +74,7 @@ export const prHelper = agents.agent(
   {
     id: "pr-helper",
     triggers: [prOpened, ciFailed],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
     model: claude,
     system: "You help with pull requests on acme/web.",
     sandboxes: { work },

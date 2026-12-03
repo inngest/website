@@ -37,7 +37,7 @@ export const support = agents.agent(
   {
     id: "support",
     triggers: [ticketOpened],
-    thread: "event.data.ticket",
+    thread: (event) => event.data.ticket,
     model: claude,
     system: "You answer support questions.",
   },

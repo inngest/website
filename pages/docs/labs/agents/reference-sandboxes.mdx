@@ -161,7 +161,7 @@ const scratch = sandbox({ id: "scratch" });
 export const coder = agents.agent({
   id: "coder",
   triggers: [prOpened],
-  thread: "string(int(event.data.pr))",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "Fix what you are asked to fix, run the tests, then push a branch.",
   sandboxes: {
@@ -214,7 +214,7 @@ export const fixer = agents.agent(
   {
     id: "fixer",
     triggers: [prOpened],
-    thread: "string(int(event.data.pr))",
+    thread: (event) => String(event.data.pr),
     model: claude,
     system: "Fix what you are asked to fix.",
     sandboxes: { work },
@@ -295,7 +295,7 @@ The model sees each tool as `<key>_<tool>`: the key in the agent's `sandboxes` r
 - `edit` runs in your app: it reads the file, replaces the text and writes it back. When `old_string` is not found, the error quotes the closest lines in the file, so the model can copy them.
 - `write` creates parent directories and replaces the whole file. It refuses empty content, so a model can't wipe a file by mistake.
 - A script in `runCode` calls tools as `tools.<name>(...)`, with keyword arguments in Python. A tool declared with [`waits: true`](#tools) makes the script exit and re-run from its journal.
-- In an agent run, `runCode`'s script can also call the agent's own tools: `list_agents`, `start_agent`, `message_agent` and `stop_agent` when the agent turns on [`discovery`](/docs/labs/agents/reference?ref=docs-labs-agents-reference-sandboxes#cards-and-discovery), and `report` when the run owes [reports](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference-sandboxes). The same rules apply as for the model. A tool given with `runCode.with({ tools })` under the same name wins.
+- In an agent run, `runCode`'s script can also call the agent's own tools: `list_agents`, `start_agent`, `message_agent` and `stop_agent` when the agent turns on [`discovery`](/docs/labs/agents/reference?ref=docs-labs-agents-reference-sandboxes#cards-and-discovery). The same rules apply as for the model. A tool given with `runCode.with({ tools })` under the same name wins.
 - `runCode`'s description lists every tool the script can call, with its arguments and the first sentence of its description, so the prompt need not spell them out.
 
 ```typescript {{ title: "inngest/sandboxes/deployer.ts" }}
@@ -876,7 +876,7 @@ import { work } from "../sandboxes/work";
 export const support = agents.agent({
   id: "support",
   triggers: [ticketOpened],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: claude,
   system: "You answer support questions.",
   sandboxes: { work },
