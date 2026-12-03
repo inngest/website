@@ -115,22 +115,23 @@ const next = summarize.start("Now make it shorter.", { thread: first.key });
 
 ## Give a trigger its own key
 
-When an event names the conversation with a different field, give that trigger its own `thread`. It overrides the agent's `thread` for that event.
+When events name the conversation with different fields, give each trigger its own `thread`.
 
 ```typescript {{ title: "inngest/agents/prHelper.ts" }}
 import { agents } from "../client";
 import { ciFailed, deployed, prComment, prOpened } from "../events";
 import { claude } from "../models/claude";
 
+const byPr = (event: { data: { pr: number } }) => String(event.data.pr);
+
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [
-    prOpened,
-    prComment,
-    ciFailed,
+    { event: prOpened, thread: byPr },
+    { event: prComment, thread: byPr },
+    { event: ciFailed, thread: byPr },
     { event: deployed, thread: (event) => String(event.data.pull) },
   ],
-  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web.",
 });

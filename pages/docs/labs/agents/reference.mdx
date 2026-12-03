@@ -98,14 +98,13 @@ system: async ({ event, thread }) => {
 
 ### Thread keys and inbox sources
 
-A trigger and an `inbox` source may each set their own `thread`, which wins over the agent-wide one.
+A trigger and an `inbox` source may each set their own `thread`, which wins over the agent-wide one. When triggers key on different fields, give each its own. Here `byPr` is `(event: { data: { pr: number } }) => String(event.data.pr)`.
 
 ```typescript
-thread: (event) => String(event.data.pr),
 triggers: [
-  prOpened,
-  prComment,
-  ciFailed,
+  { event: prOpened, thread: byPr },
+  { event: prComment, thread: byPr },
+  { event: ciFailed, thread: byPr },
   { event: deployed, thread: (event) => String(event.data.pull) },
 ],
 inbox: [{ event: ciPassed, thread: (event) => String(event.data.pr) }],
