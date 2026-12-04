@@ -181,18 +181,19 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                       {CALENDAR_JOIN.raffle.link.label}
                     </a>
                     : {CALENDAR_JOIN.raffle.text}
+                    {raffleDay === null && (
+                      <>
+                        {" "}
+                        {CALENDAR_JOIN.raffle.eligibility}{" "}
+                        <Link
+                          href={RAFFLE.rules.href}
+                          className="underline underline-offset-4 hover:no-underline"
+                        >
+                          {RAFFLE.rules.label}
+                        </Link>
+                      </>
+                    )}
                   </p>
-                  {raffleDay === null && (
-                    <p>
-                      {RAFFLE.eligibility}{" "}
-                      <Link
-                        href={RAFFLE.rules.href}
-                        className="underline underline-offset-4 hover:no-underline"
-                      >
-                        {RAFFLE.rules.label}
-                      </Link>
-                    </p>
-                  )}
                 </div>
               )}
             </div>

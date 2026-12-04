@@ -353,7 +353,10 @@ export const CALENDAR_JOIN = {
   /** Under the form while the raffle runs. "Daily raffle" links down to it. */
   raffle: {
     link: { label: "Daily raffle", href: "#raffle" },
-    text: RAFFLE_HOW_TO,
+    /** Kept to one line here; the raffle section has the full how-to. */
+    text: "open each door by 11:59 p.m. ET to enter that day's draw.",
+    /** Before the first door, in place of the form's fine print. */
+    eligibility: "US residents 18+ with a free Inngest account.",
   },
 } as const;
 
