@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import {
   COURSE_REPO,
+  dayRepoHref,
   CALENDAR,
   CALENDAR_JOIN,
   DAY_ZERO,
@@ -23,6 +24,7 @@ import {
 } from "@/components/v1/sections/TwelveDays/data";
 import { buttonClass } from "@/components/v1/sections/TwelveDays/poster";
 import JoinForm from "@/components/v1/sections/TwelveDays/JoinForm";
+import LessonVideo from "@/components/v1/sections/TwelveDays/LessonVideo";
 import { copyText } from "@/components/v1/sections/TwelveDays/copyText";
 import { handleStartFreeClick } from "@/utils/v1/startFreeCta";
 import { trackInstallCopy } from "@/utils/v1/trackInstallCopy";
@@ -617,13 +619,18 @@ function Door({
               Lesson {day.day} · {day.primitive}
             </p>
             {/* Lesson video, or its slot until it's cut. */}
-            {day.video ? (
-              <video
-                src={day.video}
-                controls
-                playsInline
-                preload="metadata"
-                className="aspect-video w-full rounded-md border-2 border-[#020202] bg-[#020202]"
+            {day.youtubeId ? (
+              <LessonVideo
+                youtubeId={day.youtubeId}
+                day={day.day}
+                primitive={day.primitive}
+                links={[
+                  { label: `${day.docs.label} docs`, href: day.docs.href },
+                  {
+                    label: COURSE_REPO.doorLabel,
+                    href: dayRepoHref(day.day),
+                  },
+                ]}
               />
             ) : (
               <div
@@ -670,7 +677,7 @@ function Door({
                 {day.docs.label} docs <span aria-hidden="true">→</span>
               </Link>
               <a
-                href={COURSE_REPO.href}
+                href={dayRepoHref(day.day)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-v1Label text-[13px] underline-offset-4 hover:underline"

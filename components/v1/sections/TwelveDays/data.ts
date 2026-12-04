@@ -32,6 +32,33 @@ export const COURSE_REPO = {
   href: "https://github.com/inngest/12-days-of-workflows/blob/main/README.md",
 } as const;
 
+/**
+ * Each day's folder in the course repo, in day order. The folder names
+ * don't always match the lesson titles, so they're listed here.
+ */
+const DAY_REPO_DIRS = [
+  "01-survive-failure",
+  "02-fail-fast",
+  "03-split-the-work",
+  "04-wait-for-a-human",
+  "05-deliver-on-the-25th",
+  "06-one-user-per-lane",
+  "07-respect-rate-limits",
+  "08-wait-for-quiet",
+  "09-send-to-everyone",
+  "10-paid-users-first",
+  "11-batch-the-boring-stuff",
+  "12-measure-what-works",
+];
+
+/** The open door's "Code on GitHub" link: that day's folder. */
+export function dayRepoHref(day: number): string {
+  const dir = DAY_REPO_DIRS[day - 1];
+  return dir
+    ? `https://github.com/inngest/12-days-of-workflows/tree/main/days/${dir}`
+    : COURSE_REPO.href;
+}
+
 /** Year the calendar runs. */
 export const YEAR = 2026;
 
@@ -98,8 +125,12 @@ export interface WorkflowDay {
   /** Short, real SDK code. Keep it to a few lines; the door is small. */
   code: string;
   docs: { label: string; href: string };
-  /** The lesson video, once it's cut. Until then the door shows a slot. */
-  video?: string;
+  /**
+   * The lesson's YouTube video ID: the part after `v=` (or after
+   * `youtu.be/`). Unlisted videos work. Until it's set, the door shows
+   * a "video coming" slot.
+   */
+  youtubeId?: string;
 }
 
 /**
@@ -120,6 +151,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Steps",
       href: `/docs/durable-execution/primitives/step-run?ref=${REF}-day-1`,
     },
+    youtubeId: "itZiY-4ha5w",
   },
   {
     day: 2,
@@ -132,6 +164,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Error handling",
       href: `/docs/durable-execution/guides-and-advanced/error-handling/inngest-errors?ref=${REF}-day-2`,
     },
+    youtubeId: "Fc2USwkGdso",
   },
   {
     day: 3,
@@ -144,6 +177,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Invoke",
       href: `/docs/durable-execution/primitives/step-invoke?ref=${REF}-day-3`,
     },
+    youtubeId: "LeybPhVIhMY",
   },
   {
     day: 4,
@@ -156,6 +190,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Wait for event",
       href: `/docs/durable-execution/primitives/step-waitforevent?ref=${REF}-day-4`,
     },
+    youtubeId: "tOmzJK3YLpk",
   },
   {
     day: 5,
@@ -168,6 +203,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Cancel on events",
       href: `/docs/durable-execution/guides-and-advanced/cancellation/events?ref=${REF}-day-5`,
     },
+    youtubeId: "g5li0NKspco",
   },
   {
     day: 6,
@@ -180,6 +216,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Concurrency",
       href: `/docs/durable-execution/flow-control/concurrency?ref=${REF}-day-6`,
     },
+    youtubeId: "jPa05SemUz8",
   },
   {
     day: 7,
@@ -193,6 +230,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Throttling",
       href: `/docs/durable-execution/flow-control/throttling?ref=${REF}-day-7`,
     },
+    youtubeId: "1SksOdEHrBQ",
   },
   {
     day: 8,
@@ -205,6 +243,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Debounce",
       href: `/docs/durable-execution/flow-control/debounce?ref=${REF}-day-8`,
     },
+    youtubeId: "fQwU5WsJN0Q",
   },
   {
     day: 9,
@@ -217,6 +256,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Fan-out jobs",
       href: `/docs/durable-execution/guides-and-advanced/patterns/fan-out?ref=${REF}-day-9`,
     },
+    youtubeId: "kyOg0S6DXIc",
   },
   {
     day: 10,
@@ -229,6 +269,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Priority",
       href: `/docs/durable-execution/flow-control/priority?ref=${REF}-day-10`,
     },
+    youtubeId: "1fulrJKaKrA",
   },
   {
     day: 11,
@@ -241,6 +282,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Batching",
       href: `/docs/durable-execution/flow-control/batching?ref=${REF}-day-11`,
     },
+    youtubeId: "HNwIOssrIeA",
   },
   {
     day: 12,
@@ -253,6 +295,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Experiments",
       href: `/docs/agent-evals/experiments?ref=${REF}-day-12`,
     },
+    youtubeId: "q8f-KXJsLWU",
   },
 ];
 
