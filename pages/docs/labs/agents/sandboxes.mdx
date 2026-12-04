@@ -35,7 +35,7 @@ import { comment } from "../tools/comment";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "event.data.pr",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web. Run the failing test before you explain it.",
   tools: { comment },
@@ -49,16 +49,16 @@ The model gets `work_run`, a shell on the thread's machine. The key, `work`, pre
 
 </AnnotatedCode>
 
-An app whose agents use sandboxes adds `sandboxMiddleware()` to its client, next to `inboxMiddleware()`:
+An app whose agents use sandboxes adds `sandboxMiddleware()` to its client:
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "acme-web",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);

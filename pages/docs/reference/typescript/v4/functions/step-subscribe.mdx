@@ -2,7 +2,7 @@ import { Callout, Properties, Property } from "src/shared/Docs/mdx";
 
 
 export const metaTitle = "step.subscribe() | TypeScript SDK v4 Reference"
-export const description = "Open an inbox inside a run with step.subscribe() in SDK v4. Read messages with next(), nextBatch(), drain() and for await, and close it."
+export const description = "Open an inbox inside a run with step.subscribe() in SDK v4. Read messages with next(), take(), batches() and for await, and close it."
 
 # Subscribe
 
@@ -42,6 +42,18 @@ await using activity = step.subscribe("pr-activity", [
 ]);
 ```
 
+`step.subscribe()` exists once the client has `inboxMiddleware()`, from `inngest/experimental`. `createAgents()` adds it for you.
+
+```ts
+import { Inngest } from "inngest";
+import { inboxMiddleware } from "inngest/experimental";
+
+export const inngest = new Inngest({
+  id: "my-app",
+  middleware: [inboxMiddleware()],
+});
+```
+
 `step.subscribe()` returns at once. The inbox receives only events that arrive after it opens, though an event up to 5 seconds older can still match. `await using` (TypeScript 5.2 or later) closes it at the end of the block.
 
 ## `Inbox`
@@ -52,7 +64,7 @@ A message is the event as it was sent, with `name`, `data`, `id`, `ts` and `v`. 
 
 With several sources, narrow a message with `message.is(type)`, which takes one event type or an array. [`eventType.is(message)`](/docs/reference/typescript/v4/functions/triggers#narrowing-with-is) works too.
 
-Import the types with `import type { Inbox, InboxMessage } from "inngest"`. `InboxMessage<typeof inbox>` is the type of an inbox's messages, for code that handles them outside the loop:
+Import the types with `import type { Inbox, InboxMessage } from "inngest/experimental"`. `InboxMessage<typeof inbox>` is the type of an inbox's messages, for code that handles them outside the loop:
 
 ```ts
 const kindOf = (message: InboxMessage<typeof activity>) => {
@@ -66,13 +78,13 @@ Returns the next unread message, waiting for one if none is unread.
 
 <Properties>
   <Property name="timeout" type="number | string | Date">
-    How long to wait: milliseconds, a duration such as `"30m"`, or a `Date`. Returns `null` if no message arrives in time.
+    How long to wait: milliseconds, a duration such as `"30m"`, or a `Date`. Returns `null` if no message arrives in time. `0` never waits: it returns the next unread message, or `null`.
   </Property>
 </Properties>
 
 Returns `undefined` once the inbox is closed, even for a read that was already waiting. Two reads return messages in order. A read that loses a race keeps its place for the next message.
 
-### `nextBatch(options?)`
+### `take(options?)`
 
 Returns an array of every unread message, waiting for at least one. Each batch read is one step.
 
@@ -81,19 +93,15 @@ Returns an array of every unread message, waiting for at least one. Each batch r
     Takes at most this many messages, oldest first. The rest stays unread.
   </Property>
   <Property name="timeout" type="number | string | Date">
-    Returns `null` if no message arrives in time.
+    Returns `null` if no message arrives in time. `0` never waits: it returns what is unread now, or `null`.
   </Property>
 </Properties>
 
 Returns `undefined` once the inbox is closed.
 
-### `drain(options?)`
-
-Returns every unread message without waiting, or `[]`. Takes `max`, like `nextBatch()`. Each `drain()` is one step.
-
 ### `batches(options?)`
 
-Reads batch after batch with `for await`, using `nextBatch()`. Takes `max` and `timeout`. The loop ends when the inbox closes or a wait times out.
+Reads batch after batch with `for await`, using `take()`. Takes `max` and `timeout`. The loop ends when the inbox closes or a wait times out.
 
 ```ts
 for await (const batch of inbox.batches({ max: 20 })) {
@@ -115,7 +123,7 @@ for await (const message of inbox) {
 
 Stops the inbox's sources and returns an array of the messages it hadn't read. `close()` is one step.
 
-After `close()`, `next()` and `nextBatch()` return `undefined`, loops end, and `drain()` returns `[]`. The executor takes the cut-off when it handles the close, so a message saved before then is returned if you hadn't read it, and a message that arrives after is dropped.
+After `close()`, `next()` and `take()` return `undefined` and loops end. The executor takes the cut-off when it handles the close, so a message saved before then is returned if you hadn't read it, and a message that arrives after is dropped.
 
 ### `closed`
 
