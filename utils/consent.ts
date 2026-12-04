@@ -14,8 +14,10 @@ import { useEffect, useSyncExternalStore } from "react";
  * Fallback: if DataGrail hasn't answered after FALLBACK_AFTER_MS (usually
  * because an ad blocker stopped GTM or DataGrail), we look up the visitor's
  * country and treat opt-out regions as allowed, matching DataGrail's own
- * defaults there. Opt-in regions, visitors sending Global Privacy Control,
- * visitors with a saved DataGrail choice, and unknown locations stay off.
+ * defaults there. Visitors in opt-out regions who send Global Privacy
+ * Control get everything except Marketing, matching the GPC setting on
+ * DataGrail's US policies. Opt-in regions, visitors with a saved DataGrail
+ * choice, and unknown locations stay off.
  */
 
 export type ConsentCategory = "functional" | "performance" | "marketing";
@@ -31,6 +33,8 @@ const ALL: ConsentState = {
   performance: true,
   marketing: true,
 };
+/** What DataGrail's US policies allow when a GPC or DNT signal is present. */
+const GPC: ConsentState = { ...ALL, marketing: false };
 
 const DATAGRAIL_CATEGORIES: Record<string, ConsentCategory> = {
   "dg-category-functional": "functional",
@@ -43,7 +47,8 @@ const FALLBACK_AFTER_MS = 3000;
 /**
  * Regions where tracking needs opt-in consent. Keep in sync with the
  * DataGrail policies set to opt-in: GDPR (EEA), UK-GDPR, LGPD (Brazil),
- * PIPL (China) and Quebec 64. Switzerland is included to be safe.
+ * PIPL (China), PIPEDA (Canada) and Quebec 64. Switzerland is included to
+ * be safe.
  */
 const OPT_IN_COUNTRIES = new Set([
   // EU
@@ -52,8 +57,8 @@ const OPT_IN_COUNTRIES = new Set([
   "SI", "ES", "SE",
   // Rest of the EEA, UK, Switzerland
   "IS", "LI", "NO", "GB", "CH",
-  // Brazil, China
-  "BR", "CN",
+  // Brazil, China, Canada
+  "BR", "CN", "CA",
 ]);
 /** `${country}-${subdivision}` for opt-in subdivisions of otherwise opt-out countries. */
 const OPT_IN_SUBDIVISIONS = new Set(["CA-QC"]);
@@ -100,9 +105,9 @@ function sendsGlobalPrivacyControl(): boolean {
 
 async function applyFallback() {
   if (fromDataGrail || state) return;
-  // A saved choice or a GPC signal means "respect what they said": keep
-  // waiting for DataGrail rather than guessing.
-  if (hasSavedDataGrailChoice() || sendsGlobalPrivacyControl()) return;
+  // A saved choice means "respect what they said": keep waiting for
+  // DataGrail rather than guessing.
+  if (hasSavedDataGrailChoice()) return;
   try {
     const res = await fetch("/api/consent-region", { cache: "no-store" });
     if (!res.ok) return;
@@ -114,7 +119,8 @@ async function applyFallback() {
     const optIn =
       OPT_IN_COUNTRIES.has(country) ||
       OPT_IN_SUBDIVISIONS.has(`${country}-${region ?? ""}`);
-    if (!optIn) setState({ ...ALL }, "fallback");
+    if (optIn) return;
+    setState(sendsGlobalPrivacyControl() ? { ...GPC } : { ...ALL }, "fallback");
   } catch {
     // Network error: stay off.
   }
