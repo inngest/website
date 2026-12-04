@@ -164,6 +164,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Error handling",
       href: `/docs/durable-execution/guides-and-advanced/error-handling/inngest-errors?ref=${REF}-day-2`,
     },
+    youtubeId: "Fc2USwkGdso",
   },
   {
     day: 3,
