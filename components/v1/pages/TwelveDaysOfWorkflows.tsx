@@ -50,7 +50,7 @@ export default function TwelveDaysOfWorkflows({
         <BuildathonMarquee now={now} />
         <HowToParticipate />
         <AdventCalendar now={now} />
-        <BuildathonTeaser />
+        <BuildathonTeaser now={now} />
         <Finale />
         {/* Lower priority than the lessons and the build-a-thon. The
             pop-up still opens from today's door. */}

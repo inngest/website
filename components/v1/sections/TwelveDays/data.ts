@@ -297,7 +297,7 @@ export const HERO = {
   titleMid: "of [weird]",
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
-  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Combine them for a chance to win cash and other prizes, and tune in live on CodeTV as we pick the winners.",
+  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
@@ -320,7 +320,7 @@ export const HERO = {
  * door, entered on that door's day, from the pop-up that opens with it.
  */
 export const RAFFLE_HOW_TO =
-  "Enter every day. Each door has its own raffle: open that day's door and the entry form pops up. Signing up once doesn't enter you in later days.";
+  "Enter every day. Each door has its own raffle, open until 11:59 p.m. ET that night: open the door and the entry form pops up. Signing up once doesn't enter you in later days.";
 
 /** Who can win a daily prize, short, next to every entry action. */
 export const RAFFLE_ELIGIBILITY =
@@ -396,7 +396,7 @@ export const DAY_ZERO = {
       "Paste the prompt into your coding agent. It clones the course repo, installs it and runs Day 1 locally.",
     repo: "Grab the course repo. Every lesson's code is there, with how to run it.",
     cloud:
-      "Start free in cloud when you're ready to deploy. You'll need a free account to win a prize.",
+      "Start free in cloud when you're ready to deploy. You'll need a free account to enter the raffle.",
   },
   promptHeading: "The prompt",
   signUpHref: `/sign-up?ref=${REF}-day-0`,
@@ -434,11 +434,11 @@ export const SIGNUP = {
   failed: "That didn't go through. Try again?",
   /** After joining: step 2 of the journey. */
   next: { label: "Get started with Day 0", href: "#day-0" },
-  /** In the pop-up: points to the "New to Inngest?" block. */
+  /** In the pop-up: raffle winners need an account under the email they enter. */
   account: {
-    lead: "Need an Inngest account? It's free:",
-    label: "get started",
-    href: "#day-0",
+    lead: "No Inngest account yet? Create a free one with the same email:",
+    label: "sign up",
+    href: `/sign-up?ref=${REF}-raffle-dialog`,
   },
 } as const;
 
@@ -447,7 +447,7 @@ export const FINALE = {
   title: ["Watch us pick the winners", "live on CodeTV."],
   body: [
     "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors.",
-    "Then build your own. We'll show the weirdest build-a-thon entries on the stream and pick the winners on air.",
+    "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
   ],
   /** The YouTube-style frame around the art. */
   player: {
@@ -545,7 +545,14 @@ export const BUILDATHON = {
   when: "Submit by December 23. Winners picked live on CodeTV, December 29.",
   cta: { label: "Submit your workflow", href: "#submit" },
   body: "Use all twelve primitives to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
-  rulesTitle: "Before you submit",
+  /** The toggle that shows the rules above the form. */
+  rulesToggle: "Before you submit: the rules",
+  /** Replaces the form once submissions close (BUILDATHON_CLOSES_AT). */
+  closed: {
+    title: "Submissions are closed",
+    body: "Thanks to everyone who built something weird. Watch us pick the winners live on CodeTV, December 29.",
+    cta: { label: "Join the livestream", href: "#register" },
+  },
   rules: [
     "Your workflow uses all twelve primitives.",
     "It does one simple thing, in the most complicated way you can make work.",

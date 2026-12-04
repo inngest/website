@@ -248,10 +248,12 @@ export default function JoinForm({
           {SIGNUP.account.lead}{" "}
           <a
             href={SIGNUP.account.href}
-            onClick={onLeave}
+            target="_blank"
+            rel="noopener noreferrer"
             className="underline underline-offset-4 hover:no-underline"
           >
             {SIGNUP.account.label}
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </p>
       )}
