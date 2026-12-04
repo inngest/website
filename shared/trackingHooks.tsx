@@ -2,6 +2,7 @@ import deterministicSplit from "deterministic-split";
 import { useEffect, useMemo, useRef } from "react";
 import { useCookie } from "react-use";
 import { v4 as uuid } from "uuid";
+import { useConsent } from "@/utils/consent";
 
 /**
  * AB experiments with keys as experiment names and values as the variants.
@@ -12,17 +13,29 @@ export const abExperiments = {
 
 /**
  * Fetch and return the user's anonymous ID.
+ *
+ * The `inngest_anonymous_id` cookie is only created once the visitor
+ * allows Performance (utils/consent.ts). Until then this returns an
+ * existing cookie if there is one, or an empty ID.
  */
 export const useAnonymousID = (): {
   anonymousID: string;
   existing: boolean;
 } => {
+  const allowed = useConsent("performance");
   // prevent race condition on re-renders
-  const cached = useRef<any>(false);
+  const cached = useRef<{ anonymousID: string; existing: boolean } | null>(
+    null
+  );
   const [anonymousID, setAnonymousID] = useCookie("inngest_anonymous_id");
 
   if (!cached.current) {
-    if (!anonymousID) {
+    if (anonymousID) {
+      cached.current = {
+        anonymousID,
+        existing: true,
+      };
+    } else if (allowed) {
       const newAnonymousID = uuid();
       const sixMonthsFromNow = new Date(
         Date.now() + 6 * 30 * 24 * 60 * 60 * 1000
@@ -38,14 +51,9 @@ export const useAnonymousID = (): {
         anonymousID: newAnonymousID,
         existing: false,
       };
-    } else {
-      cached.current = {
-        anonymousID,
-        existing: true,
-      };
     }
   }
-  return cached.current;
+  return cached.current ?? { anonymousID: "", existing: false };
 };
 
 // If we call useAbTest in multiple places in one page,
