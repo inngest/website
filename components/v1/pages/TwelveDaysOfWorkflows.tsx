@@ -57,7 +57,7 @@ export default function TwelveDaysOfWorkflows({
         <RaffleSection now={now} />
       </div>
       <PreviewClock always={employeePreview} />
-      <RaffleDialog />
+      <RaffleDialog now={now} />
     </PageShell>
   );
 }

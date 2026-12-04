@@ -6,11 +6,14 @@ import { analytics } from "@/utils/segment";
 import { readFirstTouch } from "src/shared/firstTouch";
 import { getPageRef } from "@/utils/v1/refHandoff";
 import {
+  DAYS,
   prizeFor,
   RAFFLE,
   REF,
   SIGNUP,
+  unlockAt,
 } from "@/components/v1/sections/TwelveDays/data";
+import { formatCountdown } from "@/components/v1/sections/TwelveDays/useCalendarClock";
 import { buttonClass } from "@/components/v1/sections/TwelveDays/poster";
 import {
   EmailTypoHint,
@@ -75,7 +78,10 @@ export default function JoinForm({
   id,
   onLeave,
   onClose,
+  now = null,
 }: {
+  /** The calendar clock, for the "already signed up" countdown. */
+  now?: Date | null;
   /** The day whose raffle is open, or null. */
   day: number | null;
   /** The background it sits on. */
@@ -93,6 +99,9 @@ export default function JoinForm({
   const [email, setEmail] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [editing, setEditing] = useState(false);
+  // Signed up during this visit, so the confirmation says "You're in!"
+  // rather than "already signed up".
+  const [justSent, setJustSent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
   const [rejected, setRejected] = useState<string | null>(null);
   const typo = useEmailTypoCheck(email, setEmail);
@@ -138,6 +147,7 @@ export default function JoinForm({
       saveDetails(n, em);
     }
     markSubscribed();
+    setJustSent(true);
     setEditing(false);
     setStatus("idle");
   }
@@ -152,6 +162,12 @@ export default function JoinForm({
   }
 
   if (done) {
+    const already = !justSent;
+    const body = already
+      ? alreadyBody(now, entered ? day : null)
+      : entered
+      ? SIGNUP.enteredBody(day)
+      : SIGNUP.sentBody;
     return (
       <div className="flex w-full max-w-[620px] flex-col gap-4">
         <div
@@ -170,10 +186,10 @@ export default function JoinForm({
           {/* One line where it fits: the bold heading, then the note. */}
           <p className="leading-[1.3]">
             <span className="font-sans text-[20px] font-black tracking-[-0.01em]">
-              {SIGNUP.sent}
+              {already ? SIGNUP.already : SIGNUP.sent}
             </span>{" "}
-            <span className="ml-1.5 font-v1Label text-[14px]">
-              {entered ? SIGNUP.enteredBody(day) : SIGNUP.sentBody}
+            <span className="ml-1.5 font-v1Label text-[14px] tabular-nums">
+              {body}
             </span>
           </p>
         </div>
@@ -449,4 +465,26 @@ async function enterRaffle(
     onRejected(data?.error ?? null);
   }
   if (!res.ok) throw new Error(`Raffle entry failed: ${res.status}`);
+}
+
+/**
+ * The note for a return visit: when the next lesson drops, after the
+ * raffle line if today's entry is in. Falls back to the usual notes
+ * before the clock mounts and once every door is open.
+ */
+function alreadyBody(now: Date | null, entered: number | null): string {
+  const next = now
+    ? DAYS.find((d) => unlockAt(d.day).getTime() > now.getTime())
+    : undefined;
+  if (!now || !next) {
+    return entered !== null ? SIGNUP.enteredBody(entered) : SIGNUP.sentBody;
+  }
+  const wait = formatCountdown(unlockAt(next.day).getTime() - now.getTime());
+  const lesson =
+    next.day === DAYS[0].day
+      ? SIGNUP.alreadyFirst(wait)
+      : SIGNUP.alreadyNext(next.day, wait);
+  return entered !== null
+    ? `${SIGNUP.alreadyEntered(entered)} ${lesson}`
+    : lesson;
 }

@@ -424,6 +424,13 @@ export const SIGNUP = {
     "We'll email you when each new door opens, plus build-a-thon and livestream reminders.",
   enteredBody: (day: number) =>
     `You're in the Day ${day} raffle. Raffles are daily, so come back when tomorrow's door opens to enter again. We'll email you when it does.`,
+  /** A return visit from a browser that already signed up. */
+  already: "You're already signed up!",
+  /** `wait` is a live countdown, like "2d 04:11:09". */
+  alreadyFirst: (wait: string) => `The first lesson drops in ${wait}.`,
+  alreadyNext: (day: number, wait: string) =>
+    `Day ${day}'s lesson drops in ${wait}.`,
+  alreadyEntered: (day: number) => `You're in the Day ${day} raffle.`,
   failed: "That didn't go through. Try again?",
   /** After joining: step 2 of the journey. */
   next: { label: "Get started with Day 0", href: "#day-0" },

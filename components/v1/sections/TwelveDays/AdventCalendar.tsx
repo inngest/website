@@ -158,7 +158,12 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                 {CALENDAR_JOIN.body} {CALENDAR_JOIN.emails}
               </p>
               <div className="mt-4">
-                <JoinForm day={raffleDay} tone="dark" id="twelve-days" />
+                <JoinForm
+                  day={raffleDay}
+                  tone="dark"
+                  id="twelve-days"
+                  now={now}
+                />
               </div>
               {/* How the raffle works, in the same words as the raffle
                   section, until the last raffle closes. While a raffle is
