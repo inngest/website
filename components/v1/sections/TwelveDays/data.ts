@@ -167,6 +167,7 @@ export const DAYS: WorkflowDay[] = [
   },
   {
     day: 3,
+    youtubeId: "LeybPhVIhMY",
     primitive: "Invoke",
     title: "Split the work",
     teaser: "“My flakiest API is setting the rules for my whole workflow.”",
@@ -276,6 +277,7 @@ export const DAYS: WorkflowDay[] = [
   },
   {
     day: 12,
+    youtubeId: "q8f-KXJsLWU",
     primitive: "Agent Evals",
     title: "Measure what works",
     teaser: "“We changed the prompt. Is it actually better?”",
