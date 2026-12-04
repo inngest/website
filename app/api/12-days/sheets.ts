@@ -5,10 +5,12 @@ import { createSign } from "node:crypto";
  * SDK: a signed JWT is traded for an access token, then the Sheets API's
  * values.append adds the row.
  *
- * Set in Vercel (Sensitive), never in the repo:
- * - GOOGLE_SHEETS_CLIENT_EMAIL: the service account's email
- * - GOOGLE_SHEETS_PRIVATE_KEY: its private key (PEM; "\n" escapes are fine)
- * Then share the sheet with that email as an editor.
+ * Set in Vercel (Sensitive, Production and Preview), never in the repo:
+ * - TWELVE_DAYS_SHEETS_CLIENT_EMAIL: the service account's email
+ * - TWELVE_DAYS_SHEETS_PRIVATE_KEY: its private key (PEM; "\n" escapes
+ *   are fine)
+ * Then share the sheet with that email as an editor. (The older
+ * GOOGLE_SHEETS_* variables belong to a different service account.)
  */
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -76,8 +78,8 @@ export async function appendRow(
   range: string,
   row: string[]
 ): Promise<boolean> {
-  const email = process.env.GOOGLE_SHEETS_CLIENT_EMAIL;
-  const key = process.env.GOOGLE_SHEETS_PRIVATE_KEY;
+  const email = process.env.TWELVE_DAYS_SHEETS_CLIENT_EMAIL;
+  const key = process.env.TWELVE_DAYS_SHEETS_PRIVATE_KEY;
   if (!email || !key || !sheetId) {
     console.warn("Google Sheets isn't configured; row not written", range);
     return false;
