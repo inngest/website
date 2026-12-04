@@ -168,7 +168,6 @@ export const DAYS: WorkflowDay[] = [
   },
   {
     day: 3,
-    youtubeId: "LeybPhVIhMY",
     primitive: "Invoke",
     title: "Split the work",
     teaser: "“My flakiest API is setting the rules for my whole workflow.”",
@@ -178,6 +177,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Invoke",
       href: `/docs/durable-execution/primitives/step-invoke?ref=${REF}-day-3`,
     },
+    youtubeId: "LeybPhVIhMY",
   },
   {
     day: 4,
@@ -190,6 +190,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Wait for event",
       href: `/docs/durable-execution/primitives/step-waitforevent?ref=${REF}-day-4`,
     },
+    youtubeId: "tOmzJK3YLpk",
   },
   {
     day: 5,
@@ -202,6 +203,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Cancel on events",
       href: `/docs/durable-execution/guides-and-advanced/cancellation/events?ref=${REF}-day-5`,
     },
+    youtubeId: "g5li0NKspco",
   },
   {
     day: 6,
@@ -214,6 +216,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Concurrency",
       href: `/docs/durable-execution/flow-control/concurrency?ref=${REF}-day-6`,
     },
+    youtubeId: "jPa05SemUz8",
   },
   {
     day: 7,
@@ -227,6 +230,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Throttling",
       href: `/docs/durable-execution/flow-control/throttling?ref=${REF}-day-7`,
     },
+    youtubeId: "1SksOdEHrBQ",
   },
   {
     day: 8,
@@ -239,6 +243,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Debounce",
       href: `/docs/durable-execution/flow-control/debounce?ref=${REF}-day-8`,
     },
+    youtubeId: "fQwU5WsJN0Q",
   },
   {
     day: 9,
@@ -251,6 +256,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Fan-out jobs",
       href: `/docs/durable-execution/guides-and-advanced/patterns/fan-out?ref=${REF}-day-9`,
     },
+    youtubeId: "kyOg0S6DXIc",
   },
   {
     day: 10,
@@ -263,6 +269,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Priority",
       href: `/docs/durable-execution/flow-control/priority?ref=${REF}-day-10`,
     },
+    youtubeId: "1fulrJKaKrA",
   },
   {
     day: 11,
@@ -275,10 +282,10 @@ export const DAYS: WorkflowDay[] = [
       label: "Batching",
       href: `/docs/durable-execution/flow-control/batching?ref=${REF}-day-11`,
     },
+    youtubeId: "HNwIOssrIeA",
   },
   {
     day: 12,
-    youtubeId: "q8f-KXJsLWU",
     primitive: "Agent Evals",
     title: "Measure what works",
     teaser: "“We changed the prompt. Is it actually better?”",
@@ -288,6 +295,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Experiments",
       href: `/docs/agent-evals/experiments?ref=${REF}-day-12`,
     },
+    youtubeId: "q8f-KXJsLWU",
   },
 ];
 
