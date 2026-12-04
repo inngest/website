@@ -624,6 +624,13 @@ function Door({
                 youtubeId={day.youtubeId}
                 day={day.day}
                 primitive={day.primitive}
+                links={[
+                  { label: `${day.docs.label} docs`, href: day.docs.href },
+                  {
+                    label: COURSE_REPO.doorLabel,
+                    href: dayRepoHref(day.day),
+                  },
+                ]}
               />
             ) : (
               <div

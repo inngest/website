@@ -11,15 +11,21 @@ import { useEffect, useRef, useState } from "react";
  *
  * A native modal <dialog>, like the raffle pop-up: focus stays inside,
  * Escape closes it, and so does clicking outside the video.
+ *
+ * Under the player, chips to the lesson's docs and code. They open in a
+ * new tab, so the video keeps playing here.
  */
 export default function LessonVideo({
   youtubeId,
   day,
   primitive,
+  links = [],
 }: {
   youtubeId: string;
   day: number;
   primitive: string;
+  /** Chips under the player, each opened in a new tab. */
+  links?: { label: string; href: string }[];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -115,6 +121,23 @@ export default function LessonVideo({
               />
             )}
           </div>
+          {links.length > 0 && (
+            <ul className="flex flex-wrap gap-2 pl-0">
+              {links.map((l) => (
+                <li key={l.href} className="list-none">
+                  <a
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#020202] bg-white px-3 py-1 font-v1Label text-[13px] text-[#020202] shadow-[2px_2px_0_#020202] transition-colors hover:bg-[#020202] hover:text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#020202]"
+                  >
+                    {l.label} <span aria-hidden="true">↗</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </dialog>
     </>
