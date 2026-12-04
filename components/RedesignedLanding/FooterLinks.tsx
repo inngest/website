@@ -1,6 +1,7 @@
 import Link from "next/link";
 import StatusWidget from "src/shared/StatusWidget";
 import { refLinkProps } from "@/utils/v1/ref";
+import PrivacyChoicesLink from "@/components/v1/PrivacyChoicesLink";
 
 export const navigation = {
   platform: [
@@ -152,7 +153,7 @@ export default function FooterLinks() {
           <p className="mt-8 items-center text-center text-sm/6 text-gray-400 md:mt-0 md:text-end">
             &copy; {new Date().getFullYear()} Inngest Inc. All rights reserved.
           </p>
-          <div className="flex flex-row justify-end  text-sm/6 text-stone-500">
+          <div className="flex flex-row flex-wrap justify-center text-sm/6 text-stone-500 md:justify-end">
             <Link
               {...refLinkProps("/privacy?ref=footer-links")}
               className="px-1 hover:underline"
@@ -169,10 +170,15 @@ export default function FooterLinks() {
             <div>|</div>
             <Link
               {...refLinkProps("/security?ref=footer-links")}
-              className="pl-1 hover:underline"
+              className="px-1 hover:underline"
             >
               Security
             </Link>
+            <div>|</div>
+            <PrivacyChoicesLink
+              refSource="footer-links"
+              className="pl-1 hover:underline"
+            />
           </div>
         </div>
       </div>
