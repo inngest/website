@@ -1,17 +1,15 @@
 export const metaTitle = "Self-Host Inngest on Your Infrastructure";
-export const description = "Run the Inngest server on your infrastructure when you need control over event intake, scheduling, run state, APIs, and the dashboard.";
+export const description = "Run the Inngest server as one process. The queue stays in-process and history defaults to SQLite. Add Postgres and Redis only to run more than one node.";
 
 # Self-host Inngest
 
-> Run Inngest on your own infrastructure when you need control over its operation and data.
+> One `inngest start` process is the whole server. The queue stays in-process and history defaults to SQLite. Redis and Postgres are only for more than one node.
 
-Run the Inngest server on your infrastructure when you need control over event intake, scheduling, run state, APIs, and the dashboard. Your app still serves function code through HTTP `serve()` or Connect. The current `inngest start` help labels its single-node mode beta.
-Confirm the Inngest server version and feature support before a production rollout.
-## What you operate
-- The Event API accepts events. The runner schedules functions, resumes waits, and handles cancellation. The executor runs steps and records their results.
-- The queue and run-state store hold pending work and execution state. A database holds apps, functions, events, and run history.
-- The API and dashboard let you manage and inspect the installation.
-- Your application hosts its function code separately. Connect workers use the gateway on port `8289` by default.
+Run the Inngest server on your infrastructure when you need control over event intake, scheduling, run state, APIs, and the dashboard. Your app still serves function code through HTTP `serve()` or Connect. Inngest Cloud is optional. Confirm the Inngest server version and feature support before a production rollout. The full setup guide is [Self-hosting](/docs/self-hosting).
+## What you run
+- **One node.** `inngest start` with no extra services. The queue and run state stay in that process. History is SQLite at `./.inngest/main.db`. No Redis server, no Postgres, and no Inngest Cloud account.
+- **More than one node.** Set `--postgres-uri` and `--redis-uri`. SQLite cannot scale past a single node.
+- Your application hosts its function code separately. The scheduler calls it over HTTP or Connect. Connect workers use the gateway on port `8289` by default.
 ## Start one server
 Generate an event key and a hexadecimal signing key, then pass both to the server. This Docker command is a first-run example. It does not mount the SQLite database, so removing the container also removes its local database.
 ```bash
@@ -21,7 +19,7 @@ docker run -p 8288:8288 -p 8289:8289 \
   -e INNGEST_EVENT_KEY -e INNGEST_SIGNING_KEY \
   inngest/inngest inngest start
 ```
-Open the dashboard on port `8288`. The same port serves the Event API and platform API. Port `8289` serves Connect workers. For a persistent single-node installation, mount the SQLite data directory or configure external services before creating live work.
+Open the dashboard on port `8288`. The same port serves the Event API and platform API. Port `8289` serves Connect workers. For a persistent single-node installation, mount the SQLite data directory before creating live work.
 ## Connect an application
 Point the SDK at the self-hosted server and give the application the same event and signing keys. For a Node.js application connected to a server on the local machine:
 ```bash
@@ -33,14 +31,14 @@ node ./server.js
 ```
 Register the application’s `serve()` URL with `--sdk-url`, list it under `urls` in a configuration file, or enable sync polling with `--poll-interval`. Check the Go SDK’s manual-sync security implications before enabling it.
 ## Configure persistence and capacity
-Without external services, `inngest start` uses an embedded Redis-compatible store for the queue and run state, and SQLite at `./.inngest/main.db` for persistence. Queue and state snapshots are written to SQLite periodically, including at shutdown. This setup is simple to start but needs deliberate disk persistence and recovery planning.
-For a larger installation, set `--redis-uri` for an external Redis service and `--postgres-uri` for PostgreSQL. Use Docker Compose to run Inngest with both services, or use the Helm chart for Kubernetes installation, resource settings, ingress, and autoscaling.
+`inngest start` keeps the queue and run state in-process, using an embedded Redis-compatible store, and writes history to SQLite at `./.inngest/main.db`. Queue and state snapshots are written to SQLite periodically, including at shutdown. Plan disk persistence and recovery for that file.
+To run more than one node, set `--redis-uri` for an external Redis service and `--postgres-uri` for PostgreSQL. The [self-hosting guide](/docs/self-hosting#more-than-one-node) includes a Docker Compose example with both services, and a Helm chart for Kubernetes.
 Pass options as flags, environment variables, or a YAML/JSON/TOML configuration file. Convert a flag such as `--queue-workers` to `INNGEST_QUEUE_WORKERS`. `LOG_LEVEL` is an exception: it has no `INNGEST_` prefix. Run `inngest start --help` on the version you deploy for the complete option list.
 ## Secure and observe the installation
 - Keep event keys, signing keys, and database credentials in a secret store. The signing key must be an even-length hexadecimal string.
 - Protect the dashboard, APIs, Connect gateway, and `/metrics` endpoint with your network and ingress controls. The published guide says `/metrics` has no authentication by default.
 - Scrape `/metrics` for queue depth. Function and SDK lifecycle counters require `INNGEST_EXPERIMENTAL_PROM_METRICS=1` in the documented versions.
-- Monitor queue depth, execution latency, Redis load, PostgreSQL load, and disk growth. PostgreSQL rows for events, runs, and traces are not automatically removed; plan retention and cleanup.
+- Monitor queue depth, execution latency, and disk growth. When you add external Redis and Postgres, monitor those servers too. PostgreSQL rows for events, runs, and traces are not automatically removed; plan retention and cleanup.
 - Tune function flow control before increasing `--queue-workers`; more workers also increase server CPU and memory use.
 ## Support and feature scope
 The public guide does not guarantee direct support for self-hosted instances. Use the [Inngest repository](https://github.com/inngest/inngest) for issues, or contact Inngest about dedicated support.

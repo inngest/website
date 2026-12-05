@@ -85,7 +85,7 @@ Here's that function. Each `step.run()` is saved, so a failed reply retries with
 
 ## Where your code runs
 
-Your functions run on your own infrastructure, in any cloud or on your servers. Inngest calls them through an [HTTP `serve()` endpoint](/docs/durable-execution/deploying-functions/serve), or they connect to Inngest as a [Connect worker](/docs/durable-execution/deploying-functions/connect). Inngest coordinates durable execution while your code runs where it already lives. Use Inngest Cloud, or [self-host Inngest](/docs/self-hosting).
+Your functions run on your own infrastructure, in any cloud or on your servers. Inngest calls them through an [HTTP `serve()` endpoint](/docs/durable-execution/deploying-functions/serve), or they connect to Inngest as a [Connect worker](/docs/durable-execution/deploying-functions/connect). Inngest coordinates durable execution while your code runs where it already lives. Orchestration is Inngest Cloud, or a [self-hosted `inngest start` process](/docs/self-hosting): one binary, queue in-process, history in SQLite. Add Redis and Postgres only to run more than one self-hosted node.
 
 [Sandboxes](/docs/sandboxes) are different: they run on securely isolated VMs that Inngest manages, so you don't host or scale that infrastructure yourself. Your function starts and controls them as steps in its run.
 

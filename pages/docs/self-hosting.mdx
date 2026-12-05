@@ -3,15 +3,25 @@ import Github from "src/shared/Icons/Github.tsx";
 
 
 export const metaTitle = "Self-Hosting Inngest | Configuration & Setup"
-export const description = "Run Inngest on your own infrastructure. Covers Docker setup, external service requirements, and how to connect your app SDK to the self-hosted Inngest server."
+export const description = "Run Inngest as one process on your own infrastructure. The queue stays in-process and history defaults to SQLite. Add Postgres and Redis only to run more than one node."
 
 # Self-hosting
 
-Self-hosting support for Inngest is supported as of the 1.0 release.
+One `inngest start` process is the whole Inngest server. Self-hosting has been supported since the 1.0 release.
 
+* [What you run](#what-you-run)
 * [Why self-host Inngest?](#why-self-host-inngest)
 * [Inngest system architecture](#inngest-system-architecture)
 * [How to self-host Inngest](#how-to-self-host-inngest)
+* [More than one node](#more-than-one-node)
+
+## What you run
+
+A single `inngest start` process includes the event API, queue, executor, and dashboard. The queue and run state stay inside that process. History is a SQLite file at `./.inngest/main.db`. This setup needs no Redis server, no Postgres, and no Inngest Cloud account.
+
+Your application stays a separate process. Inngest calls your functions over HTTP (`serve()`) or [Connect](/docs/durable-execution/deploying-functions/connect?ref=docs-self-hosting). The scheduler does not run inside your app.
+
+Add Postgres (`--postgres-uri`) and an external Redis server (`--redis-uri`) only when you run more than one Inngest node. SQLite does not scale past a single node. See [More than one node](#more-than-one-node).
 
 <Info>
 Inngest's support team does not guarantee direct support for self-hosted instances. If you need help, please [file an issue](https://github.com/inngest/inngest).
@@ -20,7 +30,7 @@ Inngest's support team does not guarantee direct support for self-hosted instanc
 
 ## Why self-host Inngest?
 
-While the easiest way to get started with Inngest is using our hosted platform, including our generous [free tier](/pricing?ref=docs-self-hosting), we understand that developers may want to self-host for a variety of reasons. If security or data privacy are concerns, review our [security documentation](/docs/platform-and-operations/cloud-architecture-and-security?ref=docs-self-hosting) for more information including details about [end-to-end encryption](/docs/features/middleware/encryption-middleware?ref=docs-self-hosting).
+Run the engine on infrastructure you operate when event data, run state, or the dashboard need to stay in your network. [Inngest Cloud](/pricing?ref=docs-self-hosting) runs the same engine, including a free tier, when you would rather not operate that process. If security or data privacy are concerns, review our [security documentation](/docs/platform-and-operations/cloud-architecture-and-security?ref=docs-self-hosting) for more information including details about [end-to-end encryption](/docs/features/middleware/encryption-middleware?ref=docs-self-hosting).
 
 ## Inngest system architecture
 
@@ -28,7 +38,9 @@ To best understand how to self-host Inngest, it's important to understand the sy
 
 ![Inngest system architecture diagram](/assets/docs/self-hosting/system-architecture-2024-09-23.png)
 
-The system is composed of the following services:
+The diagram shows components inside the one `inngest start` process, not separate services you deploy. External Redis and Postgres replace the in-process queue and the SQLite database only when you scale past one node.
+
+The process includes:
 
 * **Event API** - Receives events from SDKs via HTTP requests. Authenticates client requests via [Event Keys](/docs/platform-and-operations/keys-and-access?ref=docs-self-hosting). The Event API publishes event payloads to an internal event stream.
 * **Event stream** - Acts as a buffer between the _Event API_ and the _Runner_.
@@ -82,7 +94,7 @@ Configuring the server can be done via command-line flags, environment variables
 By default, the server will:
 
 * Run on `localhost:8288` to serve the Event API, API, and Dashboard UI. `localhost:8289` is used for `connect` workers ([see docs for more connect-specific configuration](/docs/durable-execution/deploying-functions/connect#self-hosted-inngest)).
-* Use an in-memory Redis server for the queue and state store. (See [Using external services](#using-external-services) for more information.)
+* Keep the queue and state store in-process. See [More than one node](#more-than-one-node) to move them to an external Redis server.
 * Use SQLite for persistence. The default database is located at `./.inngest/main.db`. Queue and state store snapshots are periodically saved to the SQLite database, including prior to shutdown.
 * Disable app sync polling to check for new functions or updated configurations (see `--poll-interval` flag).
 
@@ -102,7 +114,7 @@ inngest start --event-key <YOUR_EVENT_KEY> --signing-key <YOUR_SIGNING_KEY>
 Then you can use these same keys as environment variables when starting your application (`INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`). [See below](#configuring-inngest-sdks-to-use-self-hosted-server) for an example Node.js startup command.
 
 
-To see all the available options, run `inngest start --help`:
+To see all the available options, run `inngest start --help`. The CLI help text below labels single-node mode beta. The defaults are still a complete single-node server: the queue stays in-process and history is SQLite. `--redis-uri` and `--postgres-uri` are optional.
 
 ```
 $ inngest start --help
@@ -218,23 +230,21 @@ INNGEST_ENABLE_UNAUTHED_SYNC=true
 
 Unauthenticated sync requests do not send app configuration back to the caller. Instead, the SDK makes an outgoing authenticated request to the configured Inngest API. Authenticated sync requests are still preferred because they add defense in depth by verifying that the incoming sync trigger came from your Inngest server.
 
-### Using external services
+## More than one node
 
-Inngest can be configured to use external services for the queue and state store, and soon, the database.
+SQLite keeps history on one node. To run more than one Inngest server, point every node at the same Postgres database and the same external Redis server. Redis holds the queue and run state. Postgres holds configuration and history.
 
 **External Redis server**
 
-With the goal of simplifying the initial setup, the Inngest server will run an in-memory Redis server for the queue and state store. As this is running within the same process as the Inngest server, running your own Redis server can improve performance and reliability of the system. You may choose to run your own Redis server or use a cloud-based Redis service like AWS ElastiCache, Redis Cloud, etc.
-
-To use an external Redis server, set the `redis-uri` flag to the Redis server URI.
+On one node the queue and state store run inside the Inngest process. Moving them to your own Redis server, or a hosted Redis service such as AWS ElastiCache or Redis Cloud, lets several Inngest nodes share one queue. Set `--redis-uri` to the Redis URI.
 
 **External Postgres database**
 
-By default, the Inngest server uses SQLite for persistence. This is convenient for zero-dependency deployments, but does not support scaling beyond a single node. You may choose to run your own Postgres database or use a cloud-based Postgres service like AWS RDS, Neon, Supabase, etc.
+By default, the Inngest server uses SQLite for persistence. SQLite does not support scaling beyond a single node. To run more than one node, set `--postgres-uri` to your Postgres connection string. You can run Postgres yourself or use a hosted service such as AWS RDS, Neon, or Supabase.
 
-To use an external Postgres database, set the `postgres-uri` flag to your Postgres connection string URI.
+### Docker Compose
 
-## Docker compose example
+This Compose file runs Inngest with Postgres and Redis so more than one node can share a queue and history. Skip both services when one Inngest process is enough.
 
 ```yaml
 services:
@@ -307,9 +317,11 @@ networks:
 
 **Note**: The `inngest alpha doctor` command was added in `v1.19.3`, before this version, you can define a healthcheck using `test: ["CMD", "curl", "-f", "http://localhost:8288/health"]`
 
-## Helm chart
+### Helm chart
 
-Inngest provides a Helm chart for production-ready Kubernetes deployments. Key features include:
+The chart is for Kubernetes. It bundles Postgres and Redis so several replicas can share a queue. A single-node install does not need this chart.
+
+Inngest provides a Helm chart for Kubernetes deployments. Key features include:
 
 **Quick Setup & Production Ready**
 - Installable from OCI Registry ([see docs](https://github.com/inngest/inngest-helm?tab=readme-ov-file#installation))
@@ -344,15 +356,15 @@ Inngest exposes a Prometheus-compatible scrape endpoint at `GET /metrics` on the
 
 ## Performance considerations
 
-Each system workload is different, so each deployment of the Inngest server may require different adjustments for scaling. We recommend monitoring your Redis and Postgres servers to asses how you may need to scale for your workflow. Consider some of the following options for improving performance:
+Each system workload is different, so each deployment of the Inngest server may require different adjustments for scaling. On a single node, watch the Inngest process and the SQLite file. When you add external Redis and Postgres for more than one node, monitor those servers too. Consider some of the following options for improving performance:
 
 * **Execution slowness** - Functions are executing slower than expected.
   * Function configuration: Adjust the [flow control](/docs/durable-execution/flow-control) configuration for your functions that may be limiting throughput.
   * Increase `--queue-workers`: By default, each Inngest server only runs `100` queue workers in parallel for execution. Increase this number to increase the amount of concurrent executions for each Inngest server ([see configuration](#configuration)). Note that this will increase CPU and memory usage on your Inngest server.
-  * Horizontal scaling: You can opt to horizontally scale your Inngest server to add more capacity by adding more replicas/containers to your setup instead of increasing `--queue-workers`.
-  * Redis vertical scaling: If your Redis server is showing high CPU usage, you may need to vertically scale your Redis server(s).
+  * Horizontal scaling: Running more than one Inngest server requires Postgres and an external Redis server so the nodes share a queue and history. Add replicas instead of only increasing `--queue-workers`.
+  * Redis vertical scaling: If you are using an external Redis server and it is showing high CPU usage, you may need to vertically scale that Redis server.
 * **Dashboard or API slowness** - It's slow to load parts of the Inngest server dashboard.
-  * Postgres vertical scaling: If your Postgres server is undersized, it may cause slowness under load. Review Postgres metrics to help determine how you may need to scale your database.
+  * Postgres vertical scaling: When you are using Postgres and that server is undersized, it may cause slowness under load. Review Postgres metrics to help determine how you may need to scale your database.
   * Postgres table periodic cleanup: The Inngest server does not automatically delete old database rows within Postgres for events, runs, or traces. Large table growth can hurt performance for loading or searching runs or events. {/*See [postgres retention](#postgres-retention). */}
   * Custom indexes:
 
