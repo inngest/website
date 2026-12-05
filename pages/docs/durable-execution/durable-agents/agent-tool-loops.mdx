@@ -177,6 +177,12 @@ const results = await Promise.all(
 ```
 </CodeGroup>
 
+### Reconnect to an existing browser
+
+A browser tool may need to pick up an existing tab after a retry. Checkpoint a stable browser ID. Inside each browser step, use server-side credentials to look up the current connection URL, attach to the browser, and disconnect after the tool finishes. Return the result you need for the next step, such as a tab title. Keep browser control URLs and live client objects out of event data and step results.
+
+The browser provider manages the lifetime of the remote session. If a session stops or expires before a retry, handle that in a separate recovery step. For an example of obtaining an authenticated Chrome DevTools Protocol URL, see the [Cloudbrowser connection guide](https://cloudbrowser.tv/docs/connections).
+
 ## Control the loop
 
 ### Set a max iteration count
