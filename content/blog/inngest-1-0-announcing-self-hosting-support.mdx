@@ -5,7 +5,7 @@ subtitle: The easiest way to self-host durable execution.
 showSubtitle: true
 image: /assets/blog/self-hosting/featured-image.png
 date: 2024-09-23
-dateUpdated: 2026-01-07
+dateUpdated: 2026-12-04
 author: Dan Farrelly
 category: product-updates
 ---
@@ -16,7 +16,7 @@ Today, alongside our 1.0 release of [the Inngest open source project](https://gi
 
 Our first self-hosting release today is aimed at the simplicity of deployment. Self-hosting Inngest can be done with a single command and run in a single service. We want developers to be able to stand up Inngest on a server in seconds.
 
-Often complex systems that offer self-hosting require heavyweight external dependencies like Kubernetes clusters or databases and lots of trial and error. Our first release's single-node setup is a great option for teams that want to test Inngest on their own infrastructure or in their own cloud.
+Often complex systems that offer self-hosting require heavyweight external dependencies like Kubernetes clusters or databases and lots of trial and error. The single-node setup runs the whole server as one process. It does not require Redis or Postgres.
 
 Let's take a look at how Inngest works, how self-hosting works today, and where we're taking it in the future.
 
@@ -49,10 +49,10 @@ The Inngest system [communicates with your application to execute code](https://
 To achieve our goal of a simple system to deploy, the default configuration does the following:
 
 * The `inngest start` command runs all system services in a single process with zero dependencies. Upcoming releases will enable you to select the service which you choose to run for high-availability (see roadmap section below).
-* The `inngest` binary is bundled with an in-memory Redis implementation which powers the queue and state store. Optionally, and recommended, you can run your own external Redis server with persistence and failover.
-* For persistence, the `inngest` binary is bundled with [SQLite](https://www.sqlite.org/). All system state is written to disk using SQLite and queue and state store data snapshots are periodically written to disk including prior to shutdown.
+* The `inngest` binary keeps the queue and state store in-process, using an embedded Redis-compatible store. Add an external Redis server, together with Postgres, only when you run more than one node.
+* For persistence, the `inngest` binary is bundled with [SQLite](https://www.sqlite.org/). All system state is written to disk using SQLite and queue and state store data snapshots are periodically written to disk including prior to shutdown. SQLite is the default for a single node.
 
-**Postgres support is now available** (as of January 2025) as an alternative to SQLite for production deployments. Use the `--postgres-uri` flag with the Inngest CLI (v1.4.0+) to connect to your Postgres database for enhanced scalability and production-grade persistence.
+**Postgres is available** (as of January 2025) when you run more than one node. Use the `--postgres-uri` flag with the Inngest CLI (v1.4.0+) to connect to your Postgres database. Pair it with `--redis-uri` so every node shares one queue. SQLite remains the default for a single `inngest start` process.
 ```bash
 inngest start --postgres-uri="postgresql://user:password@localhost:5432/inngest"
 ```

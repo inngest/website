@@ -10,11 +10,13 @@ import {
 } from "@remixicon/react";
 
 export const metaTitle = "Deploying Inngest Functions | Platform Overview";
-export const description = "Overview of Inngest deployment options: the serve() HTTP handler for serverless platforms and the connect() persistent worker model for long-running compute.";
+export const description = "Deploy Inngest functions on your own compute. Orchestration is Inngest Cloud or one self-hosted process with SQLite. Add Redis and Postgres only past one node.";
 
 # Deployment
 
-Moving to production requires deploying your Inngest Functions on your favorite Cloud Provider and configuring it to allow the Inngest Platform to orchestrate runs: 
+Your functions run on your own compute. Orchestration is Inngest Cloud or [one self-hosted process](/docs/self-hosting). A single `inngest start` binary keeps its queue in-process and stores history in SQLite. Add Redis and Postgres only when you run more than one Inngest node.
+
+Deploy your functions on your cloud provider and point them at that orchestrator: 
 
 
 <CardGroup cols={2}>
@@ -40,16 +42,16 @@ Moving to production requires deploying your Inngest Functions on your favorite 
     Resume durable functions quickly across steps, retries, and deploys.
   </Card>
   <Card title="Self-host Inngest" icon={<RiServerLine className="text-basis h-5 w-5" />} href={'/docs/self-hosting'}>
-    Self-host Inngest on your own infrastructure.
+    Run one binary on your infrastructure. SQLite by default. Add Redis and Postgres only past one node.
   </Card>
 </CardGroup>
 
-Most serverless and API-route deployments use the `serve()` HTTP handler. Long-running worker or container deployments can use [Connect](/docs/durable-execution/deploying-functions/connect), which keeps a persistent connection open to Inngest. If you need to run the execution engine on your own infrastructure, see [Self-hosting](/docs/self-hosting).
+Most serverless and API-route deployments use the `serve()` HTTP handler. Long-running worker or container deployments can use [Connect](/docs/durable-execution/deploying-functions/connect), which keeps a persistent connection open to Inngest. To run the execution engine on your own infrastructure, see [Self-hosting](/docs/self-hosting).
 
 ## How Inngest handles Function Runs
 
 
-The Inngest Platform hosts the Inngest Durable Execution Engine, responsible for triggering and maintaining the state of **Function runs happening on your Cloud Provider**:
+Inngest Cloud and a self-hosted `inngest start` process run the same durable execution engine. The engine triggers and maintains the state of **function runs happening on your compute**:
 
 <ImageTheme
   dark={'/assets/docs/platform/deployment/Durable-Execution-Engine-triggers-overview-dark.jpg'}
@@ -58,6 +60,6 @@ The Inngest Platform hosts the Inngest Durable Execution Engine, responsible for
   alt={'The Inngest Platform communicates with your deployed Inngest Functions by sending requests to your application.'}
 />
 
-The Inngest Platform relies on [Event](/docs/platform-and-operations/keys-and-access) and [Signing Keys](/docs/platform/signing-keys), as well as [other security mechanisms](/docs/platform-and-operations/cloud-architecture-and-security), to communicate securely and reliably with the Inngest SDK.
+The engine calls your SDK over HTTP or Connect. Inngest Cloud uses [Event](/docs/platform-and-operations/keys-and-access) and [Signing Keys](/docs/platform/signing-keys), plus [other security mechanisms](/docs/platform-and-operations/cloud-architecture-and-security), to do that securely. A self-hosted server uses the same keys.
 
 Learn more on Inngest's Durable Execution Engine in our ["How Inngest Functions are executed" guide](/docs/durable-execution/durable-workflows).
