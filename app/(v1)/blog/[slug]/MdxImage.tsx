@@ -76,7 +76,7 @@ function readImageDimensions(filePath: string) {
   return null;
 }
 
-const getLocalImageDimensions = cache((src: string) => {
+export const getLocalImageDimensions = cache((src: string) => {
   const pathname = decodeURIComponent(src.split(/[?#]/)[0] ?? "");
   if (!pathname.startsWith("/")) return null;
 
