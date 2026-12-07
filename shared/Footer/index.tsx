@@ -15,6 +15,7 @@ import StatusWidget from "../StatusWidget";
 import FooterCallout from "./FooterCallout";
 import React from "react";
 import { refLinkProps } from "@/utils/v1/ref";
+import PrivacyChoicesLink from "@/components/v1/PrivacyChoicesLink";
 
 const communityLinks = [
   {
@@ -130,6 +131,12 @@ export default function Footer({
               >
                 Inngest is SOC 2 Compliant
               </a>
+            </li>
+            <li>
+              <PrivacyChoicesLink
+                refSource="footer"
+                className="text-muted py-1.5 block hover:text-primary-intense transition-colors"
+              />
             </li>
           </ul>
         </Container>
