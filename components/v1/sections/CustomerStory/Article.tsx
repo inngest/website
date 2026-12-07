@@ -34,7 +34,10 @@ function StoryImage({
       className={className}
       width={Number(width)}
       height={Number(height)}
-      sizes="(min-width: 848px) 800px, 100vw"
+      // Measured column width: 784px max, two thirds of the page beside
+      // the info card from 1024px, 640px max when stacked, full width less
+      // gutters on phones.
+      sizes="(min-width: 1456px) 784px, (min-width: 1024px) calc((100vw - 280px) * 2 / 3), (min-width: 688px) 640px, calc(100vw - 48px)"
       style={{ maxWidth: "100%", height: "auto" }}
     />
   );
