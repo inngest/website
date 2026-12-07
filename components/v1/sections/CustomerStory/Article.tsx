@@ -1,10 +1,46 @@
 "use client";
 
+import type { ImgHTMLAttributes } from "react";
+import Image from "next/image";
 import { MDXRemote, type MDXRemoteSerializeResult } from "next-mdx-remote";
 
 import Chip from "@/components/v1/sections/shared/Chip";
 import type { CustomerStoryData } from "@/components/v1/sections/CustomerStory/types";
 import Prose from "@/components/v1/Prose";
+
+// Story images go through the image optimizer, so readers get them resized
+// for the article column as WebP/AVIF. Width and height come from the server
+// (rehypeLocalImageSize in app/(v1)/customers/_story.tsx); max-width keeps
+// images narrower than the column at their natural size. Without a known
+// size, fall back to a plain img.
+function StoryImage({
+  src,
+  alt = "",
+  title,
+  width,
+  height,
+  className,
+}: ImgHTMLAttributes<HTMLImageElement>) {
+  if (typeof src !== "string") return null;
+  if (!width || !height) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={alt} title={title} className={className} />;
+  }
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      title={title}
+      className={className}
+      width={Number(width)}
+      height={Number(height)}
+      sizes="(min-width: 848px) 800px, 100vw"
+      style={{ maxWidth: "100%", height: "auto" }}
+    />
+  );
+}
+
+const mdxComponents = { img: StoryImage, Img: StoryImage };
 
 export default function Article({
   story,
@@ -94,7 +130,7 @@ export default function Article({
 
       {/* Body block (162:17515) — the real MDX article in v1 prose. */}
       <Prose className="[&_video]:my-6 [&_video]:block [&_video]:w-full [&_video]:rounded [&_video]:bg-[#141414]">
-        <MDXRemote {...source} />
+        <MDXRemote {...source} components={mdxComponents} />
       </Prose>
     </div>
   );

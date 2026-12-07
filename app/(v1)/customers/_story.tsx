@@ -82,8 +82,8 @@ const readStudy = cache(
 );
 
 // Adds each local image's width and height, read from the file, so the case
-// study body can send it through next/image (CaseStudyBody runs on the
-// client and can't read files). Covers markdown images and <Img> tags.
+// study body can send it through next/image (CustomerStory/Article runs on
+// the client and can't read files). Covers markdown images and <Img> tags.
 type ImageNode = {
   type: string;
   tagName?: string;
