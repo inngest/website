@@ -56,7 +56,7 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// 12 Days of Workflows banner (Dec 29/30 onward) — BRAND-145
+// 12 Days of Workflows banner (Dec 30 onward) — BRAND-145
 export default function AnnouncementBanner() {
   return (
     <Banner href="/12-days-of-workflows?ref=site-banner#finale">
