@@ -255,11 +255,31 @@ const NYC_LONG_RUN: EventItem = {
   cta: "See where we're running",
 };
 
+// Inngest × CodeTV holiday campaign. Doors open daily December 7–18,
+// build-a-thon submissions close December 23, and the live finale is
+// December 29 — `endsAt` keeps it in "Current Events" through the finale.
+const TWELVE_DAYS_OF_WORKFLOWS: EventItem = {
+  id: "12-days-of-workflows",
+  title: "12 Days of [weird] workflows",
+  date: "December 7–18, 2026 · Live finale December 29",
+  startsAt: "2026-12-07T00:00:00-05:00",
+  endsAt: "2026-12-29T23:59:59-05:00",
+  location: "ONLINE",
+  topics: ["Hackathon"],
+  excerpt:
+    "Twelve doors, twelve lessons to make your weird workflows durable — plus a build-a-thon and a live CodeTV finale.",
+  href: "/12-days-of-workflows?ref=events",
+  image: "/assets/v1/12-days/og.jpg",
+  imageFit: "contain",
+  cta: "See the 12 doors",
+};
+
 /** Open-ended happenings (hackathons, challenges, campaigns) that aren't a dated upcoming session. */
 export const CURRENT: EventItem[] = [
   CODETV_HACKATHON,
   SF_LONG_RUN,
   NYC_LONG_RUN,
+  TWELVE_DAYS_OF_WORKFLOWS,
 ];
 
 export const ALL_EVENTS: EventItem[] = sortEventsByDate([
