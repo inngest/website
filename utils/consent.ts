@@ -90,10 +90,17 @@ function fromPreferences(
   return next;
 }
 
+// DataGrail names this cookie `datagrail_consent_preferences_s` when
+// Subdomain Sharing is on (shared across inngest.com subdomains), and
+// `datagrail_consent_preferences` when it's off.
 function hasSavedDataGrailChoice(): boolean {
   return document.cookie
     .split("; ")
-    .some((cookie) => cookie.startsWith("datagrail_consent_preferences="));
+    .some(
+      (cookie) =>
+        cookie.startsWith("datagrail_consent_preferences=") ||
+        cookie.startsWith("datagrail_consent_preferences_s=")
+    );
 }
 
 function sendsGlobalPrivacyControl(): boolean {
