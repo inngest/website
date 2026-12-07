@@ -59,7 +59,7 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
 // 12 Days of Workflows banner (Dec 19 – 22) — BRAND-142
 export default function AnnouncementBanner() {
   return (
-    <Banner href="/12-days-of-workflows/build-a-thon?ref=site-banner">
+    <Banner href="/12-days-of-workflows?ref=site-banner#build-a-thon">
       <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
         <span className="font-semibold">
           One simple task. Twelve workflow patterns.
