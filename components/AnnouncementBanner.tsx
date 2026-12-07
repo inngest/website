@@ -56,10 +56,10 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// TODO(BRAND-143): fill in the finale date, e.g. "December 30" before merging.
-const FINALE_DATE = "[date]";
+// The CodeTV livestream finale.
+const FINALE_DATE = "December 29";
 
-// 12 Days of Workflows banner (Dec 23 – 29/30) — BRAND-143
+// 12 Days of Workflows banner (Dec 23) — BRAND-143
 export default function AnnouncementBanner() {
   return (
     <Banner href="/12-days-of-workflows?ref=site-banner#finale">
