@@ -345,6 +345,36 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/durable-execution/deploying-functions/connect",
               },
               {
+                title: "Inngest compute",
+                href: "/docs/durable-execution/deploying-functions/inngest-compute",
+                children: [
+                  {
+                    title: "Quick start",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/quick-start",
+                  },
+                  {
+                    title: "Connect apps",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/connect",
+                  },
+                  {
+                    title: "Early access and verification",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/early-access",
+                  },
+                  {
+                    title: "Limits and usage",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/limits",
+                  },
+                  {
+                    title: "inngest deploy and inngest.toml",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/reference",
+                  },
+                  {
+                    title: "Troubleshooting",
+                    href: "/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting",
+                  },
+                ],
+              },
+              {
                 title: "Platforms",
                 href: "/docs/durable-execution/deploying-functions/platforms",
                 children: [

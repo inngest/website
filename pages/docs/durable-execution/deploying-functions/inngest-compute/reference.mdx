@@ -1,0 +1,126 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "inngest deploy and inngest.toml | Inngest compute";
+export const description = "Reference for inngest deploy and inngest.toml: deploy one or several apps, pass docker build arguments, choose serve or connect, and set machine size and serve settings.";
+
+# inngest deploy and inngest.toml
+
+> Every option of `inngest deploy` and every setting in `inngest.toml`.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+This page describes Inngest CLI v1.53.0. Run `npx inngest-cli@latest deploy --help` to see the options of the version you have.
+
+## inngest deploy
+
+```bash
+npx inngest-cli@latest deploy [app...] [-- docker build args]
+```
+
+`inngest deploy` reads `inngest.toml` in the current folder. For each app it deploys, it:
+
+1. Builds the app's Dockerfile for `linux/amd64` with Docker. The current folder is the Docker build context.
+2. Uploads the image to Inngest.
+3. Waits while Inngest prepares the image, and prints `Deploy <id> is ready` when it's done.
+
+After that, Inngest starts a serve app and syncs its functions, or rolls a connect app out to the new version. The CLI doesn't wait for this step. Stopping the CLI with Ctrl-C after the upload doesn't stop the deploy.
+
+Log in with `npx inngest-cli@latest login` first. Deploys go to the environment your login has access to.
+
+| Command | What it does |
+| --- | --- |
+| `inngest deploy` | Deploys the only app in `inngest.toml`. Without `inngest.toml`, it asks a few questions in a terminal and writes the file. |
+| `inngest deploy web worker` | Deploys the apps named `web` and `worker`, one at a time, in that order. When one fails, the rest still deploy, and the command ends with an error. |
+| `inngest deploy -- --build-arg VERSION=1` | Passes everything after `--` to `docker build` for every app. |
+| `inngest deploy example-config` | Prints a commented example `inngest.toml`. |
+
+You name apps when the file has more than one.
+
+### Environment variables
+
+| Variable | What it does |
+| --- | --- |
+| `INNGEST_ENV` | Selects the environment when your login has access to all environments. |
+
+## inngest.toml
+
+Put `inngest.toml` in your project root, which is also the Docker build context. Each `[apps.<name>]` section is one app:
+
+```toml
+[apps.my-app]
+serve = { port = 8080, path = "/api/inngest" }
+```
+
+The app name must be 1 to 63 lowercase letters, digits, `.`, `_`, or `-`, and can't be `default`, `example-config`, `help`, or `h`. Use your SDK client's app ID as the name, such as `new Inngest({ id: "my-app" })`. A connect deploy fails when they differ.
+
+Unknown settings are errors, so a misspelled setting fails instead of being ignored.
+
+### Settings
+
+Each app sets exactly one of `serve` or `connect`.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `serve.port` | A port the image exposes | The port your app listens on. |
+| `serve.path` | `/api/inngest` | The path of your `serve()` endpoint, such as `/api/inngest`. No query or fragment. |
+| `connect.replicas` | `1` | The number of connect workers. At least 1. |
+| `dockerfile` | `./Dockerfile` | The Dockerfile to build, relative to `inngest.toml`. |
+| `description` | None | A description of the app. |
+| `spec.cpu` | 1 | vCPUs for each instance. |
+| `spec.memory` | 2048, or your plan's limit when it's lower | Memory for each instance, in MiB. |
+
+A `spec` larger than your plan allows fails the deploy. A free account can only use 1 vCPU and 1024 MiB. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#machine-size).
+
+### Serve settings
+
+`serve_config` tunes how Inngest runs a serve app. It only works with `serve`. Settings you leave out use Inngest's defaults, which can change during early access.
+
+| Setting | Description |
+| --- | --- |
+| `serve_config.multiplex` | Requests that run at once in one instance, from 0 to 255. |
+| `serve_config.max_requests` | Requests an instance serves before it drains. 0 is no limit. |
+| `serve_config.idle` | How long an instance waits with no requests before it stops, such as `"15s"`. |
+| `serve_config.lifetime` | How long an instance runs before it drains, such as `"15m"`. |
+
+Durations use Go syntax, such as `15s`, `15m`, or `1h`.
+
+### Full example
+
+```toml
+[apps.web]
+serve = { port = 3000, path = "/api/inngest" }
+serve_config = { multiplex = 10, idle = "30s" }
+description = "Functions for the web app"
+
+[apps.worker]
+connect = { replicas = 1 }
+dockerfile = "./worker/Dockerfile"
+spec = { cpu = 1, memory = 1024 }
+```
+
+With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy web worker`.
+
+## What Inngest sets in your app
+
+Inngest sets these environment variables in every instance of a hosted app:
+
+| Variable | Value |
+| --- | --- |
+| `INNGEST_SIGNING_KEY` | Your environment's signing key. During a key rotation, `INNGEST_SIGNING_KEY_FALLBACK` is set too. |
+| `INNGEST_ENV` | The branch environment's name, when you deploy to one. |
+| `INNGEST_CONNECT_INSTANCE_ID` | Connect apps only. The worker's ID, which Inngest uses to check the worker during a rollout. |
+
+You can't set your own environment variables or secrets for a hosted app yet. Don't bake secrets into your image.
+
+## Events
+
+Inngest sends these events to the environment you deploy to. You can trigger functions on them.
+
+| Event | Sent when |
+| --- | --- |
+| `inngest/deploy.sync_failed` | A serve app didn't sync after its deploy was ready. |
+| `inngest/deploy.rollout_failed` | A connect app's rollout stopped. |
+
+`event.data.name` is the app name and `event.data.error` is the reason. See [Get told when a deploy fails](/docs/durable-execution/deploying-functions/inngest-compute/connect#get-told-when-a-deploy-fails).

@@ -1,0 +1,83 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Limits and usage | Inngest compute";
+export const description = "Inngest compute limits during early access: machine size, one app instance at a time on free accounts, 100 vCPU-hours and 100 GB-hours of free compute a month, and what stops when you reach them.";
+
+# Limits and usage
+
+> What an early access account can run, and what happens when it uses up its monthly compute.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+## Free accounts
+
+| Limit | Free account |
+| --- | --- |
+| Machine size | 1 vCPU and 1 GB of memory for each app instance. You can't choose a larger size. |
+| App instances | One at a time, shared by all your apps. A serve app's running copy and each connect worker are one instance each. |
+| Monthly compute | 100 vCPU-hours and 100 GB-hours, shared by hosted apps, [Sandboxes](/docs/sandboxes), and deploy builds |
+| Reset | 00:00 UTC on the 1st of each month |
+| Disk | 10 GiB for each instance |
+| Image platform | `linux/amd64`. `inngest deploy` builds for it on any machine. |
+
+### One instance at a time
+
+A free account runs one app instance at a time. When it's busy, steps for your other apps wait until it's free, and the dashboard can show that the run is waiting because workers are at capacity.
+
+A running connect worker keeps the account's one instance. While it runs, your serve apps can't start. A connect app with `replicas` above 1 doesn't fit in a free account.
+
+### Monthly compute
+
+Hosted apps, Sandboxes, and the builds Inngest runs for your deploys all count toward the same 100 vCPU-hours and 100 GB-hours a month. At the free size, 1 vCPU and 1 GB, an instance uses both at the same rate: one hour of running uses one vCPU-hour and one GB-hour.
+
+How long that lasts depends on how your apps run:
+
+| What runs | How it uses compute | 100 hours lasts |
+| --- | --- | --- |
+| A serve app | Only while its instance runs, including a short idle time before Inngest stops it | Depends on how much work it gets |
+| One connect worker | All the time | About 4 days |
+
+<Callout variant="warning">
+A connect worker uses the month's free compute in about four days. After that, your serve apps, Sandboxes, and deploys stop too, until the 1st of the next month. See [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect#before-you-choose-connect).
+</Callout>
+
+### When you reach the limit
+
+When an account uses 100 vCPU-hours or 100 GB-hours in a month, everything on Inngest compute stops until the 1st of the next month at 00:00 UTC:
+
+- Inngest stops running app instances and Sandboxes.
+- Steps for hosted apps can't run. Steps for a serve app fail instead of waiting.
+- New deploys and new Sandboxes are refused with this error:
+
+```text
+compute_allowance_used: This account has used its free compute allowance for the month: 100 vCPU-hours and 100 GB-hours, shared by apps, sandboxes and builds. It resets on January 1 at 00:00 UTC.
+```
+
+Inngest checks usage every few minutes, so an account can go a few minutes past the limit before it stops. On the 1st, serve apps start again on their next step, and Inngest starts connect workers again within a few minutes. You don't need to deploy again.
+
+<Callout variant="warning">
+Inngest doesn't email you when you get close to the limit or reach it, and the dashboard doesn't show your compute usage yet. Keep connect apps and long-running Sandboxes in mind when you plan.
+</Callout>
+
+## Paid plans
+
+Limits for paid plans aren't final during early access. See [pricing](/pricing?ref=docs-inngest-compute-limits) for compute rates, and ask through [Inngest support](https://app.inngest.com/support) or [support@inngest.com](mailto:support@inngest.com) about Inngest compute on a paid plan during early access.
+
+## Machine size
+
+`spec` in `inngest.toml` sets the machine for each instance. When you leave it out, Inngest uses 1 vCPU and 2048 MiB, or your plan's largest size if that's smaller. On a free account, that's 1 vCPU and 1024 MiB.
+
+A `spec` above your plan's limit fails the deploy with `machine_size_not_allowed`, and the error states your limit:
+
+```text
+machine_size_not_allowed: ... spec of 2 vCPU and 4096 MiB exceeds this account's limit of 1 vCPU and 1024 MiB per instance; lower spec in inngest.toml or upgrade your plan
+```
+
+Lower `spec` or remove it.
+
+## What's next
+
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting) lists errors and what isn't there yet.
+- [Sandboxes limits](/docs/sandboxes/limits) covers limits that only apply to Sandboxes.

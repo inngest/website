@@ -1,0 +1,196 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Quick start | Inngest compute";
+export const description = "Deploy your first Inngest app on Inngest compute with inngest deploy and run a function, starting from a new account. About 10 minutes, no servers or cloud account needed.";
+
+# Inngest compute quick start
+
+> Go from a new Inngest account to a function running on Inngest compute in about 10 minutes.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If your account doesn't have it and you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+You'll make a small Node.js app with one function, deploy it with one command, and run it from the Inngest dashboard. Inngest runs the app for you, so you don't need a server, a cloud account, or a public URL.
+
+## Before you start
+
+You need:
+
+- **An Inngest account with early access.** [Sign up](/sign-up?ref=docs-inngest-compute-quick-start) if you don't have one. [Early access and verification](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start) explains which accounts have it.
+- **An account admin who can verify the account once.** Verification takes a few minutes and needs an email address, a US mobile number, and a US credit or debit card. Verifying doesn't charge the card.
+- **Docker**, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/), installed and running. The CLI builds your app's image on your machine.
+- **Node.js 20 or newer**, so you can run `npx`.
+
+## 1. Log in from the CLI
+
+```bash
+npx inngest-cli@latest login
+```
+
+The CLI opens your browser. If it can't, it prints a link and a code, like `Authorize at https://app.inngest.com/... with code ABCD-EFGH.`, for you to open yourself.
+
+In the browser, approve the login, choose your account, and give the CLI access to the **Production** environment. The CLI then prints something like this:
+
+```text
+Logged in to My Company with access to Production. Session expires Mon, 11 Jan 2027 10:00:00 PST.
+```
+
+## 2. Create an app
+
+Make a folder for the app and go into it:
+
+```bash
+mkdir hello-compute
+cd hello-compute
+```
+
+Add these four files to the folder.
+
+`package.json` lists the Inngest SDK:
+
+```json
+{
+  "name": "hello-compute",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "inngest": "^4.27.0"
+  }
+}
+```
+
+`index.js` is the app. It has one function and serves it over HTTP at `/api/inngest` on port 8080:
+
+```js
+import http from "node:http";
+import { Inngest } from "inngest";
+import { serve } from "inngest/node";
+
+const inngest = new Inngest({ id: "hello-compute" });
+
+const hello = inngest.createFunction(
+  { id: "hello", triggers: [{ event: "demo/hello" }] },
+  async ({ event, step }) => {
+    return await step.run("say-hi", async () => {
+      return { message: `Hello, ${event.data?.name ?? "there"}!` };
+    });
+  },
+);
+
+const handler = serve({ client: inngest, functions: [hello] });
+
+http
+  .createServer((req, res) => {
+    if (req.url.startsWith("/api/inngest")) return handler(req, res);
+    res.statusCode = 404;
+    res.end();
+  })
+  .listen(8080, () => console.log("hello-compute listening on :8080"));
+```
+
+`Dockerfile` builds the app's image:
+
+```docker
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+COPY index.js ./
+EXPOSE 8080
+CMD ["node", "index.js"]
+```
+
+`inngest.toml` tells `inngest deploy` how Inngest runs the app:
+
+```toml
+[apps.hello-compute]
+serve = { port = 8080, path = "/api/inngest" }
+```
+
+This is a normal Inngest app with a `serve()` endpoint, the same as one you'd host yourself. The `serve` line tells Inngest to call it on port 8080 at `/api/inngest`. The app name in `[apps.hello-compute]` matches the ID in `new Inngest({ id: "hello-compute" })`. Keep them the same.
+
+You don't set a signing key. Inngest sets `INNGEST_SIGNING_KEY` in the app when it runs it.
+
+<Callout variant="tip">
+If you run `inngest deploy` in a folder without `inngest.toml`, the CLI asks a few questions and writes the file for you.
+</Callout>
+
+## 3. Deploy
+
+From the `hello-compute` folder, run:
+
+```bash
+npx inngest-cli@latest deploy
+```
+
+The CLI builds the image with Docker, uploads it, and waits while Inngest prepares it. The output looks like this:
+
+```text
+Building app hello-compute from ./Dockerfile...
+
+(Docker's build output)
+
+Exporting image inngest-deploy:hello-compute-3f2a9c1d8e7b6a50...
+
+Uploading app hello-compute (52614144 bytes) for deploy 5b1e0c7a-...
+
+Inngest is building app hello-compute in deploy 5b1e0c7a-...
+
+Deploy 5b1e0c7a-... is ready.  Artifact digest sha256:...
+Inngest now starts the app and syncs its functions.  A failed sync sends an inngest/deploy.sync_failed event.
+```
+
+- The first build takes the longest. The CLI builds for `linux/amd64`, so it's slower on an Apple silicon Mac.
+- The CLI prints nothing while it uploads and while Inngest prepares the image. That's normal.
+- After `is ready`, Inngest starts your app once to sync its functions. That takes a few seconds.
+
+### The first time: verify your account
+
+If your account isn't verified yet, the deploy stops after the build with a link:
+
+```text
+create deploy: POST /deploys/hello-compute: 403 Forbidden: verification_required: This account must be verified before it can use compute or sandboxes. Verify at https://app.inngest.com/verify?account_id=...
+```
+
+Open the link as an account admin and complete the email, phone, and card checks. [Early access and verification](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start#verify-your-account) explains each check. Then run `npx inngest-cli@latest deploy` again. Docker reuses the image it already built, so the second deploy is faster.
+
+If you see `compute_not_available` instead, your account isn't in early access yet. [Ask for access](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start#ask-for-access).
+
+## 4. Run your function
+
+1. Open the [Inngest dashboard](https://app.inngest.com/env/production/apps) and go to **Apps** in the **Production** environment. `hello-compute` is listed with its `hello` function.
+2. Open the `hello` function and select **Invoke**.
+3. Use this payload, then select **Invoke function**:
+
+   ```json
+   { "data": { "name": "Ada" } }
+   ```
+
+The run finishes with this output:
+
+```json
+{ "message": "Hello, Ada!" }
+```
+
+You can also trigger the function by sending a `demo/hello` event from the dashboard or from your code.
+
+The first run takes a few seconds longer, while Inngest starts your app. Runs right after it start quickly. When the app has had no work for a short time, Inngest stops it, so it uses no compute until the next run.
+
+## 5. Change it and deploy again
+
+Change the message in `index.js`, then deploy again:
+
+```bash
+npx inngest-cli@latest deploy
+```
+
+Each deploy replaces the app's previous version. Once the running copy of the old version stops, usually within a minute of the deploy, new runs use the new code. To update a hosted app, always deploy again. Don't resync it from the dashboard.
+
+## What's next
+
+- [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-quick-start) run workers that stay connected to Inngest.
+- [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-quick-start) covers machine sizes and the monthly free compute. A free account gets 100 vCPU-hours and 100 GB-hours a month. A serve app like this one only uses compute while it's running.
+- [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-quick-start) lists every setting, such as a different Dockerfile or port.
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-quick-start) helps with errors and lists what isn't there yet, such as logs and environment variables for hosted apps.
+- [Inngest functions](/docs/durable-execution/durable-workflows?ref=docs-inngest-compute-quick-start) shows what you can build with steps, retries, and events.

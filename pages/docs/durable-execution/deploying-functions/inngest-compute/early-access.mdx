@@ -1,0 +1,74 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Early access and verification | Inngest compute";
+export const description = "Which Inngest accounts have early access to Inngest compute, how to ask for access, and the one-time email, phone, and card verification before your first deploy.";
+
+# Early access and verification
+
+> Inngest compute is in early access for select new accounts. Each account verifies once before its first deploy.
+
+## Who has early access
+
+Inngest compute is only available to **select new accounts** during early access. It isn't available to:
+
+- Accounts created before early access began.
+- New accounts that weren't selected for early access.
+- Accounts created through the Vercel or DigitalOcean marketplace.
+
+An account without access gets this error from `inngest deploy`:
+
+```text
+compute_not_available: Compute early access isn't available for this account yet.
+```
+
+The same early access covers [Sandboxes](/docs/sandboxes) on these accounts.
+
+## Ask for access
+
+If your account doesn't have Inngest compute and you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). Tell us your account name and what you'd like to run.
+
+## Verify your account
+
+Before an account's first deploy, an account admin verifies it once. It takes a few minutes and has three checks:
+
+1. **Email.** The admin's email address must be verified, and can't be from a disposable email service.
+2. **Phone.** Inngest texts a code to a US mobile number. Landlines, VoIP numbers, and numbers outside the US aren't accepted.
+3. **Card.** Add a US-issued credit or debit card. Your bank checks the card, but verification doesn't charge it. Prepaid cards and cards issued outside the US aren't accepted.
+
+Each phone number and card can verify one account. Inngest saves the card as the account's default payment method.
+
+### Where to verify
+
+The first time anyone on the account runs `inngest deploy`, the deploy stops after the image builds and prints a verification link:
+
+```text
+create deploy: POST /deploys/hello-compute: 403 Forbidden: verification_required: This account must be verified before it can use compute or sandboxes. Verify at https://app.inngest.com/verify?account_id=...
+```
+
+Open the link while signed in as an account admin, complete the checks, then run `inngest deploy` again. The link names the account, so make sure the dashboard has the same account selected.
+
+When verification is done, the account can deploy apps and create Sandboxes.
+
+### If a check fails
+
+- **Your number or card isn't accepted.** Use a US mobile number and a US-issued credit or debit card that haven't verified another Inngest account.
+- **The code expired or was wrong.** Ask for a new code.
+- **You tried too many times.** Wait and try again later.
+- **You aren't an account admin.** Ask an admin on your account to open the link.
+
+If you can't verify with a US number or card, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+
+## Suspended accounts
+
+If Inngest suspends an account's access to compute, deploys and Sandboxes return this error:
+
+```text
+compute_suspended: Compute is suspended for this account. Contact support@inngest.com.
+```
+
+Email [support@inngest.com](mailto:support@inngest.com) to sort it out.
+
+## What's next
+
+- [Quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start) deploys your first app.
+- [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits) covers what an early access account can run each month.

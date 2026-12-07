@@ -1,0 +1,73 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Troubleshooting | Inngest compute";
+export const description = "Fix common inngest deploy errors on Inngest compute, from login and Docker to verification, limits, sync failures, and connect rollouts, and see what isn't there yet in early access.";
+
+# Troubleshooting Inngest compute
+
+> Fix common errors, and see what isn't there yet.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+## Errors from inngest deploy
+
+| You see | What to do |
+| --- | --- |
+| `authentication required; log in with inngest login` | Run `npx inngest-cli@latest login`. |
+| `docker is required to build images but was not found in PATH` | Install Docker, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/). |
+| `docker build failed` with an error about connecting to the Docker daemon | Start Docker Desktop and wait until it's running, then deploy again. |
+| `inngest.toml not found in the current directory` | Run the command from the folder with `inngest.toml`, or run `npx inngest-cli@latest deploy` in a terminal to create the file. |
+| `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy web`. |
+| `[apps.<name>] dockerfile ./Dockerfile: ... no such file or directory` | Add a Dockerfile, or set `dockerfile` in `inngest.toml` to its path. |
+| `images must be built for linux/amd64; remove --platform ...` | Remove `--platform` from the arguments after `--`. The CLI always builds for `linux/amd64`. |
+| `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/early-access#verify-your-account). Then deploy again. |
+| `compute_not_available: Compute early access isn't available for this account yet.` | Your account isn't in early access. [Ask for access](/docs/durable-execution/deploying-functions/inngest-compute/early-access#ask-for-access). |
+| `Compute is not available for this account yet` | Your account can't use Inngest compute yet. Email [support@inngest.com](mailto:support@inngest.com). |
+| `compute_allowance_used: This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#when-you-reach-the-limit). |
+| `compute_suspended: Compute is suspended for this account.` | Email [support@inngest.com](mailto:support@inngest.com). |
+| `Compute access is not enabled for this account` | Email [support@inngest.com](mailto:support@inngest.com). |
+| `machine_size_not_allowed: ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits#machine-size). |
+| `invalid inngest.toml: ...` | Fix the setting the error names. `npx inngest-cli@latest deploy example-config` prints every setting. |
+| `deploy <id> failed: ...` | Inngest couldn't prepare the image. Deploy again once. If it fails again, email [support@inngest.com](mailto:support@inngest.com) with the deploy ID. |
+| `Compute is temporarily unavailable` | Try again in a few minutes. |
+
+## The deploy is ready but the app doesn't appear
+
+After `is ready`, Inngest starts a serve app once to sync its functions. This takes a few seconds. If the app doesn't appear on the **Apps** page, or its functions don't update:
+
+- **Check the port and path.** `serve.port` and `serve.path` in `inngest.toml` must match where your app serves the `serve()` handler. Your app must listen on all interfaces or on `127.0.0.1`.
+- **Check that the app starts.** Build and run the image yourself: `docker build -t my-app . && docker run -p 8080:8080 my-app`, then open `http://localhost:8080/api/inngest`.
+- **Check the event.** A failed sync sends `inngest/deploy.sync_failed` to your environment, with the reason in `event.data.error`. Find it on the **Events** page.
+
+Don't resync a hosted app from the dashboard. Deploy again instead.
+
+## A connect deploy says ready but nothing runs
+
+`inngest deploy` reports `is ready` before a connect rollout finishes, so a rollout that failed can look like a successful deploy. Look for an `inngest/deploy.rollout_failed` event on the **Events** page. Its `event.data.error` says why the rollout stopped:
+
+| Reason | What to do |
+| --- | --- |
+| `its SDK client has app ID "...", but inngest.toml deploys app "..."` | Make the SDK client's app ID match the app name in `inngest.toml`. |
+| `replica has not established a READY connection within 5m0s` | Check that your app calls `connect()` when it starts, doesn't set `instanceId`, and uses a [supported SDK version](/docs/durable-execution/deploying-functions/inngest-compute/connect#requirements). |
+| `... because compute is not enabled for this account` | Your account used its monthly compute or can't run apps. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits). |
+
+## Runs wait for a long time
+
+On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits#one-instance-at-a-time).
+
+## Not there yet
+
+Inngest compute is in early access. These are the parts we know are missing:
+
+- **No logs or metrics.** You can't see your app's output, such as `console.log`, or its CPU and memory use. Run traces show each step's output and errors as usual.
+- **You can't stop or delete a hosted connect app.** Its workers keep running, and using compute, until your account reaches its monthly limit or support stops them. To stop one, email [support@inngest.com](mailto:support@inngest.com).
+- **The CLI reports a connect deploy as ready before the rollout finishes.** Check for `inngest/deploy.rollout_failed`, as above.
+- **No usage page or alerts.** You can't see how much of the month's free compute you've used, and Inngest doesn't email you before or when you reach it.
+- **No environment variables or secrets.** You can't set your own environment variables for a hosted app.
+- **No deploys page.** A deploy's progress only shows in the CLI. There's no list of deploys or rollback in the dashboard.
+- **No Python connect apps.** The Python SDK doesn't read the worker ID that rollouts use yet.
+- **Builds run on your machine.** `inngest deploy` needs Docker locally, and there's no build from a Git repository.
+
+To tell us what you need most, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
