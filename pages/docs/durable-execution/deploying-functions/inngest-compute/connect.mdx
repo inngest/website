@@ -27,7 +27,7 @@ Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/qu
 
 ## Requirements
 
-- **SDK version.** TypeScript SDK `inngest` 4.27.0 or newer, or Go SDK `inngestgo` 0.16.4 or newer. These versions read the worker ID that Inngest sets, which Inngest uses to check each worker during a deploy. The Python SDK doesn't read it yet, so Python connect apps can't deploy to Inngest compute yet.
+- **TypeScript only, `inngest` 4.27.0 or newer.** This version reads the worker ID that Inngest sets, which Inngest uses to check each worker during a deploy. No released Go or Python SDK reads it yet, so Go and Python connect apps aren't supported on Inngest compute yet. Serve apps don't use the worker ID.
 - **Don't set `instanceId`.** Leave the worker's instance ID unset in `connect()`, so the SDK uses the one Inngest sets in `INNGEST_CONNECT_INSTANCE_ID`.
 - **Match the app ID.** The app name in `inngest.toml` must be the app ID in your SDK client. If they differ, the deploy fails.
 - **Don't set a signing key.** Inngest sets `INNGEST_SIGNING_KEY` in each worker.

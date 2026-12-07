@@ -30,10 +30,16 @@ npx inngest-cli@latest login
 
 The CLI opens your browser. If it can't, it prints a link and a code, like `Authorize at https://app.inngest.com/... with code ABCD-EFGH.`, for you to open yourself.
 
-In the browser, approve the login, choose your account, and give the CLI access to the **Production** environment. The CLI then prints something like this:
+In the browser, approve the login, choose your account, and give the CLI access to the **Production** environment only. The CLI then prints something like this:
 
 ```text
 Logged in to My Company with access to Production. Session expires Mon, 11 Jan 2027 10:00:00 PST.
+```
+
+If it says `with access to all environments` instead, tell the CLI which environment to deploy to. Run this in the terminal you'll deploy from:
+
+```bash
+export INNGEST_ENV=production
 ```
 
 ## 2. Create an app

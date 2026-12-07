@@ -27,7 +27,7 @@ npx inngest-cli@latest deploy [app...] [-- docker build args]
 
 After that, Inngest starts a serve app and syncs its functions, or rolls a connect app out to the new version. The CLI doesn't wait for this step. Stopping the CLI with Ctrl-C after the upload doesn't stop the deploy.
 
-Log in with `npx inngest-cli@latest login` first. Deploys go to the environment your login has access to.
+Log in with `npx inngest-cli@latest login` first. If you gave the login access to one environment, deploys go to that environment. If you gave it access to all environments, set `INNGEST_ENV` to the environment to deploy to, such as `INNGEST_ENV=production`. Without it, the deploy fails with `X-Inngest-Env header is required`.
 
 | Command | What it does |
 | --- | --- |
@@ -42,7 +42,7 @@ You name apps when the file has more than one.
 
 | Variable | What it does |
 | --- | --- |
-| `INNGEST_ENV` | Selects the environment when your login has access to all environments. |
+| `INNGEST_ENV` | The environment to deploy to, such as `production`. Required when your login has access to all environments. |
 
 ## inngest.toml
 
@@ -109,7 +109,6 @@ Inngest sets these environment variables in every instance of a hosted app:
 | Variable | Value |
 | --- | --- |
 | `INNGEST_SIGNING_KEY` | Your environment's signing key. During a key rotation, `INNGEST_SIGNING_KEY_FALLBACK` is set too. |
-| `INNGEST_ENV` | The branch environment's name, when you deploy to one. |
 | `INNGEST_CONNECT_INSTANCE_ID` | Connect apps only. The worker's ID, which Inngest uses to check the worker during a rollout. |
 
 You can't set your own environment variables or secrets for a hosted app yet. Don't bake secrets into your image.

@@ -16,6 +16,7 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | You see | What to do |
 | --- | --- |
 | `authentication required; log in with inngest login` | Run `npx inngest-cli@latest login`. |
+| `missing_field: X-Inngest-Env header is required` | Your login has access to all environments, so the CLI doesn't know which one to deploy to. Run `export INNGEST_ENV=production`, then deploy again. Or log in again with `npx inngest-cli@latest login --force` and give it access to Production only. |
 | `docker is required to build images but was not found in PATH` | Install Docker, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/). |
 | `docker build failed` with an error about connecting to the Docker daemon | Start Docker Desktop and wait until it's running, then deploy again. |
 | `inngest.toml not found in the current directory` | Run the command from the folder with `inngest.toml`, or run `npx inngest-cli@latest deploy` in a terminal to create the file. |
@@ -27,6 +28,7 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | `Compute is not available for this account yet` | Your account can't use Inngest compute yet. Email [support@inngest.com](mailto:support@inngest.com). |
 | `compute_allowance_used: This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#when-you-reach-the-limit). |
 | `compute_suspended: Compute is suspended for this account.` | Email [support@inngest.com](mailto:support@inngest.com). |
+| `Image builds are not enabled for this account` | Your account can't deploy yet. Contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). |
 | `Compute access is not enabled for this account` | Email [support@inngest.com](mailto:support@inngest.com). |
 | `machine_size_not_allowed: ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits#machine-size). |
 | `invalid inngest.toml: ...` | Fix the setting the error names. `npx inngest-cli@latest deploy example-config` prints every setting. |
@@ -67,7 +69,7 @@ Inngest compute is in early access. These are the parts we know are missing:
 - **No usage page or alerts.** You can't see how much of the month's free compute you've used, and Inngest doesn't email you before or when you reach it.
 - **No environment variables or secrets.** You can't set your own environment variables for a hosted app.
 - **No deploys page.** A deploy's progress only shows in the CLI. There's no list of deploys or rollback in the dashboard.
-- **No Python connect apps.** The Python SDK doesn't read the worker ID that rollouts use yet.
+- **No Go or Python connect apps.** No released Go or Python SDK reads the worker ID that rollouts use yet. Serve apps don't use it.
 - **Builds run on your machine.** `inngest deploy` needs Docker locally, and there's no build from a Git repository.
 
 To tell us what you need most, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
