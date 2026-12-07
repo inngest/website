@@ -56,10 +56,10 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// TODO(BRAND-144): fill in the finale start time with timezone, e.g. "10am PT" before merging.
-const FINALE_TIME = "[time]";
+// The CodeTV livestream start, December 29.
+const FINALE_TIME = "10am PT / 1pm ET";
 
-// 12 Days of Workflows banner (finale day) — BRAND-144
+// 12 Days of Workflows banner (Dec 29, finale day) — BRAND-144
 export default function AnnouncementBanner() {
   return (
     <Banner href="/12-days-of-workflows?ref=site-banner#finale">
