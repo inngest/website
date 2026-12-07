@@ -57,9 +57,10 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
 );
 
 /**
- * 12 Days of Workflows finale, December 24–29: sends people to register
+ * 12 Days of Workflows finale, December 24–28: sends people to register
  * for the CodeTV livestream (Dec 29, 10am PT) on the campaign page.
- * Merge on December 24; swap or remove it after the stream.
+ * Merge on December 24; the finale-day banner (BRAND-144) replaces it on
+ * December 29.
  */
 export default function AnnouncementBanner() {
   return (
