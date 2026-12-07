@@ -138,13 +138,10 @@ module.exports = {
     // Pages with noindex set in code — sitemap + noindex is contradictory.
     "/content/ai-in-production-report-2026",
     "/content/ai-in-production-report-2026/*",
-    // NYC campaign page — still in review, noindex in its own metadata,
-    // so it must stay out of the sitemap. Remove this line to list it.
-    "/nyc-long-run",
-    // step.run campaign page — noindex until it's reviewed.
-    "/long-run",
-    // Holiday campaign page — noindex until it's reviewed.
-    "/12-days-of-workflows",
+    // YC deal page — shared directly, noindex in its own metadata.
+    "/yc",
+    // Holiday campaign subpages (/live, /raffle-rules, /team) — noindex in
+    // their own metadata. The main /12-days-of-workflows page is listed.
     "/12-days-of-workflows/*",
     "/resources/access/*",
   ],

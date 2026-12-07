@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { analytics } from "@/utils/segment";
 import { readFirstTouch } from "src/shared/firstTouch";
+import { getPageRef } from "@/utils/v1/refHandoff";
 import { BUILDATHON, REF } from "@/components/v1/sections/TwelveDays/data";
 import { buttonClass } from "@/components/v1/sections/TwelveDays/poster";
 import {
@@ -107,12 +108,8 @@ export default function BuildathonForm() {
     }
     setStatus("sending");
 
-    let ref = "";
-    try {
-      ref = new URLSearchParams(window.location.search).get("ref") ?? "";
-    } catch {
-      // noop
-    }
+    // The URL's ?ref= or, for a tagged internal link, its click handoff.
+    const ref = getPageRef()?.ref ?? "";
     const firstTouch = readFirstTouch();
 
     // The browser's Segment ID, so the server's event joins this visitor's
@@ -167,18 +164,24 @@ export default function BuildathonForm() {
 
   if (status === "sent") {
     return (
-      <p
+      <div
         role="status"
-        className="rounded-xl border-[3px] border-[#020202] bg-[#0BDD48] p-6 font-v1Label text-[16px] leading-[1.4] text-[#020202] shadow-[8px_8px_0_#020202]"
+        className="flex flex-col items-start gap-4 rounded-xl border-[3px] border-[#020202] bg-[#0BDD48] p-6 font-v1Label text-[16px] leading-[1.4] text-[#020202] shadow-[8px_8px_0_#020202]"
       >
-        {BUILDATHON.sent}{" "}
+        <p>{BUILDATHON.sent}</p>
+        {/* The next step, as a button: the finale is where winners are
+            picked. */}
         <a
           href={BUILDATHON.register.href}
-          className="underline underline-offset-4 hover:no-underline"
+          // Wraps on narrow screens instead of running out of the box.
+          className={
+            buttonClass("ink") +
+            " !h-auto min-h-[42px] max-w-full shrink !whitespace-normal py-2 text-left"
+          }
         >
-          {BUILDATHON.register.label}
+          {BUILDATHON.register.label}&nbsp;<span aria-hidden="true">→</span>
         </a>
-      </p>
+      </div>
     );
   }
 

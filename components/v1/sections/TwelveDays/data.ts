@@ -15,6 +15,8 @@
  * page says lives here so those land as data edits, not layout changes.
  */
 
+import { TWELVE_DAYS_SETUP_PROMPT } from "./setupPrompt";
+
 /** Ref tag for links on this page. Each door's sign-up and docs links add `-day-N`. */
 export const REF = "12-days-of-workflows";
 
@@ -30,8 +32,42 @@ export const COURSE_REPO = {
   href: "https://github.com/inngest/12-days-of-workflows/blob/main/README.md",
 } as const;
 
+/**
+ * Each day's folder in the course repo, in day order. The folder names
+ * don't always match the lesson titles, so they're listed here.
+ */
+const DAY_REPO_DIRS = [
+  "01-survive-failure",
+  "02-fail-fast",
+  "03-split-the-work",
+  "04-wait-for-a-human",
+  "05-deliver-on-the-25th",
+  "06-one-user-per-lane",
+  "07-respect-rate-limits",
+  "08-wait-for-quiet",
+  "09-send-to-everyone",
+  "10-paid-users-first",
+  "11-batch-the-boring-stuff",
+  "12-measure-what-works",
+];
+
+/** The open door's "Code on GitHub" link: that day's folder. */
+export function dayRepoHref(day: number): string {
+  const dir = DAY_REPO_DIRS[day - 1];
+  return dir
+    ? `https://github.com/inngest/12-days-of-workflows/tree/main/days/${dir}`
+    : COURSE_REPO.href;
+}
+
 /** Year the calendar runs. */
 export const YEAR = 2026;
+
+/**
+ * Build-a-thon submissions close at the end of December 23, Eastern
+ * (the copy says "Submit by December 23"). The hero's second button
+ * switches to the livestream from here.
+ */
+export const BUILDATHON_CLOSES_AT = new Date("2026-12-24T00:00:00-05:00");
 
 /** Doors unlock at midnight here; dates on the page are shown in it. */
 export const TIMEZONE = "America/New_York";
@@ -89,8 +125,12 @@ export interface WorkflowDay {
   /** Short, real SDK code. Keep it to a few lines; the door is small. */
   code: string;
   docs: { label: string; href: string };
-  /** The lesson video, once it's cut. Until then the door shows a slot. */
-  video?: string;
+  /**
+   * The lesson's YouTube video ID: the part after `v=` (or after
+   * `youtu.be/`). Unlisted videos work. Until it's set, the door shows
+   * a "video coming" slot.
+   */
+  youtubeId?: string;
 }
 
 /**
@@ -111,6 +151,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Steps",
       href: `/docs/durable-execution/primitives/step-run?ref=${REF}-day-1`,
     },
+    youtubeId: "itZiY-4ha5w",
   },
   {
     day: 2,
@@ -123,6 +164,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Error handling",
       href: `/docs/durable-execution/guides-and-advanced/error-handling/inngest-errors?ref=${REF}-day-2`,
     },
+    youtubeId: "Fc2USwkGdso",
   },
   {
     day: 3,
@@ -135,6 +177,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Invoke",
       href: `/docs/durable-execution/primitives/step-invoke?ref=${REF}-day-3`,
     },
+    youtubeId: "LeybPhVIhMY",
   },
   {
     day: 4,
@@ -147,6 +190,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Wait for event",
       href: `/docs/durable-execution/primitives/step-waitforevent?ref=${REF}-day-4`,
     },
+    youtubeId: "tOmzJK3YLpk",
   },
   {
     day: 5,
@@ -159,6 +203,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Cancel on events",
       href: `/docs/durable-execution/guides-and-advanced/cancellation/events?ref=${REF}-day-5`,
     },
+    youtubeId: "g5li0NKspco",
   },
   {
     day: 6,
@@ -171,6 +216,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Concurrency",
       href: `/docs/durable-execution/flow-control/concurrency?ref=${REF}-day-6`,
     },
+    youtubeId: "jPa05SemUz8",
   },
   {
     day: 7,
@@ -184,6 +230,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Throttling",
       href: `/docs/durable-execution/flow-control/throttling?ref=${REF}-day-7`,
     },
+    youtubeId: "1SksOdEHrBQ",
   },
   {
     day: 8,
@@ -196,6 +243,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Debounce",
       href: `/docs/durable-execution/flow-control/debounce?ref=${REF}-day-8`,
     },
+    youtubeId: "fQwU5WsJN0Q",
   },
   {
     day: 9,
@@ -208,6 +256,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Fan-out jobs",
       href: `/docs/durable-execution/guides-and-advanced/patterns/fan-out?ref=${REF}-day-9`,
     },
+    youtubeId: "kyOg0S6DXIc",
   },
   {
     day: 10,
@@ -220,6 +269,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Priority",
       href: `/docs/durable-execution/flow-control/priority?ref=${REF}-day-10`,
     },
+    youtubeId: "1fulrJKaKrA",
   },
   {
     day: 11,
@@ -232,6 +282,7 @@ export const DAYS: WorkflowDay[] = [
       label: "Batching",
       href: `/docs/durable-execution/flow-control/batching?ref=${REF}-day-11`,
     },
+    youtubeId: "HNwIOssrIeA",
   },
   {
     day: 12,
@@ -244,12 +295,17 @@ export const DAYS: WorkflowDay[] = [
       label: "Experiments",
       href: `/docs/agent-evals/experiments?ref=${REF}-day-12`,
     },
+    youtubeId: "q8f-KXJsLWU",
   },
 ];
 
-/** Door front colours from Savannah's design, cycled by day. */
+/**
+ * Door front colours from Savannah's design, cycled by day. The doors are
+ * buttons, so the day number on green is black: white on #0BDD48 is
+ * about 1.8:1 and fails WCAG contrast even for large text.
+ */
 export const DOOR_FACES = [
-  { bg: "#0BDD48", num: "#FFFFFF" },
+  { bg: "#0BDD48", num: "#020202" },
   { bg: "#F7DA10", num: "#020202" },
   { bg: "#F65C4F", num: "#FFFFFF" },
 ];
@@ -277,16 +333,28 @@ export const DOOR_ART = [
 ];
 
 export const HERO = {
-  chips: ["Inngest × CodeTV", "December 7–18"],
+  chips: ["Inngest × CodeTV", "December 7–18", "Live finale · Dec 29"],
   // Set like the posters: a huge line, a mono line, a huge line. Read
   // as one heading (`label`).
   titleTop: "12 Days",
   titleMid: "of [weird]",
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
-  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Combine them and submit your weird workflow for a chance to win cash and other prizes.",
+  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Combine them for a chance to win cash and other prizes, and tune in live on CodeTV as we pick the winners.",
   /** Down to the calendar: the doors and the email sign-up. */
-  signup: { label: "Sign up for the challenge", href: "#calendar" },
+  signup: { label: "Get the daily lessons", href: "#calendar" },
+  /** For people who don't need the lessons: straight to the build-a-thon. */
+  build: { label: "Submit your workflow", href: "#submit" },
+  /**
+   * The second hero button changes on its own (see Hero.tsx): "Submit
+   * your workflow" until submissions close, then the livestream sign-up,
+   * then "Watch live" while the stream is on. Gone once it's over.
+   */
+  livestream: { label: "Join the livestream", href: "#register" },
+  watchLive: {
+    label: "Watch live",
+    href: `/12-days-of-workflows/live?ref=${REF}-hero`,
+  },
 } as const;
 
 /** Section id the hero's "Explore the calendar" jumps to. */
@@ -302,6 +370,23 @@ export const CALENDAR = {
 } as const;
 
 /**
+ * Under "No peeking." (AdventCalendar.tsx), in place of the old "How it
+ * works" section: the doors and the sign-up in one block. Setting up,
+ * is the Day 0 door. The build-a-thon button is in the hero.
+ */
+export const CALENDAR_JOIN = {
+  when: "December 7–18",
+  title: "Open a door a day",
+  body: "A five-minute lesson, the code and the docs behind every door. Sign up to get notified when each lesson drops.",
+  /** "raffle" links down to the raffle section. */
+  note: {
+    before: "From December 7, the same sign-up enters you in that day's ",
+    link: { label: "raffle", href: "#raffle" },
+    after: ".",
+  },
+} as const;
+
+/**
  * "New to Inngest?" under the calendar's email sign-up (NewToInngest.tsx):
  * the one place to get started, instead of a sign-up link on every door.
  */
@@ -313,15 +398,35 @@ export const NEW_TO_INNGEST = {
     label: "Start free in cloud",
     href: `/sign-up?ref=${REF}-new-to-inngest`,
   },
-  /** Pasted into a coding agent (Claude Code, Cursor, …) in their project. */
-  prompt: `Add Inngest to this project and run my first durable workflow locally.
+  /**
+   * Pasted into a coding agent (Claude Code, Cursor, …) in their project.
+   * Clones the course repo, installs it and runs Day 01. Edit it in
+   * ./setupPrompt.ts (mirrors docs/setup-prompt.md in the course repo).
+   */
+  prompt: TWELVE_DAYS_SETUP_PROMPT,
+} as const;
 
-1. Install the Inngest SDK for this project's language and framework.
-2. Create an Inngest client and one function triggered by an event, with at least two step.run() calls.
-3. Serve the function from an /api/inngest endpoint.
-4. Start the Inngest Dev Server with \`npx inngest-cli@latest dev\`, send a test event, and show me the run in the Dev Server UI at http://localhost:8288.
-
-Follow the quick start for this stack: https://www.inngest.com/docs/getting-started`,
+/**
+ * Day 0: the setup door, full width above the twelve lessons
+ * (AdventCalendar.tsx). Open from the start. Its buttons reuse the
+ * "New to Inngest?" copy and links above.
+ */
+export const DAY_ZERO = {
+  label: "Day 0 · Setup",
+  /** On the front of the door, in the same voice as the lesson teasers. */
+  teaser: "“Wait, do I need to set anything up first?”",
+  cue: "Open me first",
+  title: "Get set up before Day 1",
+  body: "Get Inngest running locally before the first door opens, so Day 1 is all lesson and no setup.",
+  steps: {
+    prompt:
+      "Paste the prompt into your coding agent. It clones the course repo, installs it and runs Day 1 locally.",
+    repo: "Grab the course repo. Every lesson's code is there, with how to run it.",
+    cloud:
+      "Start free in cloud when you're ready to deploy. You'll need a free account to win a prize.",
+  },
+  promptHeading: "The prompt",
+  signUpHref: `/sign-up?ref=${REF}-day-0`,
 } as const;
 
 /**
@@ -335,24 +440,24 @@ export const SIGNUP = {
   name: "Name",
   placeholder: "you@company.com",
   namePlaceholder: "Your name",
-  button: "Email me when doors open",
+  button: "Sign up",
   raffleButton: "Sign up and enter today's raffle",
   /** Already signed up: one click per day after that. */
   quick: (name: string) => `Enter today's raffle as ${name}`,
   notYou: "Not you?",
   sending: "Signing you up…",
-  sent: "You're on the list.",
+  sent: "You're in!",
   sentBody: "We'll email you the moment each new door opens.",
   enteredBody: (day: number) =>
     `You're in the Day ${day} raffle, and we'll email you when each new door opens. Come back tomorrow for another entry.`,
   failed: "That didn't go through. Try again?",
   /** After joining: step 2 of the journey. */
-  next: { label: "Next: set up Inngest locally", href: "#new-to-inngest" },
+  next: { label: "Get started with Day 0", href: "#day-0" },
   /** In the pop-up: points to the "New to Inngest?" block. */
   account: {
     lead: "Need an Inngest account? It's free:",
     label: "get started",
-    href: "#new-to-inngest",
+    href: "#day-0",
   },
 } as const;
 
@@ -366,7 +471,7 @@ export const FINALE = {
   /** The YouTube-style frame around the art. */
   player: {
     channel: "CodeTV",
-    title: "12 Days of Workflows: the finale",
+    title: "12 Days of [weird] Workflows: the finale",
     live: "Live",
   },
   /** The player and this button both go to the countdown / stream page. */
@@ -458,7 +563,7 @@ export const BUILDATHON = {
   title: ["Build your", "weird workflow."],
   when: "Submit by December 23. Winners picked live on CodeTV, December 29.",
   cta: { label: "Submit your workflow", href: "#submit" },
-  body: "Use all twelve primitives from behind the doors to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
+  body: "Use all twelve primitives to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
   rulesTitle: "The rules",
   rules: [
     "Your workflow uses every one of the twelve primitives below.",
@@ -501,7 +606,7 @@ export const BUILDATHON = {
   sent: "Got it. Your workflow is in the running. Watch the finale to see if it makes the show.",
   /** Shown after `sent`: the finale is where the winners are picked. */
   register: {
-    label: "Register for the livestream",
+    label: "Save your spot for the livestream",
     href: "#register",
   },
   failed: "That didn't go through. Try again?",
@@ -540,21 +645,21 @@ export const HOW_IT_WORKS = {
       cta: "Get set up",
     },
     {
-      when: "December 7–18",
+      when: "Dec 7 – Dec 18",
       title: "Open a door a day",
       body: "A five-minute lesson, the code and the docs. The email links straight to that day's door.",
       href: "#calendar",
       cta: "See the doors",
     },
     {
-      when: "Any time until December 23",
-      title: "Build (optional)",
+      when: "Dec 7 – Dec 23",
+      title: "Submit",
       body: "Combine all twelve primitives into one weird workflow and submit it for cash prizes. No need to wait for the doors.",
       href: "#build-a-thon",
       cta: "See the rules",
     },
     {
-      when: "December 29",
+      when: "Dec 29",
       title: "Watch live",
       body: "We pick the build-a-thon winners live on CodeTV.",
       href: "#register",
@@ -657,6 +762,7 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Sleep in. Cancel your plans. Read.",
     value: 200,
     emoji: "📖",
+    image: "/assets/v1/12-days/prizes/kindle-paperwhite.png",
   },
   {
     day: 6,
@@ -664,6 +770,7 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Two players, one console.",
     value: 450,
     emoji: "🎮",
+    image: "/assets/v1/12-days/prizes/nintendo-switch-2.png",
   },
   {
     day: 7,
@@ -671,6 +778,7 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Pace yourself.",
     value: 300,
     emoji: "👟",
+    image: "/assets/v1/12-days/prizes/running-gear.png",
   },
   {
     day: 8,
@@ -678,13 +786,15 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Every keypress, debounced.",
     value: 300,
     emoji: "⌨️",
+    image: "/assets/v1/12-days/prizes/mechanical-keyboard.png",
   },
   {
     day: 9,
-    prize: "LEGO mega set",
+    prize: "LEGO set",
     pun: "One box, many parts.",
-    value: 350,
+    value: 230,
     emoji: "🧱",
+    image: "/assets/v1/12-days/prizes/lego-notre-dame.png",
   },
   {
     day: 10,
@@ -692,6 +802,7 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Your desk, prioritized.",
     value: 350,
     emoji: "💡",
+    image: "/assets/v1/12-days/prizes/desk-upgrade.png",
   },
   {
     day: 11,
@@ -699,13 +810,15 @@ export const DAILY_PRIZES: DailyPrize[] = [
     pun: "Batch your caffeine.",
     value: 400,
     emoji: "🫘",
+    image: "/assets/v1/12-days/prizes/breville-espresso.png",
   },
   {
     day: 12,
-    prize: "Meta Quest 3S",
-    pun: "Evaluate reality.",
-    value: 300,
-    emoji: "🥽",
+    prize: "Mac mini",
+    pun: "Small box, big evals.",
+    value: 600,
+    emoji: "🖥️",
+    image: "/assets/v1/12-days/prizes/mac-mini.png",
   },
 ];
 
@@ -715,10 +828,8 @@ export function prizeFor(day: number): DailyPrize | undefined {
 
 /**
  * The daily raffle (RaffleSection.tsx, RaffleDialog.tsx). One entry per
- * door per person; each day's entries win that day's prize.
- *
- * TODO before launch: the official rules at
- * /12-days-of-workflows/raffle-rules.
+ * door per person; each day's entries win that day's prize. Official
+ * rules: /12-days-of-workflows/raffle-rules.
  */
 export const RAFFLE = {
   eyebrow: "The daily raffle",
@@ -785,7 +896,7 @@ export const LIVESTREAM = {
   },
   live: {
     chips: ["Live on CodeTV"],
-    title: "12 Days of Workflows: the finale",
+    title: "12 Days of [weird] Workflows: the finale",
     /** The countdown in place of the player, before the stream. */
     countdown: {
       lead: "Come back in",
