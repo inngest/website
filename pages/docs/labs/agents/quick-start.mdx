@@ -19,7 +19,6 @@ You need:
 
 - Node.js 20 or newer.
 - An [Anthropic API key](https://console.anthropic.com/).
-- The Inngest Dev Server 1.52.0 or newer. `npx inngest-cli@latest` is always new enough.
 
 ## 1. Install the packages
 
@@ -27,7 +26,7 @@ You need:
 npm install inngest@agents zod @anthropic-ai/sdk
 ```
 
-The agent APIs ship on the `agents` tag of the `inngest` package. `inngest@latest` doesn't include `inngest/experimental/agents`.
+The agent APIs ship on the `agents` tag of the `inngest` package. `inngest@latest` doesn't include `inngest/experimental/agents`. Tool schemas need Zod 4, which is what `npm install zod` installs today.
 
 Set your API key:
 
@@ -39,28 +38,28 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
-export const inngest = new Inngest({
-  id: "support",
-  middleware: [inboxMiddleware()],
-});
+export const inngest = new Inngest({ id: "support" });
 
 export const agents = createAgents(inngest);
 ```
 
-`inboxMiddleware()` adds `step.subscribe()`, which agents use to read their inboxes. `createAgents()` returns `agents`, which defines every agent in the app.
+`createAgents()` returns `agents`, which defines every agent in the app. It adds the inbox middleware itself. An app whose agents use sandboxes also needs `sandboxMiddleware()` from `inngest/experimental` in the client's `middleware`.
 
 ## 3. Choose a model
 
 ```typescript {{ title: "inngest/models/claude.ts" }}
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropic } from "inngest/experimental/agents";
 
-export const claude = anthropic({ model: "claude-sonnet-5-5" });
+export const claude = anthropic({
+  client: new Anthropic(),
+  model: "claude-sonnet-5-5",
+});
 ```
 
-`anthropic()` reads `ANTHROPIC_API_KEY` from the environment. To use another provider, see [Bring your own model](/docs/labs/agents/custom-models?ref=docs-labs-agents-quick-start).
+`anthropic()` takes your `@anthropic-ai/sdk` client, and `new Anthropic()` reads `ANTHROPIC_API_KEY` from the environment. To use another provider, see [Bring your own model](/docs/labs/agents/custom-models?ref=docs-labs-agents-quick-start).
 
 ## 4. Add a tool
 
@@ -70,7 +69,7 @@ A tool is a function the model can call. It runs in your app as a durable step.
 import { tool } from "inngest/experimental";
 import { z } from "zod";
 
-export const lookupOrder = tool.step({
+export const lookupOrder = tool({
   description: "Look up an order by its ID",
   input: z.object({ id: z.string() }),
   run: async ({ id }) => {
@@ -99,14 +98,14 @@ export const question = eventType("support/question", {
 export const support = agents.agent({
   id: "support",
   triggers: [question],
-  thread: "event.data.customer",
+  thread: (event) => event.data.customer,
   model: claude,
   system: "You answer questions about orders. Keep answers short.",
   tools: { lookupOrder },
 });
 ```
 
-<Annotation id="triggers" lines="13" tease="what starts a run" title="Triggers" href="/docs/labs/agents/agents?ref=docs-labs-agents-quick-start#add-triggers" linkText="Agents">
+<Annotation id="triggers" lines="13" tease="what starts a run" title="Triggers" href="/docs/labs/agents/reference?ref=docs-labs-agents-quick-start#the-definition" linkText="Agents reference">
 A `support/question` event starts a run. An agent takes the same triggers as any Inngest function.
 </Annotation>
 
@@ -133,7 +132,7 @@ createServer({
 }).listen(3000);
 ```
 
-`agents.functions()` returns every agent you defined, plus the functions that hold their threads. Import each agent file before you call it. You'll see more functions than agents in the Dev Server, because each agent is served as several functions.
+`agents.functions()` returns every agent you defined, plus the function that holds its threads. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see two functions per agent in the Dev Server: `support` and `support-thread`. Serve all of them. An app that hosts shared tools gets one more function, which announces its agents' cards.
 
 Start your app and the Dev Server in two terminals:
 
@@ -170,9 +169,35 @@ Now send a follow-up for the same customer, such as `"When will it arrive?"`. Th
 
 Stop and restart your app between the two questions. The thread's history is held by Inngest, not by your app, so nothing is lost.
 
+## Project layout
+
+Agents, models, tools, and sandboxes are plain exports. An agent imports what it uses, and code that starts an agent imports the agent. Tools, models, and sandboxes don't depend on the client, so several agents can share one.
+
+```
+inngest/
+  client.ts
+  serve.ts
+  events.ts
+  models/
+    claude.ts
+  agents/
+    support.ts
+  tools/
+    lookupOrder.ts
+  sandboxes/
+  functions/
+skills/
+  refunds/
+    SKILL.md
+```
+
+- **Events** can live in one file. Agents trigger on them, and the code that sends events imports the same types.
+- **Plain functions**, such as a nightly job, go in `functions/`. They can call `agent.start()`, which works only inside an Inngest function.
+- **Skills** are folders with a `SKILL.md`. `skills.folder("./skills")` resolves against the directory your app starts in, so deploy the folder with your app. See [Skills](/docs/labs/agents/skills?ref=docs-labs-agents-quick-start).
+
 ## Next steps
 
 - [Overview](/docs/labs/agents/overview?ref=docs-labs-agents-quick-start) introduces every concept and walks through three complete agents.
 - [Tools](/docs/labs/agents/tools?ref=docs-labs-agents-quick-start) shows how to let the agent act, for example by replying to the customer.
 - [Models and the loop](/docs/labs/agents/models?ref=docs-labs-agents-quick-start) shows how to write a handler that takes over the loop.
-- [Project structure](/docs/labs/agents/structure?ref=docs-labs-agents-quick-start) shows where agents, tools, and models live as your app grows.
+- [Agents reference](/docs/labs/agents/reference?ref=docs-labs-agents-quick-start#the-definition) lists every field of an agent's definition.
