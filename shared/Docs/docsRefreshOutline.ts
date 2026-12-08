@@ -397,7 +397,7 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/durable-execution/guides-and-advanced/patterns",
                 children: [
                   {
-                    title: "Fan-out",
+                    title: "Fan-out and fan-in",
                     href: "/docs/durable-execution/guides-and-advanced/patterns/fan-out",
                   },
                   {
