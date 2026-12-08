@@ -123,20 +123,28 @@ export const onDeployFailed = inngest.createFunction(
 
 ## Stop or delete a connect app
 
-A connect app's workers run until you stop them. Stop the app when you want to pause it, or delete it when you're done with it. Either way, its runs are cancelled, its workers stop within about a minute, and they stop using compute. Run history and builds are kept.
+A connect app's workers run until you stop them. Stop the app when you want to pause it, or delete it when you're done with it. Either way, its workers stop and stop using compute, and its run history is kept.
 
 | | Stop | Delete |
 | --- | --- | --- |
-| How | Archive the app on its page in the dashboard | `inngest api delete-app` |
-| Start it again | Unarchive the app. Its workers start again within about a minute. | Unarchive the app, then deploy it again. |
+| How | In the dashboard, open the app, then select **…** and **Archive app** | Send `DELETE /v2/apps/<app>` with an API key |
+| Workers stop | Within about a minute | Within a few seconds |
+| Start it again | Select **…** and **Unarchive app**. The workers start again on the same version, usually within seconds. | Unarchive the app, then deploy it again. Unarchiving alone starts nothing. |
 
-To delete the example app on this page, run:
+### Delete with the API
+
+1. In the dashboard, go to **Settings**, then **API keys**, and select **Create API key**. Set its **Apps** permission to **Write**. A signing key can't delete apps.
+2. Delete the app by its app name in `inngest.toml`, here `hello-worker`:
 
 ```bash
-npx inngest-cli@latest api --prod --env production delete-app hello-worker
+curl -X DELETE https://api.inngest.com/v2/apps/hello-worker \
+  -H "Authorization: Bearer $INNGEST_API_KEY" \
+  -H "X-Inngest-Env: production"
 ```
 
-`hello-worker` is the app name in `inngest.toml`. Deleting an app that's already deleted changes nothing. Serve apps can't be deleted this way, and don't need to be: they only run while there's work. Archive a serve app instead.
+The response returns the app, marked as archived. Deleting also cancels the app's runs, including ones waiting in `step.sleep`. Only connect apps on Inngest compute can be deleted this way. For any other app, including one you deleted and then unarchived without deploying, the request fails with `Only apps that Inngest compute runs as connect apps can be deleted. Archive this app instead.` Serve apps don't need deleting: they only run while there's work. Archive a serve app instead.
+
+### Deploying an archived app
 
 While an app is archived, deploys to it fail. The rollout stops with `app "hello-worker" is archived. unarchive it to deploy it`, and the CLI still reports `is ready`, so unarchive the app before you deploy.
 

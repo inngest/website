@@ -35,7 +35,6 @@ Log in with `npx inngest-cli@latest login` first. If you gave the login access t
 | `inngest deploy jobs worker` | Deploys the apps named `jobs` and `worker`, one at a time, in that order. When one fails, the rest still deploy, and the command ends with an error. |
 | `inngest deploy -- --build-arg VERSION=1` | Passes everything after `--` to `docker build` for every app. |
 | `inngest deploy example-config` | Prints a commented example `inngest.toml`. |
-| `inngest api --prod --env production delete-app <app>` | Deletes a connect app and stops its workers. See [Stop or delete a connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). |
 
 You name apps when the file has more than one.
 
