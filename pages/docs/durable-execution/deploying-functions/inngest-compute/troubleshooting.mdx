@@ -20,7 +20,7 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | `docker is required to build images but was not found in PATH` | Install Docker, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/). |
 | `docker build failed` with an error about connecting to the Docker daemon | Start Docker Desktop and wait until it's running, then deploy again. |
 | `inngest.toml not found in the current directory` | Run the command from the folder with `inngest.toml`, or run `npx inngest-cli@latest deploy` in a terminal to create the file. |
-| `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy web`. |
+| `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy jobs`. |
 | `[apps.<name>] dockerfile ./Dockerfile: ... no such file or directory` | Add a Dockerfile, or set `dockerfile` in `inngest.toml` to its path. |
 | `images must be built for linux/amd64; remove --platform ...` | Remove `--platform` from the arguments after `--`. The CLI always builds for `linux/amd64`. |
 | `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/quick-start#first-deploy-verify-your-account). Then deploy again. |
@@ -36,7 +36,7 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 
 After `is ready`, Inngest starts a serve app once to sync its functions. This takes a few seconds. If the app doesn't appear on the **Apps** page, or its functions don't update:
 
-- **Check the port and path.** `serve.port` and `serve.path` in `inngest.toml` must match where your app serves the `serve()` handler. Your app must listen on all interfaces or on `127.0.0.1`.
+- **Check the port and path.** `serve.port` and `serve.path` in `inngest.toml` must match where your app serves the `serve()` handler. Inngest calls the handler at `127.0.0.1` inside the machine, so your app must listen on all interfaces or on `127.0.0.1`.
 - **Check that the app starts.** Build and run the image yourself: `docker build -t my-app . && docker run -p 8080:8080 my-app`, then open `http://localhost:8080/api/inngest`.
 - **Check the event.** A failed sync sends `inngest/deploy.sync_failed` to your environment, with the reason in `event.data.error`. Find it on the **Events** page.
 

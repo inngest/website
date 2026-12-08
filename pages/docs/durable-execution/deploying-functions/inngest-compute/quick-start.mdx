@@ -1,7 +1,7 @@
 import { Callout } from "shared/Docs/mdx";
 
 export const metaTitle = "Quick start | Inngest compute";
-export const description = "Deploy your first Inngest app on Inngest compute with inngest deploy and run a function, starting from a new account. About 10 minutes, no servers or cloud account needed.";
+export const description = "Deploy your first Inngest app on Inngest compute with inngest deploy and run a function, starting from a new account. About 10 minutes, no servers or cloud account needed. Runs Inngest functions only, with no public URL.";
 
 # Inngest compute quick start
 
@@ -11,7 +11,11 @@ export const description = "Deploy your first Inngest app on Inngest compute wit
 **Early access.** Inngest compute is only available to select new accounts. If your account doesn't have it and you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
-You'll make a small Node.js app with one function, deploy it with one command, and run it from the Inngest dashboard. Inngest runs the app for you, so you don't need a server, a cloud account, or a public URL.
+You'll make a small Node.js app with one function, deploy it with one command, and run it from the Inngest dashboard. Inngest runs the app for you, so you don't need a server or a cloud account.
+
+<Callout variant="warning">
+**Inngest functions only, no public URL.** Inngest compute runs your app's Inngest functions and nothing else. Your app gets no public URL, and nothing on the internet can reach it, so it can't host a website, an API, or a webhook endpoint. It can make outbound requests, such as to your database or another API. To start its functions from outside, [send events](/docs/events) to Inngest.
+</Callout>
 
 ## Before you start
 
@@ -114,7 +118,7 @@ CMD ["node", "index.js"]
 serve = { port = 8080, path = "/api/inngest" }
 ```
 
-This is a normal Inngest app with a `serve()` endpoint, the same as one you'd host yourself. The `serve` line tells Inngest to call it on port 8080 at `/api/inngest`. The app name in `[apps.hello-compute]` matches the ID in `new Inngest({ id: "hello-compute" })`. Keep them the same.
+This is a normal Inngest app with a `serve()` endpoint, the same as one you'd host yourself. The `serve` line tells Inngest where the handler is inside the app's machine: port 8080, at `/api/inngest`. The port isn't published to the internet. Inngest delivers each step to the app over a connection the machine opens to Inngest. The app name in `[apps.hello-compute]` matches the ID in `new Inngest({ id: "hello-compute" })`. Keep them the same.
 
 You don't set a signing key. Inngest sets `INNGEST_SIGNING_KEY` in the app when it runs it.
 

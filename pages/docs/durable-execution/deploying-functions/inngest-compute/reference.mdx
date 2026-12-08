@@ -32,7 +32,7 @@ Log in with `npx inngest-cli@latest login` first. If you gave the login access t
 | Command | What it does |
 | --- | --- |
 | `inngest deploy` | Deploys the only app in `inngest.toml`. Without `inngest.toml`, it asks a few questions in a terminal and writes the file. |
-| `inngest deploy web worker` | Deploys the apps named `web` and `worker`, one at a time, in that order. When one fails, the rest still deploy, and the command ends with an error. |
+| `inngest deploy jobs worker` | Deploys the apps named `jobs` and `worker`, one at a time, in that order. When one fails, the rest still deploy, and the command ends with an error. |
 | `inngest deploy -- --build-arg VERSION=1` | Passes everything after `--` to `docker build` for every app. |
 | `inngest deploy example-config` | Prints a commented example `inngest.toml`. |
 | `inngest api --prod --env production delete-app <app>` | Deletes a connect app and stops its workers. See [Stop or delete a connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). |
@@ -83,7 +83,7 @@ Each app sets exactly one of `serve` or `connect`.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `serve.port` | A port the image exposes | The port your app listens on. |
+| `serve.port` | A port the image exposes | The port your app listens on inside its machine. Inngest uses it to deliver steps. It isn't reachable from the internet. |
 | `serve.path` | `/api/inngest` | The path of your `serve()` endpoint, such as `/api/inngest`. No query or fragment. |
 | `connect.replicas` | `1` | The number of connect workers. At least 1. |
 | `dockerfile` | `./Dockerfile` | The Dockerfile to build, relative to `inngest.toml`. |
@@ -109,10 +109,10 @@ Durations use Go syntax, such as `15s`, `15m`, or `1h`.
 ### Full example
 
 ```toml
-[apps.web]
+[apps.jobs]
 serve = { port = 3000, path = "/api/inngest" }
 serve_config = { multiplex = 10, idle = "30s" }
-description = "Functions for the web app"
+description = "Background jobs for my product"
 
 [apps.worker]
 connect = { replicas = 1 }
@@ -120,7 +120,7 @@ dockerfile = "./worker/Dockerfile"
 spec = { cpu = 1, memory = 1024 }
 ```
 
-With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy web worker`.
+With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy jobs worker`.
 
 ## What Inngest sets in your app
 

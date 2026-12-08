@@ -11,7 +11,7 @@ export const description = "Run Inngest connect() workers on Inngest compute: re
 **Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
-A connect app is a worker that calls the SDK's [`connect()`](/docs/durable-execution/deploying-functions/connect) and keeps an outbound connection open to Inngest. On Inngest compute, Inngest runs the number of workers you ask for, all the time, and replaces them when you deploy a new version.
+A connect app is a worker that calls the SDK's [`connect()`](/docs/durable-execution/deploying-functions/connect) and keeps an outbound connection open to Inngest. Nothing on the internet can reach it, and it gets no public URL. On Inngest compute, Inngest runs the number of workers you ask for, all the time, and replaces them when you deploy a new version.
 
 If you haven't deployed an app yet, start with the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start). It uses a serve app, which is the better choice for most apps.
 
