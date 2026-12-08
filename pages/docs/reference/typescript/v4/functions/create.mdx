@@ -197,7 +197,7 @@ The `createFunction` method accepts a series of arguments to define your functio
         * `event.data.userId == async.data.userId && async.data.billing_plan == 'pro'`
       </Property>
       <Property name="timeout" type="string">
-        The amount of time to wait to receive the cancelling event. A time string compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`
+        The amount of time to wait to receive the cancelling event. A time string compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`, or a compound duration such as `"1h30m"` or `"1h 30m"`. An unparseable string throws an error.
       </Property>
     </Properties>
   </Property>
