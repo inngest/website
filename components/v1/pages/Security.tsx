@@ -139,7 +139,8 @@ export default function Security() {
             <Body>
               <p>
                 Inngest offers a standard signed Data Processing Agreement (DPA)
-                to customers on paid plans.{" "}
+                to customers on paid plans. Our DPA includes Standard
+                Contractual Clauses (SCCs).{" "}
                 <Link href="https://support.inngest.com/">
                   File a support ticket
                 </Link>{" "}
@@ -255,10 +256,19 @@ export default function Security() {
             <H3>Data Hosting Security</H3>
             <Body>
               <p>
-                All of our data is hosted on Amazon Web Services (AWS)
-                databases. These databases are all located in the United States.
-                Please reference the above vendor specific documentation linked
-                above for more information.
+                All of our data is hosted in databases that are located in the
+                United States. We do not currently offer the option to host data
+                in the EU.
+              </p>
+            </Body>
+          </Group>
+          <Group>
+            <H3>Data Retention</H3>
+            <Body>
+              <p>
+                Regardless of plan, we permanently delete event data after 365
+                days and trace data after 90 days, so no event or trace data is
+                kept longer than one year.
               </p>
             </Body>
           </Group>
