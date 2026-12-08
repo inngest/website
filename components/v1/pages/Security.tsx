@@ -266,9 +266,10 @@ export default function Security() {
             <H3>Data Retention</H3>
             <Body>
               <p>
-                Regardless of plan, we permanently delete event data after 365
-                days and trace data after 90 days, so no event or trace data is
-                kept longer than one year.
+                Historical event records are permanently deleted after 365
+                days, and trace history after 90 days. Data required to execute
+                an active function run, including its triggering event, is
+                retained until the run completes.
               </p>
             </Body>
           </Group>
