@@ -11,6 +11,8 @@ You can run Inngest locally in a single command to build, test, and iterate loca
 
 The Dev Server records local events and function runs, so you can test steps, waits, retries, and errors before you deploy.  The Dev Server also bundles in a full tracing UI and allows you to replay local and production functions to easily fix issues.
 
+The Dev Server is the Inngest binary in dev mode (`inngest dev`). It does not call Inngest Cloud. Local development needs no account, no Redis server, and no Postgres. Production can be that same binary with `inngest start`, which also defaults to an in-process queue and SQLite, or Inngest Cloud. See [Self-hosting](/docs/self-hosting).
+
 ## Running the dev server locally
 
 <DocsCallout>
