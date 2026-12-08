@@ -456,6 +456,14 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
               },
             ],
           },
+          {
+            title: "Troubleshooting",
+            href: "/docs/durable-execution/troubleshooting",
+          },
+          {
+            title: "FAQ",
+            href: "/docs/faq",
+          },
         ],
       },
       {
@@ -559,6 +567,10 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
           {
             title: "Best practices",
             href: "/docs/sandboxes/best-practices",
+          },
+          {
+            title: "Troubleshooting",
+            href: "/docs/sandboxes/troubleshooting",
           },
         ],
       },
