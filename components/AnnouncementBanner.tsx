@@ -56,20 +56,21 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// 12 Days of Workflows banner (Dec 7 – 17) — BRAND-140
+// The CodeTV livestream start, December 29.
+const FINALE_TIME = "10am PT / 1pm ET";
+
+// 12 Days of Workflows banner (Dec 29, finale day) — BRAND-144
 export default function AnnouncementBanner() {
   return (
-    <Banner href="/12-days-of-workflows?ref=site-banner#calendar">
+    <Banner href="/12-days-of-workflows?ref=site-banner#finale">
       <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
         <span className="font-semibold">
-          Today’s workflow problem is ready.
+          The weird workflow finale is today.
         </span>
-        <span className="font-normal">
-          Open the latest lesson from Inngest × CodeTV.
-        </span>
+        <span className="font-normal">Join Jason at {FINALE_TIME}.</span>
         <span className="inline-flex items-center gap-1">
           <span className="font-normal underline underline-offset-2">
-            Open today’s lesson
+            Watch the finale
           </span>
           <span aria-hidden="true">→</span>
         </span>
