@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image, { type ImageProps } from "next/image";
 import { type MDXComponents } from "mdx/types";
 import { Unreleased } from "shared/Docs/Unreleased";
+import { refLinkProps } from "@/utils/v1/ref";
+import { LoopVideo } from "@/components/LoopVideo";
 
 // Cloud (#eaeaea) is the body colour for this page; there is no v1
 // token for it, so it's used as a literal here and on the entry date.
@@ -15,7 +17,7 @@ export const CLOUD = "text-[#eaeaea]";
 export const mdxComponents: MDXComponents = {
   a: ({ href, children, ...props }) => (
     <Link
-      href={href ?? "#"}
+      {...refLinkProps(href ?? "#")}
       {...props}
       className="text-v1-accent-salmon-light underline-offset-2 motion-safe:transition-colors hover:underline"
     >
@@ -33,6 +35,10 @@ export const mdxComponents: MDXComponents = {
       className="h-auto w-full rounded-lg"
       {...(props as ImageProps)}
     />
+  ),
+  // Former animated GIFs, converted to MP4.
+  LoopVideo: (props: Parameters<typeof LoopVideo>[0]) => (
+    <LoopVideo className="h-auto w-full rounded-lg" {...props} />
   ),
   // Gate inline content behind ?unreleased=<label> (e.g. scoring references in
   // an otherwise-public entry). Whole-entry gating uses the `unreleased` export.

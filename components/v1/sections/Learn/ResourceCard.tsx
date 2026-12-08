@@ -4,22 +4,29 @@ import RegisterCue from "@/components/v1/sections/Events/RegisterCue";
 import SpotlightFrame from "@/components/v1/sections/Events/SpotlightFrame";
 import Chip from "@/components/v1/sections/shared/Chip";
 import type { PostCard } from "@/components/v1/sections/Learn/types";
+import { refLinkProps } from "@/utils/v1/ref";
 
 export default function ResourceCard({ post }: { post: PostCard }) {
   const ctaLabel =
-    post.type === "VIDEO"
+    post.cta ??
+    (post.type === "VIDEO"
       ? "Watch video"
       : post.type === "DEMO"
       ? "View demo"
       : post.type === "REPORT"
       ? "Read report"
-      : "Read article";
+      : "Read article");
+  // Cards whose `redirect` points off-site (e.g. a podcast episode) open in a
+  // new tab. rel="noopener" only: no nofollow (keep the link's search value)
+  // and no noreferrer (keep inngest.com visible in the destination's analytics).
+  const isExternal = /^https?:\/\//.test(post.href ?? "");
   return (
     // TODO(blog-migration): all cards are currently BLOG posts routed to
     // /blog/[slug]. Add per-type routing once REPORT/VIDEO/DEMO content
     // sources exist.
     <Link
-      href={post.href ?? `/blog/${post.slug}`}
+      {...refLinkProps(post.href ?? `/blog/${post.slug}`)}
+      {...(isExternal ? { target: "_blank", rel: "noopener" } : {})}
       className="block h-full rounded-lg"
     >
       {/* Black gradient frame + cursor spotlight / lift / tilt hover —
