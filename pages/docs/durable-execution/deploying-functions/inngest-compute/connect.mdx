@@ -138,9 +138,10 @@ A connect app's workers run until you stop them. Stop the app when you want to p
 
 ```bash
 curl -X DELETE https://api.inngest.com/v2/apps/hello-worker \
-  -H "Authorization: Bearer $INNGEST_API_KEY" \
-  -H "X-Inngest-Env: production"
+  -H "Authorization: Bearer $INNGEST_API_KEY"
 ```
+
+This works with an API key created for one environment. If your key has access to all environments, add `-H "X-Inngest-Env: production"`, or the request fails with `X-Inngest-Env header is required`.
 
 The response returns the app, marked as archived. Deleting also cancels the app's runs, including ones waiting in `step.sleep`. Only connect apps on Inngest compute can be deleted this way. For any other app, including one you deleted and then unarchived without deploying, the request fails with `Only apps that Inngest compute runs as connect apps can be deleted. Archive this app instead.` Serve apps don't need deleting: they only run while there's work. Archive a serve app instead.
 
