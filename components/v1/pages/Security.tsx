@@ -240,16 +240,14 @@ export default function Security() {
             <H3>Cloud Infrastructure Security</H3>
             <Body>
               <p>
-                All of our services are hosted with Amazon Web Services (AWS)
-                and Google Cloud Platform (GCP). They employ a robust security
-                program with multiple certifications. For more information on
-                our provider&rsquo;s security processes, please visit{" "}
-                <Link href="http://aws.amazon.com/security/">AWS Security</Link>{" "}
-                and{" "}
-                <Link href="https://cloud.google.com/security">
-                  GCP Security
-                </Link>
-                .
+                Our services are hosted with leading cloud infrastructure
+                providers that maintain robust security programs with multiple
+                certifications. Visit our{" "}
+                <Link href="https://trust.inngest.com/subprocessors">
+                  Trust Center
+                </Link>{" "}
+                to view or receive our current subprocessor list and subscribe
+                to notifications when it changes.
               </p>
             </Body>
           </Group>
