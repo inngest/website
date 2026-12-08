@@ -20,8 +20,10 @@ Use `step.sleep()` to pause your function's execution for a specified duration. 
         The duration of time to sleep:
 
         * `number` of milliseconds
-        * `string` compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`
+        * `string` compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`, or a compound duration such as `"1h30m"` or `"1h 30m"`
         * [`Temporal.Duration`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/Duration)
+
+        An unparseable duration string (e.g. `"soon"`) or a non-finite number (e.g. `NaN`) throws an error.
       </Property>
     </Properties>
   </Col>
@@ -33,6 +35,7 @@ Use `step.sleep()` to pause your function's execution for a specified duration. 
 
   await step.sleep("wait-with-string", "30m");
   await step.sleep("wait-with-string-alt", "30 minutes");
+  await step.sleep("wait-with-compound-string", "1h30m");
   await step.sleep("wait-with-ms", 30 * 60 * 1000);
   ```
   </Col>

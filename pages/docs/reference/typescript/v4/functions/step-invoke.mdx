@@ -73,11 +73,13 @@ const mainFunction = inngest.createFunction(
           <Property name="timeout" type="string | number | Date | Temporal.Duration | Temporal.Instant | Temporal.ZonedDateTime">
             {/* Purposefully not mentioning the default timeout of 1 year, as we expect to lower this very soon. */}
             How long to wait for the invoked function to complete. Either:
-            - A duration string compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`,
+            - A duration string compatible with the [ms](https://npm.im/ms) package, e.g. `"30m"`, `"3 hours"`, or `"2.5d"`, or a compound duration such as `"1h30m"` or `"1h 30m"`,
             - A `number` of milliseconds,
             - An absolute `Date`,
             - A [`Temporal.Duration`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/Duration) for a relative wait, or
             - A [`Temporal.Instant`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/Instant) or [`Temporal.ZonedDateTime`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/ZonedDateTime) for an absolute deadline.
+
+            An unparseable duration string (e.g. `"soon"`) or a non-finite number (e.g. `NaN`) throws an error.
 
             If the timeout is reached, the step will throw an error. See [Error handling](#error-handling) below. Note that the invoked function will continue to run even if this step times out.
           </Property>
