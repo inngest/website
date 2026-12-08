@@ -357,10 +357,6 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                     href: "/docs/durable-execution/deploying-functions/inngest-compute/connect",
                   },
                   {
-                    title: "Early access and verification",
-                    href: "/docs/durable-execution/deploying-functions/inngest-compute/early-access",
-                  },
-                  {
                     title: "Limits and usage",
                     href: "/docs/durable-execution/deploying-functions/inngest-compute/limits",
                   },

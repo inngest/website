@@ -111,8 +111,6 @@ Inngest sets these environment variables in every instance of a hosted app:
 | `INNGEST_SIGNING_KEY` | Your environment's signing key. During a key rotation, `INNGEST_SIGNING_KEY_FALLBACK` is set too. |
 | `INNGEST_CONNECT_INSTANCE_ID` | Connect apps only. The worker's ID, which Inngest uses to check the worker during a rollout. |
 
-You can't set your own environment variables or secrets for a hosted app yet. Don't bake secrets into your image.
-
 ## Events
 
 Inngest sends these events to the environment you deploy to. You can trigger functions on them.

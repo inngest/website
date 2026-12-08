@@ -23,8 +23,8 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy web`. |
 | `[apps.<name>] dockerfile ./Dockerfile: ... no such file or directory` | Add a Dockerfile, or set `dockerfile` in `inngest.toml` to its path. |
 | `images must be built for linux/amd64; remove --platform ...` | Remove `--platform` from the arguments after `--`. The CLI always builds for `linux/amd64`. |
-| `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/early-access#verify-your-account). Then deploy again. |
-| `compute_not_available: Compute early access isn't available for this account yet.` | Your account isn't in early access. [Ask for access](/docs/durable-execution/deploying-functions/inngest-compute/early-access#ask-for-access). |
+| `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/quick-start#first-deploy-verify-your-account). Then deploy again. |
+| `compute_not_available: Compute early access isn't available for this account yet.` | Your account isn't in early access. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). |
 | `Compute is not available for this account yet` | Your account can't use Inngest compute yet. Email [support@inngest.com](mailto:support@inngest.com). |
 | `compute_allowance_used: This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#when-you-reach-the-limit). |
 | `compute_suspended: Compute is suspended for this account.` | Email [support@inngest.com](mailto:support@inngest.com). |
@@ -59,17 +59,10 @@ Don't resync a hosted app from the dashboard. Deploy again instead.
 
 On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits#one-instance-at-a-time).
 
-## Not there yet
+## Known limitations
 
-Inngest compute is in early access. These are the parts we know are missing:
-
-- **No logs or metrics.** You can't see your app's output, such as `console.log`, or its CPU and memory use. Run traces show each step's output and errors as usual.
-- **You can't stop or delete a hosted connect app.** Its workers keep running, and using compute, until your account reaches its monthly limit or support stops them. To stop one, email [support@inngest.com](mailto:support@inngest.com).
 - **The CLI reports a connect deploy as ready before the rollout finishes.** Check for `inngest/deploy.rollout_failed`, as above.
-- **No usage page or alerts.** You can't see how much of the month's free compute you've used, and Inngest doesn't email you before or when you reach it.
-- **No environment variables or secrets.** You can't set your own environment variables for a hosted app.
-- **No deploys page.** A deploy's progress only shows in the CLI. There's no list of deploys or rollback in the dashboard.
 - **No Go or Python connect apps.** No released Go or Python SDK reads the worker ID that rollouts use yet. Serve apps don't use it.
 - **Builds run on your machine.** `inngest deploy` needs Docker locally, and there's no build from a Git repository.
 
-To tell us what you need most, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+To tell us what you need, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).

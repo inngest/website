@@ -8,7 +8,7 @@ export const description = "Inngest compute runs your Inngest app for you. Deplo
 > Deploy your Inngest app with one command. Inngest runs it for you.
 
 <Callout variant="info">
-**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). [Early access and verification](/docs/durable-execution/deploying-functions/inngest-compute/early-access) explains who has it.
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
 With Inngest compute, you don't need a server, a cloud account, or a public URL for your functions. Run `inngest deploy` in your app's folder: the CLI builds your app's Docker image on your machine and uploads it. Inngest then runs the image and syncs its functions. Your app shows up on the **Apps** page like any other app, and its runs look the same.
@@ -45,9 +45,6 @@ Use serve unless you need a worker that runs all the time.
   <Card title="Connect apps" href="/docs/durable-execution/deploying-functions/inngest-compute/connect">
     Run workers that stay connected to Inngest.
   </Card>
-  <Card title="Early access and verification" href="/docs/durable-execution/deploying-functions/inngest-compute/early-access">
-    Who has Inngest compute, and the one-time account check.
-  </Card>
   <Card title="Limits and usage" href="/docs/durable-execution/deploying-functions/inngest-compute/limits">
     Machine sizes, the monthly free compute, and what happens when you use it up.
   </Card>
@@ -59,8 +56,10 @@ Use serve unless you need a worker that runs all the time.
   </Card>
 </CardGroup>
 
-## Early access
+## Who can use it
 
-Inngest compute is new, and some parts aren't built yet. There's no logs page for a hosted app yet, you can't set your own environment variables yet, and you can't stop a hosted connect app yourself. [Not there yet](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting#not-there-yet) lists everything we know is missing.
+During early access, Inngest compute is available to select new accounts. Accounts created before early access began, and accounts created through the Vercel or DigitalOcean marketplace, don't have it. Before an account's first deploy, an account admin verifies it once with an email address, a US mobile number, and a US credit or debit card. The [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start#first-deploy-verify-your-account) walks through it.
+
+## Deploy somewhere else
 
 To run your app on your own servers or another host instead, see [Serve](/docs/durable-execution/deploying-functions/serve), [Connect](/docs/durable-execution/deploying-functions/connect), and [Platforms](/docs/durable-execution/deploying-functions/platforms).

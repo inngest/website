@@ -17,7 +17,7 @@ You'll make a small Node.js app with one function, deploy it with one command, a
 
 You need:
 
-- **An Inngest account with early access.** [Sign up](/sign-up?ref=docs-inngest-compute-quick-start) if you don't have one. [Early access and verification](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start) explains which accounts have it.
+- **An Inngest account with early access.** [Sign up](/sign-up?ref=docs-inngest-compute-quick-start) if you don't have one. Only select new accounts have it during early access.
 - **An account admin who can verify the account once.** Verification takes a few minutes and needs an email address, a US mobile number, and a US credit or debit card. Verifying doesn't charge the card.
 - **Docker**, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/), installed and running. The CLI builds your app's image on your machine.
 - **Node.js 20 or newer**, so you can run `npx`.
@@ -151,7 +151,7 @@ Inngest now starts the app and syncs its functions.  A failed sync sends an inng
 - The CLI prints nothing while it uploads and while Inngest prepares the image. That's normal.
 - After `is ready`, Inngest starts your app once to sync its functions. That takes a few seconds.
 
-### The first time: verify your account
+### First deploy: verify your account
 
 If your account isn't verified yet, the deploy stops after the build with a link:
 
@@ -159,9 +159,17 @@ If your account isn't verified yet, the deploy stops after the build with a link
 create deploy: POST /deploys/hello-compute: 403 Forbidden: verification_required: This account must be verified before it can use compute or sandboxes. Verify at https://app.inngest.com/verify?account_id=...
 ```
 
-Open the link as an account admin and complete the email, phone, and card checks. [Early access and verification](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start#verify-your-account) explains each check. Then run `npx inngest-cli@latest deploy` again. Docker reuses the image it already built, so the second deploy is faster.
+Open the link while signed in as an account admin, and complete three checks:
 
-If you see `compute_not_available` instead, your account isn't in early access yet. [Ask for access](/docs/durable-execution/deploying-functions/inngest-compute/early-access?ref=docs-inngest-compute-quick-start#ask-for-access).
+1. **Email.** Your email address must be verified, and can't be from a disposable email service.
+2. **Phone.** Inngest texts a code to a US mobile number. Landlines, VoIP numbers, and numbers outside the US aren't accepted.
+3. **Card.** Add a US-issued credit or debit card. Your bank checks it, but verifying doesn't charge it. Prepaid cards aren't accepted. Inngest saves the card as the account's default payment method.
+
+Each phone number and card can verify one account. If you can't verify with a US number or card, email [support@inngest.com](mailto:support@inngest.com).
+
+Then run `npx inngest-cli@latest deploy` again. Docker reuses the image it already built, so the second deploy is faster.
+
+If you see `compute_not_available` instead, your account isn't in early access yet. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 
 ## 4. Run your function
 
@@ -198,5 +206,5 @@ Each deploy replaces the app's previous version. Once the running copy of the ol
 - [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-quick-start) run workers that stay connected to Inngest.
 - [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-quick-start) covers machine sizes and the monthly free compute. A free account gets 100 vCPU-hours and 100 GB-hours a month. A serve app like this one only uses compute while it's running.
 - [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-quick-start) lists every setting, such as a different Dockerfile or port.
-- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-quick-start) helps with errors and lists what isn't there yet, such as logs and environment variables for hosted apps.
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-quick-start) helps with errors.
 - [Inngest functions](/docs/durable-execution/durable-workflows?ref=docs-inngest-compute-quick-start) shows what you can build with steps, retries, and events.
