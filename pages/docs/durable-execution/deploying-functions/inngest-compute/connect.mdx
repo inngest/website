@@ -18,7 +18,7 @@ If you haven't deployed an app yet, start with the [quick start](/docs/durable-e
 ## Before you choose connect
 
 <Callout variant="warning">
-**A connect app runs all the time, so it uses compute all the time.** On a free account, one worker uses the month's free compute in about 100 hours, a little over four days. After that, everything on Inngest compute stops until the 1st of the next month: this app, your serve apps, your Sandboxes, and deploys.
+**A connect app runs all the time, so it uses compute all the time.** On a free account, one worker uses the month's free compute in about 100 hours, a little over four days. After that, everything on Inngest compute stops until the 1st of the next month: this app, your serve apps, your Sandboxes, and deploys. When you're done with a connect app, [stop it](#stop-or-delete-a-connect-app).
 </Callout>
 
 On a free account, a running connect worker also takes the account's one app instance. While it runs, your serve apps can't start, and their steps wait. [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits) has the details.
@@ -120,6 +120,25 @@ export const onDeployFailed = inngest.createFunction(
   },
 );
 ```
+
+## Stop or delete a connect app
+
+A connect app's workers run until you stop them. Stop the app when you want to pause it, or delete it when you're done with it. Either way, its runs are cancelled, its workers stop within about a minute, and they stop using compute. Run history and builds are kept.
+
+| | Stop | Delete |
+| --- | --- | --- |
+| How | Archive the app on its page in the dashboard | `inngest api delete-app` |
+| Start it again | Unarchive the app. Its workers start again within about a minute. | Unarchive the app, then deploy it again. |
+
+To delete the example app on this page, run:
+
+```bash
+npx inngest-cli@latest api --prod --env production delete-app hello-worker
+```
+
+`hello-worker` is the app name in `inngest.toml`. Deleting an app that's already deleted changes nothing. Serve apps can't be deleted this way, and don't need to be: they only run while there's work. Archive a serve app instead.
+
+While an app is archived, deploys to it fail. The rollout stops with `app "hello-worker" is archived. unarchive it to deploy it`, and the CLI still reports `is ready`, so unarchive the app before you deploy.
 
 ## What's next
 

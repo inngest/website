@@ -26,7 +26,7 @@ export const description = "Inngest compute limits during early access: machine 
 
 A free account runs one app instance at a time. When it's busy, steps for your other apps wait until it's free, and the dashboard can show that the run is waiting because workers are at capacity.
 
-A running connect worker keeps the account's one instance. While it runs, your serve apps can't start. A connect app with `replicas` above 1 doesn't fit in a free account.
+A running connect worker keeps the account's one instance. While it runs, your serve apps can't start. To free the instance, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). A connect app with `replicas` above 1 doesn't fit in a free account.
 
 ### Monthly compute
 

@@ -35,6 +35,7 @@ Log in with `npx inngest-cli@latest login` first. If you gave the login access t
 | `inngest deploy web worker` | Deploys the apps named `web` and `worker`, one at a time, in that order. When one fails, the rest still deploy, and the command ends with an error. |
 | `inngest deploy -- --build-arg VERSION=1` | Passes everything after `--` to `docker build` for every app. |
 | `inngest deploy example-config` | Prints a commented example `inngest.toml`. |
+| `inngest api --prod --env production delete-app <app>` | Deletes a connect app and stops its workers. See [Stop or delete a connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). |
 
 You name apps when the file has more than one.
 
@@ -43,6 +44,25 @@ You name apps when the file has more than one.
 | Variable | What it does |
 | --- | --- |
 | `INNGEST_ENV` | The environment to deploy to, such as `production`. Required when your login has access to all environments. |
+
+### Deploy from an agent or CI
+
+`inngest deploy` works without a terminal, with these differences:
+
+- **A person logs in once.** `inngest deploy` only uses a login from `inngest login`. It doesn't accept `INNGEST_API_KEY` or a signing key, so a fully automated CI deploy isn't possible yet. Run `npx inngest-cli@latest login --no-browser`, which prints a link and a code for a person to approve.
+- **No credential store.** In a container or sandbox without a keychain, add `--insecure-storage` to the login command. The CLI then keeps the login in a plain-text file that only your user can read.
+- **A person verifies the account.** Verification needs a person's phone and card. If a deploy fails with `verification_required`, pass the link in the error to an account admin, then deploy again once they're done.
+- **Docker must be running** on the machine that runs `inngest deploy`.
+- **No questions are asked.** Without a terminal, `inngest deploy` doesn't offer to write `inngest.toml`. Run `npx inngest-cli@latest deploy example-config > inngest.toml`, then set the app name to your SDK client's app ID and set `serve` or `connect` to match your app.
+- **Set the environment.** If the login has access to all environments, set `INNGEST_ENV=production`, or the environment you deploy to.
+- **Errors go to standard output.** The CLI prints errors to standard output, not standard error, and exits with status 1. Check the exit status, not standard error.
+- **Exit status 0 doesn't mean a connect app is running.** The CLI exits before a connect rollout finishes. Check for an `inngest/deploy.rollout_failed` event after you deploy.
+
+For example, once a person has logged in and the account is verified, deploy the apps in an existing `inngest.toml` with:
+
+```bash
+INNGEST_ENV=production npx inngest-cli@latest deploy
+```
 
 ## inngest.toml
 
