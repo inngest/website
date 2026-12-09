@@ -417,6 +417,18 @@ function PlanCard({
         </ButtonLink>
       </div>
 
+      {/* Small promo link under the CTA (Pro: Startup Program). A sibling
+          of the card-wide link overlay at z-30, so it gets its own click
+          (inside the z-10 block above it would sit under the overlay). */}
+      {plan.promo ? (
+        <a
+          {...refLinkProps(plan.promo.href)}
+          className="relative z-30 -mt-2 self-center text-center font-v1Body text-[14px] leading-5 text-v1-frost/80 underline underline-offset-2 hover:text-v1-frost"
+        >
+          {plan.promo.text} &rarr;
+        </a>
+      ) : null}
+
       {/* Category groups stack naturally; empty categories are skipped so
           later groups (e.g. Sandboxes) sit right under the previous one. */}
       <div className="relative z-10 flex flex-1 flex-col gap-9">

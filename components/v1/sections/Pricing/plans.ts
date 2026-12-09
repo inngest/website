@@ -38,6 +38,8 @@ export interface Plan {
   };
   /** Caption beneath the price (e.g. "No credit card required"). */
   priceCaption: string;
+  /** Optional small link under the card's CTA (e.g. the Startup Program). */
+  promo?: { text: string; href: string };
   cta: { href: string; text: string };
   /** Feature bullets below the CTA, grouped by `category` on the card.
    *  `value`, when set, renders bold before the label — e.g. **50k**
@@ -135,6 +137,10 @@ export const PLANS: Plan[] = [
     cta: {
       href: `${SIGNUP}?ref=pricing-card-pro`,
       text: "Start Free",
+    },
+    promo: {
+      text: "Startup? 50% off for 12 months",
+      href: "/startups?ref=pricing-pro-card",
     },
     features: [
       { category: "Platform", value: "15", text: "seats" },
