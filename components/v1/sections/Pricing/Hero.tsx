@@ -423,9 +423,7 @@ function PlanCard({
       {plan.promo ? (
         <a
           {...refLinkProps(plan.promo.href)}
-          // Outlined pill: salmon on the dark card, white once the card
-          // turns salmon (hover/active, which is the Pro default).
-          className="relative z-30 -mt-1 self-center rounded-md border border-v1-accent-salmon/70 px-3 py-1 text-center font-v1Body text-[13px] font-medium leading-5 text-v1-accent-salmon motion-safe:transition-colors hover:bg-v1-accent-salmon hover:text-v1-jetBlack group-hover:border-white/70 group-hover:text-white group-data-[active]:border-white/70 group-data-[active]:text-white group-hover:hover:bg-white group-hover:hover:text-v1-jetBlack group-data-[active]:hover:bg-white group-data-[active]:hover:text-v1-jetBlack"
+          className="relative z-30 -mt-2 self-center text-center font-v1Body text-[14px] leading-5 text-v1-frost/80 underline underline-offset-2 hover:text-v1-frost"
         >
           {plan.promo.text} &rarr;
         </a>
