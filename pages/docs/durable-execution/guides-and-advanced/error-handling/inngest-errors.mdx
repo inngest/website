@@ -60,4 +60,5 @@ export const fetchItem = inngest.createFunction(
 Replace the URL with your service endpoint. If that service supplies a valid `Retry-After` value, pass an appropriate duration or time instead of the fixed `"30s"` shown here.
 ## Handle an exhausted step
 After a step exhausts retries, it throws a `StepError` into the function. Use `try`/`catch` around that step to run a fallback or compensation step. If you do not catch it, the function fails. See [Rollbacks](/docs/durable-execution/guides-and-advanced/error-handling/rollbacks). Avoid treating every error as permanent; ordinary errors are appropriate when another attempt can succeed.
+In the TypeScript SDK v4.28.0 and later, a caught `StepError` keeps the original error's `code` property, and the code of a nested `cause` error, so you can branch on `err.code`.
 The SDK also accepts an original `Error` as the optional `cause` of `NonRetriableError` or `RetryAfterError`. This preserves context for diagnosis.
