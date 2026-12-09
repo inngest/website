@@ -3,7 +3,11 @@ import ButtonLink from "@/components/v1/ButtonLink";
 import { refLinkProps } from "@/utils/v1/ref";
 import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
 import FormTestimonial from "@/components/v1/sections/shared/FormTestimonial";
-import { PLAN_NAMES, getPlan } from "@/components/v1/sections/Pricing/plans";
+import {
+  FEATURES,
+  PLAN_NAMES,
+  getPlan,
+} from "@/components/v1/sections/Pricing/plans";
 import HowItWorks from "./HowItWorks";
 import StartupForm from "./StartupForm";
 import { PROGRAM_RULES } from "./program";
@@ -21,6 +25,18 @@ function compact(n: number | string): string {
 // Headline offer, with Pro's included limits from the same plan data as
 // /pricing so the page can't drift from the plan.
 const pro = getPlan(PLAN_NAMES.pro).cost;
+// Pro's max run length, from the pricing comparison table ("90 days").
+const runLengthCell = FEATURES.find((f) => f.name === "Maximum run length")
+  ?.plans[PLAN_NAMES.pro];
+const runLengthText =
+  typeof runLengthCell === "string"
+    ? runLengthCell
+    : runLengthCell && typeof runLengthCell === "object"
+      ? runLengthCell.value
+      : null;
+// "90 days" → "90-day", to read as "90-day max run length".
+const PRO_RUN_LENGTH = runLengthText?.replace(/^(\d+)\s+days?$/i, "$1-day") ?? null;
+
 const OFFER = [
   "50% off Pro for 12 months",
   `${compact(pro.includedRuns)} executions a month`,
@@ -105,7 +121,24 @@ export default function Hero() {
         </div>
 
         <div className="flex flex-col gap-10">
+          {/* Offer details the hero doesn't cover: what happens after the
+              12 months, and Pro limits beyond executions and concurrency. */}
           <div className="flex flex-col gap-4">
+            <h2 className="text-v1-heading-sm text-v1-frost">What you get</h2>
+            <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
+              <li>
+                50% off the Pro plan&apos;s base fee for your first 12 months,
+                then standard Pro pricing
+              </li>
+              <li>
+                All Pro features and limits, including{" "}
+                {compact(pro.includedUsers)} seats
+                {PRO_RUN_LENGTH ? ` and ${PRO_RUN_LENGTH} max run length` : ""}
+              </li>
+            </ul>
+          </div>
+
+          <div className="flex flex-col gap-4 border-t border-v1-steel/20 pt-8">
             <h2 className="text-v1-heading-sm text-v1-frost">Who qualifies</h2>
             <ul className="text-v1-body-sm-loose flex list-disc flex-col gap-2 pl-5 text-v1-frost/80">
               <li>
