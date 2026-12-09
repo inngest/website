@@ -112,7 +112,7 @@ export default function Hero() {
 
       <HowItWorks />
 
-      {/* Hairline + extra space so "How it works" reads as its own band,
+      {/* Hairline + extra space so the "Start free" steps read as their own band,
           matching the divider above the logo strip. */}
       <div className="mt-16 lg:mt-20 lg:px-[70px]">
         <div className="border-t border-v1-frost/[0.08]" />
@@ -158,7 +158,7 @@ export default function Hero() {
                 Bootstrapped, or raised between {PROGRAM_RULES.minRaisedLabel}{" "}
                 and {PROGRAM_RULES.maxRaisedLabel}
               </li>
-              <li>Not on a paid Inngest plan yet</li>
+              <li>Not a current or past paying Inngest customer</li>
             </ul>
             <p className="text-v1-body-sm-loose text-v1-frost/80">
               In Y Combinator?{" "}

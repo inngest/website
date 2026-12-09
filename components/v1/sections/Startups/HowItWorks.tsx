@@ -54,7 +54,7 @@ export default function HowItWorks() {
         id="startups-how-heading"
         className="text-v1-heading-sm text-v1-frost"
       >
-        How it works
+        Start free
       </h2>
       <ol className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
         {STEPS.map((step, i) => (
