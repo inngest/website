@@ -23,7 +23,7 @@ export const PROGRAM_OFFER =
 export const PROGRAM_SUMMARY = `${PROGRAM_OFFER} Bootstrapped or venture-backed, apply here.`;
 
 /** Review turnaround promised on the page, the FAQ, and the confirmation. */
-export const REVIEW_TIME_LABEL = "5 to 7 business days";
+export const REVIEW_TIME_LABEL = "a few business days";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const OLDEST_ELIGIBLE_YEAR = CURRENT_YEAR - PROGRAM_RULES.maxCompanyAgeYears;

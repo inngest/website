@@ -112,7 +112,13 @@ export default function Hero() {
 
       <HowItWorks />
 
-      <div className="mt-12 grid grid-cols-1 gap-y-12 lg:mt-[52px] lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-x-12 lg:gap-y-0 lg:px-[70px]">
+      {/* Hairline + extra space so "How it works" reads as its own band,
+          matching the divider above the logo strip. */}
+      <div className="mt-16 lg:mt-20 lg:px-[70px]">
+        <div className="border-t border-v1-frost/[0.08]" />
+      </div>
+
+      <div className="mt-12 grid grid-cols-1 gap-y-12 lg:mt-16 lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-x-12 lg:gap-y-0 lg:px-[70px]">
         <div
           id="apply"
           className="max-w-[600px] scroll-mt-28 rounded-[4px] border border-v1-steel/20 bg-v1-surfaceElevated p-6 sm:p-8"
