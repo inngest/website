@@ -23,11 +23,11 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy jobs`. |
 | `[apps.<name>] dockerfile ./Dockerfile: ... no such file or directory` | Add a Dockerfile, or set `dockerfile` in `inngest.toml` to its path. |
 | `images must be built for linux/amd64; remove --platform ...` | Remove `--platform` from the arguments after `--`. The CLI always builds for `linux/amd64`. |
-| `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/quick-start#first-deploy-verify-your-account). Then deploy again. |
+| `verification_required: This account must be verified ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-troubleshooting#first-deploy-verify-your-account). Then deploy again. |
 | `compute_not_available: Compute early access isn't available for this account yet.` | Your account isn't in early access. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). |
-| `compute_allowance_used: This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#when-you-reach-the-limit). |
+| `compute_allowance_used: This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#when-you-reach-the-limit). |
 | `Compute is not available for this account yet`, `Compute access is not enabled for this account`, `Image builds are not enabled for this account`, or `compute_suspended: ...` | Your account can't deploy right now. Contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com), and include the error. |
-| `machine_size_not_allowed: ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits#machine-size). |
+| `machine_size_not_allowed: ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#machine-size). |
 | `invalid inngest.toml: ...` | Fix the setting the error names. `npx inngest-cli@latest deploy example-config` prints every setting. |
 | `deploy <id> failed: ...` | Inngest couldn't prepare the image. Deploy again once. If it fails again, email [support@inngest.com](mailto:support@inngest.com) with the deploy ID. |
 | `Compute is temporarily unavailable` | Try again in a few minutes. |
@@ -49,13 +49,13 @@ Don't resync a hosted app from the dashboard. Deploy again instead.
 | Reason | What to do |
 | --- | --- |
 | `its SDK client has app ID "...", but inngest.toml deploys app "..."` | Make the SDK client's app ID match the app name in `inngest.toml`. |
-| `replica has not established a READY connection within 5m0s` | Check that your app calls `connect()` when it starts, doesn't set `instanceId`, and uses a [supported SDK version](/docs/durable-execution/deploying-functions/inngest-compute/connect#requirements). |
+| `replica has not established a READY connection within 5m0s` | Check that your app calls `connect()` when it starts, doesn't set `instanceId`, and uses a [supported SDK version](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-troubleshooting#requirements). |
 | `app "..." is archived. unarchive it to deploy it` | The app is stopped. Unarchive it in the dashboard, then deploy again. |
-| `... because compute is not enabled for this account` | Your account used its monthly compute or can't run apps. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits). |
+| `... because compute is not enabled for this account` | Your account used its monthly compute or can't run apps. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting). |
 
 ## Runs wait for a long time
 
-On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. To free it, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits#one-instance-at-a-time).
+On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. To free it, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-troubleshooting#stop-or-delete-a-connect-app). See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#one-instance-at-a-time).
 
 ## Known limitations
 

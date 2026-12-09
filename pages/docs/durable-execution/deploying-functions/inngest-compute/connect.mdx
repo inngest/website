@@ -11,9 +11,9 @@ export const description = "Run Inngest connect() workers on Inngest compute: re
 **Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
-A connect app is a worker that calls the SDK's [`connect()`](/docs/durable-execution/deploying-functions/connect) and keeps an outbound connection open to Inngest. Nothing on the internet can reach it, and it gets no public URL. On Inngest compute, Inngest runs the number of workers you ask for, all the time, and replaces them when you deploy a new version.
+A connect app is a worker that calls the SDK's [`connect()`](/docs/durable-execution/deploying-functions/connect?ref=docs-inngest-compute-connect) and keeps an outbound connection open to Inngest. Nothing on the internet can reach it, and it gets no public URL. On Inngest compute, Inngest runs the number of workers you ask for, all the time, and replaces them when you deploy a new version.
 
-If you haven't deployed an app yet, start with the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start). It uses a serve app, which is the better choice for most apps.
+If you haven't deployed an app yet, start with the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect). It uses a serve app, which is the better choice for most apps.
 
 ## Before you choose connect
 
@@ -21,9 +21,9 @@ If you haven't deployed an app yet, start with the [quick start](/docs/durable-e
 **A connect app runs all the time, so it uses compute all the time.** On a free account, one worker uses the month's free compute in about 100 hours, a little over four days. After that, everything on Inngest compute stops until the 1st of the next month: this app, your serve apps, your Sandboxes, and deploys. When you're done with a connect app, [stop it](#stop-or-delete-a-connect-app).
 </Callout>
 
-On a free account, a running connect worker also takes the account's one app instance. While it runs, your serve apps can't start, and their steps wait. [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits) has the details.
+On a free account, a running connect worker also takes the account's one app instance. While it runs, your serve apps can't start, and their steps wait. [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-connect) has the details.
 
-Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/quick-start) unless you need a worker that is always running.
+Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect) unless you need a worker that is always running.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/qu
 
 ## Example
 
-This worker has one function. It uses the same files as the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start#2-create-an-app), with `index.js`, `Dockerfile`, and `inngest.toml` changed.
+This worker has one function. It uses the same files as the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect#2-create-an-app), with `index.js`, `Dockerfile`, and `inngest.toml` changed.
 
 `index.js`:
 
@@ -151,6 +151,6 @@ While an app is archived, deploys to it fail. The rollout stops with `app "hello
 
 ## What's next
 
-- [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference) lists every setting, such as machine size.
-- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting) has the common rollout errors.
-- [Connect](/docs/durable-execution/deploying-functions/connect) explains `connect()` itself, for workers you run on your own servers.
+- [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-connect) lists every setting, such as machine size.
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-connect) has the common rollout errors.
+- [Connect](/docs/durable-execution/deploying-functions/connect?ref=docs-inngest-compute-connect) explains `connect()` itself, for workers you run on your own servers.

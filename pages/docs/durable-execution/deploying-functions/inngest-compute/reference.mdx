@@ -90,7 +90,7 @@ Each app sets exactly one of `serve` or `connect`.
 | `spec.cpu` | 1 | vCPUs for each instance. |
 | `spec.memory` | 2048, or your plan's limit when it's lower | Memory for each instance, in MiB. |
 
-A `spec` larger than your plan allows fails the deploy. A free account can only use 1 vCPU and 1024 MiB. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits#machine-size).
+A `spec` larger than your plan allows fails the deploy. A free account can only use 1 vCPU and 1024 MiB. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-reference#machine-size).
 
 ### Serve settings
 
@@ -139,4 +139,4 @@ Inngest sends these events to the environment you deploy to. You can trigger fun
 | `inngest/deploy.sync_failed` | A serve app didn't sync after its deploy was ready. |
 | `inngest/deploy.rollout_failed` | A connect app's rollout stopped. |
 
-`event.data.name` is the app name and `event.data.error` is the reason. See [Get told when a deploy fails](/docs/durable-execution/deploying-functions/inngest-compute/connect#get-told-when-a-deploy-fails).
+`event.data.name` is the app name and `event.data.error` is the reason. See [Get told when a deploy fails](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-reference#get-told-when-a-deploy-fails).

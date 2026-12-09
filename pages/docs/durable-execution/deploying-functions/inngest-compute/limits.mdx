@@ -17,7 +17,7 @@ export const description = "Inngest compute limits during early access: machine 
 | --- | --- |
 | Machine size | 1 vCPU and 1 GB of memory for each app instance. You can't choose a larger size. |
 | App instances | One at a time, shared by all your apps. A serve app's running copy and each connect worker are one instance each. |
-| Monthly compute | 100 vCPU-hours and 100 GB-hours, shared by hosted apps, [Sandboxes](/docs/sandboxes), and deploy builds |
+| Monthly compute | 100 vCPU-hours and 100 GB-hours, shared by hosted apps, [Sandboxes](/docs/sandboxes?ref=docs-inngest-compute-limits), and deploy builds |
 | Reset | 00:00 UTC on the 1st of each month |
 | Disk | 10 GiB for each instance |
 | Image platform | `linux/amd64`. `inngest deploy` builds for it on any machine. |
@@ -26,7 +26,7 @@ export const description = "Inngest compute limits during early access: machine 
 
 A free account runs one app instance at a time. When it's busy, steps for your other apps wait until it's free, and the dashboard can show that the run is waiting because workers are at capacity.
 
-A running connect worker keeps the account's one instance. While it runs, your serve apps can't start. To free the instance, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect#stop-or-delete-a-connect-app). A connect app with `replicas` above 1 doesn't fit in a free account.
+A running connect worker keeps the account's one instance. While it runs, your serve apps can't start. To free the instance, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-limits#stop-or-delete-a-connect-app). A connect app with `replicas` above 1 doesn't fit in a free account.
 
 ### Monthly compute
 
@@ -40,7 +40,7 @@ How long that lasts depends on how your apps run:
 | One connect worker | All the time | About 4 days |
 
 <Callout variant="warning">
-A connect worker uses the month's free compute in about four days. After that, your serve apps, Sandboxes, and deploys stop too, until the 1st of the next month. See [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect#before-you-choose-connect).
+A connect worker uses the month's free compute in about four days. After that, your serve apps, Sandboxes, and deploys stop too, until the 1st of the next month. See [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-limits#before-you-choose-connect).
 </Callout>
 
 ### When you reach the limit
@@ -75,5 +75,5 @@ Lower `spec` or remove it.
 
 ## What's next
 
-- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting) lists common errors and how to fix them.
-- [Sandboxes limits](/docs/sandboxes/limits) covers limits that only apply to Sandboxes.
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-limits) lists common errors and how to fix them.
+- [Sandboxes limits](/docs/sandboxes/limits?ref=docs-inngest-compute-limits) covers limits that only apply to Sandboxes.
