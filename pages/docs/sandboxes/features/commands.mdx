@@ -109,9 +109,9 @@ await sb.$({ id: "install" }).sh`pnpm install`;
 | `env` | Environment for this command, over the Sandbox's. Values are kept out of the trace. |
 | `timeout` | How long it may run. Defaults to `5m`. [Longer is fine](#long-running-commands). Takes any [duration](/docs/sandboxes/reference#durations). |
 | `exitCodes` | The exit codes that are not failures. Defaults to `[0]`; `"any"` allows all. |
-| `id` | The step ID for commands run by that `$({ id })`; later `$()` calls do not inherit it. Defaults to the command text; repeats are numbered. |
+| `id` | The step ID for every command that `$` runs. Defaults to the command text; repeats are numbered. |
 
-A configured `$` can be reused for many commands, and calling it again merges: `work$({ cwd: "/other" })` keeps `env` and `exitCodes`.
+A configured `$` can be reused for many commands, and calling it again merges: `work$({ cwd: "/other" })` keeps `env`, `exitCodes`, and `id`. Pass a new `id` to override it.
 
 `commands.run` takes `exitCodes` too, but defaults to `"any"`, so there the exit code comes back as data. `exitCodes` can't be combined with `tools` on `commands.run`.
 
