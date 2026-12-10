@@ -63,7 +63,7 @@ export const PRICING_FAQS: FaqItem[] = [
     question: "Do you offer a startup discount?",
     answer:
       "Yes. Through the Inngest Startup Program, qualifying early-stage startups get 50% off the Pro plan for 12 months. It's for new customers founded in the last 5 years, with 3 to 24 employees, that are bootstrapped or have raised between $100K and $5M.",
-    link: { label: "Apply for the Startup Program", href: "/startups" },
+    link: { label: "Apply for the Startup Program", href: "/startups?ref=pricing-faq" },
   },
   {
     id: "swap-plans",
