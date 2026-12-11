@@ -14,6 +14,7 @@ import { canonicalDocsPath } from "../utils/docsCanonical.mjs";
 import "../styles/globals.css";
 import * as fullstory from "@fullstory/browser";
 import Analytics from "@/components/Analytics";
+import { useConsent, whenConsented } from "@/utils/consent";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 import {
@@ -28,6 +29,13 @@ import {
 import type { PageProps } from "@/shared/types";
 import AnnouncementBanner from "src/components/AnnouncementBanner";
 import PatternsViewToggle from "../shared/Patterns/PatternsViewToggle";
+
+let fullStoryStarted = false;
+function initFullStory() {
+  if (fullStoryStarted) return;
+  fullStoryStarted = true;
+  fullstory.init({ orgId: "o-1CVB8R-na1" });
+}
 
 function DefaultLayout({ children }) {
   return (
@@ -62,9 +70,12 @@ function MyApp({ Component, pageProps }: AppProps<DefaultProps>) {
     ? CaseStudyLayout
     : DefaultLayout;
 
-  useEffect(() => {
-    fullstory.init({ orgId: "o-1CVB8R-na1" });
+  // FullStory (docs and other Pages Router pages) only starts once the
+  // visitor allows Performance.
+  useEffect(() => whenConsented("performance", initFullStory), []);
+  const trackingAllowed = useConsent("performance");
 
+  useEffect(() => {
     const htmlEl = document.getElementsByTagName("html")[0];
     if (pageProps.htmlClassName) {
       htmlEl.className = pageProps.htmlClassName;
@@ -178,6 +189,9 @@ function MyApp({ Component, pageProps }: AppProps<DefaultProps>) {
 
       {isPatterns && <PatternsViewToggle />}
 
+      {/* The Inngest website tracker only loads once the visitor allows
+          Performance; see components/InngestClientSDK.tsx. */}
+      {trackingAllowed && (
       <Script
         id="js-inngest-sdk-script"
         strategy="afterInteractive"
@@ -206,6 +220,7 @@ function MyApp({ Component, pageProps }: AppProps<DefaultProps>) {
           }
         }}
       />
+      )}
       <GoogleTagManager />
       <Analytics />
       {/* Vercel Web Analytics: cookieless, aggregate page views (no consent

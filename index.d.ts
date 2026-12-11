@@ -13,8 +13,20 @@ interface DataGrailBannerApi {
 }
 
 declare global {
+  /** What DataGrail's preference callbacks receive (see utils/consent.ts). */
+  type DataGrailPreferences = {
+    consentPreferences?: {
+      cookieOptions?: { gtm_key: string; isEnabled: boolean }[];
+    };
+  };
+
   interface Window {
     DG_BANNER_API?: DataGrailBannerApi;
+    /** DataGrail's callback queue; see utils/consent.ts. */
+    dgEvent?: {
+      event: "initial_preference_callback" | "preference_callback";
+      params: (preferences: DataGrailPreferences) => void;
+    }[];
     Inngest: any;
     _inngestQueue: { [key: string]: any }[];
     dataLayer: any[]; // Google Tag Manager

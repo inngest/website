@@ -80,7 +80,14 @@ export async function trackSegment(
   req: Request,
   event: string,
   properties: Record<string, unknown>,
-  raw: Record<string, unknown>
+  raw: Record<string, unknown>,
+  /**
+   * Optional browser context, passed by /api/forms/submit only when the
+   * visitor's consent allows it: the Segment user ID of a signed-in
+   * visitor, and the campaign/page/locale details Segment's browser
+   * library would have added itself.
+   */
+  browser?: { userId?: string; context?: Record<string, unknown> }
 ): Promise<boolean> {
   const writeKey = process.env.NEXT_PUBLIC_SEGMENT_WRITE_KEY;
   if (!writeKey) {
@@ -109,11 +116,19 @@ export async function trackSegment(
       body: JSON.stringify({
         event,
         anonymousId,
+        ...(browser?.userId ? { userId: browser.userId } : {}),
         properties,
         context: {
+          // The 12 Days routes fall back to the referer for the page URL.
+          // /api/forms/submit passes `browser` and only includes page
+          // details when the visitor's consent allows them, so the referer
+          // (which carries the page's query string) is left out there.
+          ...(browser
+            ? {}
+            : { page: { url: req.headers.get("referer") ?? undefined } }),
+          ...(browser?.context ?? {}),
           ...(ip ? { ip } : {}),
           userAgent: req.headers.get("user-agent") ?? undefined,
-          page: { url: req.headers.get("referer") ?? undefined },
         },
         timestamp: new Date().toISOString(),
       }),
