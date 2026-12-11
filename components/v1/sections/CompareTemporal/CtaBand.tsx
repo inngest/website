@@ -58,7 +58,7 @@ function VideoEmbed() {
       {playing ? (
         <iframe
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
+          src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
           title="Inngest — Wear the workflow"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
