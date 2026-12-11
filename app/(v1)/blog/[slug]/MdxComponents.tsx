@@ -151,7 +151,7 @@ function getYouTubeId(id: string): string {
 export function BlogYouTube({
   id,
   title = "YouTube video",
-  prependSrc = "https://www.youtube.com/embed/",
+  prependSrc = "https://www.youtube-nocookie.com/embed/",
   appendSrc = "",
 }: {
   id: string;

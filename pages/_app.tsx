@@ -15,6 +15,7 @@ import "../styles/globals.css";
 import * as fullstory from "@fullstory/browser";
 import Analytics from "@/components/Analytics";
 import { useConsent, whenConsented } from "@/utils/consent";
+import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 import {
   Layout as DocsLayout,
@@ -222,6 +223,9 @@ function MyApp({ Component, pageProps }: AppProps<DefaultProps>) {
       )}
       <GoogleTagManager />
       <Analytics />
+      {/* Vercel Web Analytics: cookieless, aggregate page views (no consent
+          needed). See app/layout.tsx. */}
+      <VercelAnalytics />
     </>
   );
 }
