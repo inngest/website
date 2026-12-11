@@ -80,8 +80,9 @@ interface CookieCategory {
   name: string;
   /** What the category is for. */
   purpose: string;
-  /** Who sets these cookies. Keep in sync with the DataGrail categories. */
-  providers: string;
+  /** Example providers. The full, current list lives in the DataGrail
+   * "Your Privacy Choices" panel, which is the source of truth. */
+  examples: string;
 }
 
 // Mirrors the categories configured in DataGrail Consent Management.
@@ -90,28 +91,26 @@ const COOKIE_CATEGORIES: CookieCategory[] = [
     icon: RiShieldCheckLine,
     name: "Essential (always on)",
     purpose: "Keep the site working and remember your privacy choices.",
-    providers: "DataGrail, Vercel",
+    examples: "DataGrail and Vercel",
   },
   {
     icon: RiPuzzle2Line,
     name: "Functional",
     purpose: "Embedded content and sign-up features.",
-    providers: "YouTube, X",
+    examples: "YouTube and X",
   },
   {
     icon: RiBarChart2Line,
     name: "Performance",
     purpose: "Help us understand how the site is used so we can improve it.",
-    providers:
-      "Google Analytics, Segment, Amplitude, Contentsquare, FullStory, Inngest analytics",
+    examples: "Google Analytics, Segment, and Amplitude",
   },
   {
     icon: RiMegaphoneLine,
     name: "Marketing",
     purpose:
-      "Measure our ads, show you relevant ads on other sites, and connect website activity to our marketing tools.",
-    providers:
-      "Google Ads, Meta, LinkedIn, X, Reddit, TikTok, OpenAI, Customer.io, Attio",
+      "Measure our ads, show you relevant ads on other sites, understand which companies and business contacts visit our site, and connect website activity to our marketing tools.",
+    examples: "Google Ads, LinkedIn, and Meta",
   },
 ];
 
@@ -233,22 +232,33 @@ export default function Privacy() {
                   <div className="flex flex-col gap-4 pl-9">
                     <p className="text-v1-body-lg text-white">{c.purpose}</p>
                     <p className="text-v1-body-lg text-v1-frost/50">
-                      Providers: {c.providers}
+                      Includes providers such as {c.examples}.
                     </p>
                   </div>
                 </li>
               ))}
+              <li>
+                <p className="text-v1-body-lg pl-9 text-v1-frost/50">
+                  For the full, current list of providers in each category, open{" "}
+                  <PrivacyChoicesLink
+                    refSource="privacy-page"
+                    className="text-white underline underline-offset-2 hover:text-v1-frost/70 motion-safe:transition-colors"
+                  />
+                  .
+                </p>
+              </li>
               <li className="flex flex-col gap-4">
                 <IconRow icon={RiExchangeLine} gap="gap-3">
                   &ldquo;Sale&rdquo; and &ldquo;sharing&rdquo;
                 </IconRow>
                 <p className="text-v1-body-lg pl-9 text-v1-frost/50">
-                  When Marketing cookies are on, our advertising partners may
-                  receive device and browser identifiers, pages you visit, and
-                  ad click IDs. Some US state privacy laws treat this as
-                  &ldquo;selling&rdquo; or &ldquo;sharing&rdquo; personal
-                  information, or &ldquo;targeted advertising.&rdquo; We
-                  don&rsquo;t sell personal information for money.
+                  When Marketing cookies are on, our advertising and data
+                  partners may receive device and browser identifiers, your IP
+                  address, pages you visit, and ad click IDs. Some US state
+                  privacy laws treat this as &ldquo;selling&rdquo; or
+                  &ldquo;sharing&rdquo; personal information, or &ldquo;targeted
+                  advertising.&rdquo; We don&rsquo;t sell personal information
+                  for money.
                 </p>
               </li>
               <li className="flex flex-col gap-4">
@@ -281,8 +291,8 @@ export default function Privacy() {
                     >
                       hello@inngest.com
                     </a>
-                    . We won&rsquo;t treat you differently for exercising your
-                    rights.
+                    . Exercising your privacy rights won&rsquo;t affect the
+                    service or prices you get from us.
                   </li>
                 </ul>
               </li>
