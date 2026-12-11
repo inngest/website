@@ -68,13 +68,41 @@ let fromDataGrail = false;
 let started = false;
 const listeners = new Set<() => void>();
 
+const CATEGORIES: ConsentCategory[] = ["functional", "performance", "marketing"];
+
+/**
+ * How long to wait before reloading after a withdrawal, so DataGrail has
+ * saved the new choice before the page loads again.
+ */
+const WITHDRAWAL_RELOAD_DELAY_MS = 250;
+
 function setState(next: ConsentState, source: "datagrail" | "fallback") {
   // DataGrail always wins; the fallback only fills in when nothing has
   // answered yet.
   if (source === "fallback" && (fromDataGrail || state)) return;
+  const previous = state;
+  const previousFromDataGrail = fromDataGrail;
   if (source === "datagrail") fromDataGrail = true;
   state = next;
   listeners.forEach((listener) => listener());
+
+  // Scripts that already loaded (Segment, FullStory, ad pixels) can't be
+  // unloaded, and we block DataGrail's own reload so accepting doesn't cost
+  // the visit's referrer. So when the visitor turns off a category they'd
+  // allowed, reload: the page comes back with only what they now allow.
+  // Only for a change DataGrail reports after an earlier DataGrail answer,
+  // so a late DataGrail answer that overrides the fallback can't loop.
+  const withdrew =
+    source === "datagrail" &&
+    previousFromDataGrail &&
+    previous !== null &&
+    CATEGORIES.some((category) => previous[category] && !next[category]);
+  if (withdrew) {
+    window.setTimeout(
+      () => window.location.reload(),
+      WITHDRAWAL_RELOAD_DELAY_MS
+    );
+  }
 }
 
 function fromPreferences(

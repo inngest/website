@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { trackSegment } from "@/app/api/12-days/shared";
 
+/** How long a form submission waits for Segment before answering. */
+const SEGMENT_DEADLINE_MS = 3000;
+
 export const runtime = "nodejs";
 
 /**
@@ -141,16 +144,23 @@ export async function POST(req: Request) {
     SEGMENT_EVENTS.has(segment.event) &&
     isRecord(segment.properties)
   ) {
-    await trackSegment(
-      req,
-      segment.event,
-      segment.properties,
-      { anonymousId: body.anonymousId },
-      {
-        userId: typeof body.userId === "string" ? body.userId.slice(0, 200) : undefined,
-        context: browserContext(body.context),
-      }
-    );
+    // Don't let a slow Segment hold up a lead Inngest already has.
+    await Promise.race([
+      trackSegment(
+        req,
+        segment.event,
+        segment.properties,
+        { anonymousId: body.anonymousId },
+        {
+          userId:
+            typeof body.userId === "string"
+              ? body.userId.slice(0, 200)
+              : undefined,
+          context: browserContext(body.context),
+        }
+      ),
+      new Promise((resolve) => setTimeout(resolve, SEGMENT_DEADLINE_MS)),
+    ]);
   }
 
   return delivered

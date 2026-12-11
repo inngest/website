@@ -119,7 +119,13 @@ export async function trackSegment(
         ...(browser?.userId ? { userId: browser.userId } : {}),
         properties,
         context: {
-          page: { url: req.headers.get("referer") ?? undefined },
+          // The 12 Days routes fall back to the referer for the page URL.
+          // /api/forms/submit passes `browser` and only includes page
+          // details when the visitor's consent allows them, so the referer
+          // (which carries the page's query string) is left out there.
+          ...(browser
+            ? {}
+            : { page: { url: req.headers.get("referer") ?? undefined } }),
           ...(browser?.context ?? {}),
           ...(ip ? { ip } : {}),
           userAgent: req.headers.get("user-agent") ?? undefined,
