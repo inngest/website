@@ -1,14 +1,17 @@
 import { CodeGroup } from "shared/Docs/mdx";
-export const metaTitle = "Fan-Out Pattern | One Event, Many Functions";
-export const description = "Fan-out pattern in Inngest: trigger multiple independent functions from one event, so one failure doesn't stop the rest and producers stay decoupled.";
+export const metaTitle = "Fan-Out and Fan-In | Independent Runs and Results";
+export const description = "Fan out one event into independent function runs so one failure does not stop the rest, and fan in parallel step results so a later step can use every outcome.";
 
-# Fan-out
+# Fan-out and fan-in
 
 > Start independent functions from one event so one failure does not stop the other work.
 
-Send one signup event to start a welcome email and trial setup in separate runs. Each function keeps its own retries and trace, so a failure in one does not stop the other.
-For example, a signup event can start a welcome email and a trial setup at the same time.
+Fan-out sends one event to start several independent function runs, and fan-in collects the results of parallel work back into one run. A queue redelivers a failed message, while fan-out gives each piece of work its own retries, trace, and recovery path.
+
+Send one signup event to start a welcome email and trial setup in separate runs. Each function keeps its own retries and trace, so a failure in one does not stop the other. For example, a signup event can start a welcome email and a trial setup at the same time.
+
 ## Send one event
+
 Send the event after your app creates the user:
 
 <CodeGroup>
@@ -29,7 +32,9 @@ await inngest.send({
 </CodeGroup>
 
 The event starts every registered function whose trigger matches `app/user.signed_up`.
+
 ## Create independent functions
+
 This TypeScript v4 example uses the same typed event for both functions. Assume `inngest`, `sendWelcomeEmail`, and `createTrial` are defined by your app.
 
 <CodeGroup>
@@ -69,12 +74,59 @@ export const trialSetup = inngest.createFunction(
 </CodeGroup>
 
 Register both functions in your app. Inngest starts a separate run for each matching function. A failure in trial setup does not stop the welcome email. You can inspect and recover the failed run without rerunning the other function.
+
+## Collect the results with fan-in
+
+Fan-in gives one run the results of work that ran in parallel, so later steps in that run can use all of them. Event-based fan-out can't return results, because the code that sends an event can't read the output of the functions the event starts. When you need the results back, run the work as [parallel steps](/docs/durable-execution/primitives/group-parallel?ref=docs-fan-out) inside one function, or call other functions with [`step.invoke()`](/docs/durable-execution/primitives/step-invoke?ref=docs-fan-out).
+
+To fan in within one function, start independent `step.run()` calls and wait for them together: `Promise.all()` in TypeScript, `ctx.group.parallel()` in Python, and `group.Parallel()` in Go. Each step stores its own result and retries independently, and the function continues once every result is ready. In Python, use `ctx.group.parallel()` rather than `asyncio.gather()`, which doesn't support Inngest's step execution model.
+
+In this example, a function triggered by `app/user.signed_up` creates a workspace and looks up the user's company at the same time, then uses both results in an onboarding email. Assume your app defines `inngest`, `createWorkspace`, `lookupCompany`, and `sendOnboardingEmail`.
+
+<CodeGroup>
+```typescript {{ title: "TypeScript" }}
+export const onboarding = inngest.createFunction(
+  { id: "personalize-onboarding", triggers: { event: "app/user.signed_up" } },
+  async ({ event, step }) => {
+    const [workspace, company] = await Promise.all([
+      step.run("create-workspace", () =>
+        createWorkspace(event.data.userId)
+      ),
+      step.run("lookup-company", () =>
+        lookupCompany(event.data.email)
+      ),
+    ]);
+
+    await step.run("send-onboarding-email", () =>
+      sendOnboardingEmail(event.data.email, workspace, company)
+    );
+  }
+);
+```
+
+```python {{ title: "Python" }}
+!snippet:path=snippets/py/latest/patterns/fan_out/onboarding.py
+```
+
+```go {{ title: "Go" }}
+!snippet:path=snippets/go/docs/patterns/fan_in/onboarding.go
+```
+</CodeGroup>
+
+Parallel steps work on every host, but how parallel they are depends on where your code runs. On serverless platforms, each step runs in its own execution, with no shared state. On one long-running server, such as an Express process, the parallel steps share that server's single Node.js thread.
+
+To fan in across functions, call them with [`step.invoke()`](/docs/durable-execution/primitives/step-invoke?ref=docs-fan-out), which starts another Inngest function and waits for its result. The called function runs separately with its own steps and retries. That separation helps when part of the work needs different function settings, or when one function would otherwise go over the [1,000-step limit](/docs/durable-execution/limits?ref=docs-fan-out).
+
 ## Choose the right shape
+
 - **One event, several functions:** Use this pattern when the work has separate owners, retry needs, or destinations. Functions can live in different apps and use different language SDKs.
 - **One function, parallel steps:** Keep related results in one run when later steps need them.
-- **One function, many items:** Process items in a loop when one run should track the sequence. See [Working with loops](/docs/durable-execution/guides-and-advanced/patterns/working-with-loops).
-To fan out from inside an Inngest function, send new events with [`step.sendEvent()`](/docs/durable-execution/primitives/step-sendevent). Use `step.invoke()` when the caller needs a child function's result. For high-volume fan-out, check [Limits](/docs/durable-execution/limits) and [Flow control](/docs/durable-execution/flow-control) before choosing event and concurrency settings.
-## Related pages
-- [Send events](/docs/durable-execution/guides-and-advanced/events-and-triggers/send-events) explains sending events.
-- [Idempotency](/docs/durable-execution/guides-and-advanced/idempotency) explains how to make external writes safe when a step retries.
+- **One run, collected results:** Fan in when one run needs every result before it continues, from parallel steps or from functions called with [`step.invoke()`](/docs/durable-execution/primitives/step-invoke?ref=docs-fan-out).
+- **One function, many items:** Process items in a loop when one run should track the sequence. See [Working with loops](/docs/durable-execution/guides-and-advanced/patterns/working-with-loops?ref=docs-fan-out).
 
+To fan out from inside an Inngest function, send new events with [`step.sendEvent()`](/docs/durable-execution/primitives/step-sendevent?ref=docs-fan-out). Use [`step.invoke()`](/docs/durable-execution/primitives/step-invoke?ref=docs-fan-out) when the caller needs a child function's result. For high-volume fan-out, check [Limits](/docs/durable-execution/limits?ref=docs-fan-out) and [Flow control](/docs/durable-execution/flow-control?ref=docs-fan-out) before choosing event and concurrency settings.
+
+## Related pages
+
+- [Send events](/docs/durable-execution/guides-and-advanced/events-and-triggers/send-events?ref=docs-fan-out) explains sending events.
+- [Idempotency](/docs/durable-execution/guides-and-advanced/idempotency?ref=docs-fan-out) explains how to make external writes safe when a step retries.

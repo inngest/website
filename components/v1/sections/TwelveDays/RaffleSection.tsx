@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "motion/react";
 import { reveals } from "@/utils/v1/reveals";
 import {
@@ -68,6 +69,12 @@ export default function RaffleSection({ now }: { now: Date | null }) {
             >
               {RAFFLE.body}
             </motion.p>
+            <motion.p
+              {...reveals.body}
+              className="max-w-[560px] font-v1Label text-[15px] leading-[1.5]"
+            >
+              {RAFFLE.howTo}
+            </motion.p>
           </div>
 
           {/* Today's prize, front and centre, with the entry button. */}
@@ -113,6 +120,15 @@ export default function RaffleSection({ now }: { now: Date | null }) {
                   {before ? RAFFLE.notYet : RAFFLE.closed}
                 </p>
               )}
+              <p className="font-v1Label text-[12px] leading-[1.5] text-white/70">
+                {RAFFLE.rules.lead}{" "}
+                <Link
+                  href={RAFFLE.rules.href}
+                  className="underline underline-offset-4 hover:no-underline"
+                >
+                  {RAFFLE.rules.label}
+                </Link>
+              </p>
             </motion.div>
           )}
         </div>

@@ -515,6 +515,12 @@ module.exports = {
         "v1-wipe": "cubic-bezier(0.7, 0, 0.15, 1)",
       },
       keyframes: {
+        // 12 Days: the yellow frame around a lesson video breathes, to
+        // say "tap to watch".
+        "lesson-glow": {
+          "0%, 100%": { opacity: "1", boxShadow: "inset 0 0 0 0 #F7DA10" },
+          "50%": { opacity: "0.55", boxShadow: "inset 0 0 0 4px #F7DA10" },
+        },
         // Annotated code: note pills glow in turn every few seconds until
         // the reader opens a note; note cards fade in.
         "ac-pulse": {
@@ -566,12 +572,14 @@ module.exports = {
           "0%, 58%": { transform: "rotate(0deg)" },
           "92%, 100%": { transform: "rotate(90deg)" },
         },
-        "door-ajar": {
-          "0%, 60%, 100%": { transform: "perspective(1600px) rotateY(3deg)" },
-          "68%": { transform: "perspective(1600px) rotateY(10deg)" },
-          "75%": { transform: "perspective(1600px) rotateY(6deg)" },
-          "81%": { transform: "perspective(1600px) rotateY(8deg)" },
-          "90%": { transform: "perspective(1600px) rotateY(3deg)" },
+        // A locker shutter hopping on its bottom edge, as if it's about
+        // to roll up. Same beat as wheel-spin, for the Day 0 door.
+        "shutter-bounce": {
+          "0%, 60%, 100%": { transform: "translateY(0)" },
+          "67%": { transform: "translateY(-14px)" },
+          "74%": { transform: "translateY(0)" },
+          "79%": { transform: "translateY(-6px)" },
+          "84%": { transform: "translateY(0)" },
         },
         // v1 logo strip carousel — translate by -50% across the duplicated track
         // for a seamless infinite loop.
@@ -586,10 +594,11 @@ module.exports = {
         },
       },
       animation: {
+        "lesson-glow": "lesson-glow 1.6s ease-in-out infinite",
         "ac-pulse": "ac-pulse 6s ease-out infinite both",
         "ac-card": "ac-card 160ms ease-out",
         "start-here": "start-here 3.2s ease-in-out infinite",
-        "door-ajar": "door-ajar 3.2s ease-in-out infinite",
+        "shutter-bounce": "shutter-bounce 3.2s ease-in-out infinite",
         "wheel-spin": "wheel-spin 3.2s ease-in-out infinite",
         "flame-flicker": "flame-flicker 1.7s ease-in-out infinite",
         "nudge-right": "nudge-right 0.8s ease-in-out 0.5s 4",

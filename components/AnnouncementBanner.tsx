@@ -56,20 +56,20 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// 12 Days of Workflows banner (Nov 23 – Dec 7) — BRAND-139
+// 12 Days of Workflows banner (Dec 7 – 17) — BRAND-140
 export default function AnnouncementBanner() {
   return (
     <Banner href="/12-days-of-workflows?ref=site-banner#calendar">
       <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
         <span className="font-semibold">
-          12 Days of Workflows starts December 7.
+          Today’s workflow problem is ready.
         </span>
         <span className="font-normal">
-          Get one new Inngest × CodeTV lesson every day through December 18.
+          Open the latest lesson from Inngest × CodeTV.
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="font-normal underline underline-offset-2">
-            Get the lessons
+            Open today’s lesson
           </span>
           <span aria-hidden="true">→</span>
         </span>

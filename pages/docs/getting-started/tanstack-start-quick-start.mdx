@@ -59,7 +59,7 @@ bun add inngest
 
 ## 2. Run the Inngest Dev Server
 
-Next, start the [Inngest Dev Server](/docs/local-development#inngest-dev-server?ref=tanstack-start-quick-start), which is a fast, in-memory version of Inngest where you can quickly send and view events and function runs:
+Next, start the [Inngest Dev Server](/docs/local-development?ref=tanstack-start-quick-start#running-the-dev-server-locally), which is a fast, in-memory version of Inngest where you can quickly send and view events and function runs:
 
 <CodeGroup>
 ```shell  {{ title: "Bash installer" }}
@@ -165,8 +165,8 @@ To define the function, use the [`createFunction`](/docs/reference/typescript/v4
   <summary><strong>Learn more: What is `createFunction` method?</strong></summary>
 
   The `createFunction` method takes two arguments:
-    - **Configuration**: A unique `id` is required and it is the default name that will be displayed on the Inngest dashboard to refer to your function. You also specify `triggers` to define what starts the function (an `event` name or a `cron` schedule). You can also specify [additional options](/docs/reference/typescript/v4/functions/create#configuration?ref=tanstack-start-quick-start) such as `concurrency`, `rateLimit`, `retries`, or `batchEvents`, and others. Learn more about triggers [here](/docs/durable-execution/guides-and-advanced/events-and-triggers?ref=tanstack-start-quick-start).
-    - **Handler**: The function that is called when the trigger fires. The `event` payload is passed as an argument. Arguments include `step` to define durable steps within your handler and [additional arguments](/docs/reference/typescript/v4/functions/create#handler?ref=tanstack-start-quick-start) include logging helpers and other data.
+    - **Configuration**: A unique `id` is required and it is the default name that will be displayed on the Inngest dashboard to refer to your function. You also specify `triggers` to define what starts the function (an `event` name or a `cron` schedule). You can also specify [additional options](/docs/reference/typescript/v4/functions/create?ref=tanstack-start-quick-start#configuration) such as `concurrency`, `rateLimit`, `retries`, or `batchEvents`, and others. Learn more about triggers [here](/docs/durable-execution/guides-and-advanced/events-and-triggers?ref=tanstack-start-quick-start).
+    - **Handler**: The function that is called when the trigger fires. The `event` payload is passed as an argument. Arguments include `step` to define durable steps within your handler and [additional arguments](/docs/reference/typescript/v4/functions/create?ref=tanstack-start-quick-start#handler) include logging helpers and other data.
 </details>
 
 Inside your `src/inngest` directory create a new file called `functions.ts` where you will define Inngest functions. Add the following code:

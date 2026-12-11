@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import {
   COURSE_REPO,
+  dayRepoHref,
   CALENDAR,
   CALENDAR_JOIN,
   DAY_ZERO,
@@ -23,6 +24,7 @@ import {
 } from "@/components/v1/sections/TwelveDays/data";
 import { buttonClass } from "@/components/v1/sections/TwelveDays/poster";
 import JoinForm from "@/components/v1/sections/TwelveDays/JoinForm";
+import LessonVideo from "@/components/v1/sections/TwelveDays/LessonVideo";
 import { copyText } from "@/components/v1/sections/TwelveDays/copyText";
 import { handleStartFreeClick } from "@/utils/v1/startFreeCta";
 import { trackInstallCopy } from "@/utils/v1/trackInstallCopy";
@@ -41,13 +43,13 @@ import {
 } from "@/components/v1/sections/TwelveDays/poster";
 
 /**
- * The advent calendar: twelve doors in order, each hinged on its left
- * edge. The front leads with the lesson's concept; the number and the
- * teaser quote are secondary. A door unlocks at midnight Eastern on its
- * date (one a day, December 7–18).
- * Today's door glows and waits to be held open (it creaks wider the
- * longer you hold); earlier days swing open on their own, in a stagger
- * the first time the grid scrolls into view.
+ * The advent calendar: twelve locker doors in order, roll-up shutters
+ * that lift to show the lesson. The front leads with the lesson's
+ * concept; the number and the teaser quote are secondary. A door unlocks
+ * at midnight Eastern on its date (one a day, December 7–18).
+ * Today's door glows and bounces on its bottom edge until it's clicked
+ * open; earlier days roll up on their own, in a stagger the first time
+ * the grid scrolls into view.
  *
  * What's behind a locked door isn't rendered at all, so there's nothing
  * to find in the DOM before its day.
@@ -73,8 +75,8 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
     ? DAYS.find((d) => unlockAt(d.day).getTime() > now.getTime())?.day
     : undefined;
 
-  // The newest unlocked day is "today's" door: it has to be held open,
-  // once per visitor.
+  // The newest unlocked day is "today's" door: it waits to be clicked
+  // open, once per visitor.
   const { opened, markOpened } = useOpenedDoors();
   const today = now
     ? [...DAYS]
@@ -83,7 +85,7 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
     : undefined;
 
   // Arriving from a daily email (…#day-N) means they've come for that
-  // lesson: skip the press-and-hold and let today's door open itself,
+  // lesson: skip the click and let today's door open itself,
   // without the raffle pop-up on top of it.
   useEffect(() => {
     if (today === undefined) return;
@@ -108,16 +110,16 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
   const { days: entered } = useRaffleState();
 
   // Offer today's raffle once a day when the doors come into view. If
-  // today's door still has to be held open, the offer waits for that
+  // today's door still has to be opened, the offer waits for that
   // (onOpened below) so the door gets its moment first.
-  const todayNeedsHold = today !== undefined && !opened.includes(today);
+  const todayClosed = today !== undefined && !opened.includes(today);
   useEffect(() => {
-    if (!inView || raffleDay === null || todayNeedsHold) return;
+    if (!inView || raffleDay === null || todayClosed) return;
     const id = window.setTimeout(() => {
       if (claimAutoPrompt(raffleDay)) openRaffle(raffleDay);
     }, 1500);
     return () => window.clearTimeout(id);
-  }, [inView, raffleDay, todayNeedsHold]);
+  }, [inView, raffleDay, todayClosed]);
 
   return (
     <section
@@ -155,24 +157,46 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                 {CALENDAR_JOIN.title}
               </h3>
               <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] text-white/80">
-                {CALENDAR_JOIN.body}
+                {CALENDAR_JOIN.body} {CALENDAR_JOIN.emails}
               </p>
               <div className="mt-4">
-                <JoinForm day={raffleDay} tone="dark" id="twelve-days" />
+                <JoinForm
+                  day={raffleDay}
+                  tone="dark"
+                  id="twelve-days"
+                  now={now}
+                />
               </div>
-              {/* Only before the first door: once a raffle is open the
-                  form says so itself, and after the 18th it's over. */}
-              {(!now || now.getTime() < unlockAt(1).getTime()) && (
-                <p className="mt-3 font-v1Label text-[13px] text-white/60">
-                  {CALENDAR_JOIN.note.before}
-                  <a
-                    href={CALENDAR_JOIN.note.link.href}
-                    className="underline underline-offset-4 hover:no-underline"
-                  >
-                    {CALENDAR_JOIN.note.link.label}
-                  </a>
-                  {CALENDAR_JOIN.note.after}
-                </p>
+              {/* How the raffle works, in the same words as the raffle
+                  section, until the last raffle closes. While a raffle is
+                  open the form adds the eligibility fine print itself;
+                  before the first door it's here instead. */}
+              {(!now ||
+                raffleDay !== null ||
+                now.getTime() < unlockAt(1).getTime()) && (
+                <div className="mt-3 flex max-w-[620px] flex-col gap-1 font-v1Label text-[13px] text-white/70">
+                  <p>
+                    <a
+                      href={CALENDAR_JOIN.raffle.link.href}
+                      className="underline underline-offset-4 hover:no-underline"
+                    >
+                      {CALENDAR_JOIN.raffle.link.label}
+                    </a>
+                    : {CALENDAR_JOIN.raffle.text}
+                    {raffleDay === null && (
+                      <>
+                        {" "}
+                        {CALENDAR_JOIN.raffle.eligibility}{" "}
+                        <Link
+                          href={RAFFLE.rules.href}
+                          className="underline underline-offset-4 hover:no-underline"
+                        >
+                          {RAFFLE.rules.label}
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -208,7 +232,7 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                   // the clock to have ticked once.
                   canPop={inView && now !== null}
                   staggerIndex={position}
-                  needsHold={day.day === today && !opened.includes(day.day)}
+                  needsOpen={day.day === today && !opened.includes(day.day)}
                   onOpened={() => {
                     markOpened(day.day);
                     // Once the shutter is up, offer today's raffle.
@@ -245,8 +269,8 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
  * stay a clean 4 × 3 (3 × 4, 2 × 6) grid at every breakpoint; thirteen
  * doors in one grid always leave one on its own.
  *
- * Open from the start, and it opens with a plain click: the hold is for
- * today's lesson. Not remembered between visits, so it always greets
+ * Open from the start, and opens with a click like today's door. Not
+ * remembered between visits, so it always greets
  * people at the top. Arriving at #day-0 opens it straight away.
  */
 function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
@@ -337,7 +361,12 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
           aria-hidden={!open}
         >
           <div className="flex flex-col gap-3">
-            <p className="font-v1Label text-[13px]">{DAY_ZERO.label}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-v1Label text-[13px]">{DAY_ZERO.label}</p>
+              <span className="rounded-full border-2 border-[#020202] bg-[#0BDD48] px-2.5 py-0.5 font-v1Label text-[12px]">
+                {DAY_ZERO.requirement}
+              </span>
+            </div>
             <h3 className="font-sans text-[28px] font-black leading-[1.05] tracking-[-0.01em]">
               {DAY_ZERO.title}
             </h3>
@@ -412,38 +441,28 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
         </div>
       )}
 
-      {/* The door, hinged on its left edge like the others. */}
-      <div
-        className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[20px]"
-        style={{ perspective: 2600 }}
-      >
+      {/* The door, a roll-up shutter like the others. */}
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[20px]">
         <motion.button
           type="button"
           aria-label="Day 0: get set up. Open for the setup steps."
           tabIndex={open ? -1 : 0}
           onClick={() => setOpen(true)}
           className="absolute inset-0 rounded-[20px] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-7px] focus-visible:outline-[#F7DA10]"
-          style={{
-            pointerEvents: open ? "none" : "auto",
-            transformOrigin: "left center",
-          }}
+          style={{ pointerEvents: open ? "none" : "auto" }}
           initial={false}
           animate={
             open
               ? reduceMotion
                 ? { opacity: 0 }
-                : { rotateY: -92, opacity: 0 }
-              : { rotateY: 0, opacity: 1 }
+                : { y: "-101%" }
+              : { y: 0, opacity: 1 }
           }
-          whileHover={open || reduceMotion ? undefined : { rotateY: 6 }}
           transition={
             reduceMotion
               ? { duration: 0.2 }
               : open
-              ? {
-                  rotateY: { duration: 0.8, ease: [0.65, 0, 0.35, 1] },
-                  opacity: { duration: 0.2, delay: 0.6 },
-                }
+              ? { duration: 0.7, ease: [0.65, 0, 0.35, 1] }
               : { duration: 0.25 }
           }
         >
@@ -451,16 +470,13 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
             className={
               "absolute inset-0 flex flex-col gap-6 overflow-hidden rounded-[20px] border-[#020202] p-5 text-left text-[#020202] " +
               (banner ? "md:flex-row md:p-8" : "sm:p-7 xl:flex-row") +
-              // Ajar: creaks on a loop (CSS transform only); with reduced
-              // motion it just rests a crack open.
-              (open
-                ? ""
-                : " motion-safe:animate-door-ajar motion-reduce:[transform:perspective(1600px)_rotateY(3deg)]")
+              // Bounces on its bottom edge, as if it's about to roll up
+              // (CSS transform only); still with reduced motion.
+              (open ? "" : " motion-safe:animate-shutter-bounce")
             }
             style={{
               ...DOOR_BORDER,
               backgroundColor: COLORS.salmon,
-              transformOrigin: "left center",
             }}
           >
             <span
@@ -504,7 +520,7 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
                 split in two so the wheel can turn: the scene with the
                 wheel's insides cleared, and the spokes and hub on their
                 own, laid over the hub at the same scale. The spokes turn
-                a quarter turn on the door's creak (CSS transform only);
+                a quarter turn on the door's bounce (CSS transform only);
                 the spokes repeat every 45°, so the loop has no seam. */}
             <span
               className="relative block min-h-[180px] flex-1 overflow-hidden rounded-[30px] border-[#020202] bg-white"
@@ -559,9 +575,6 @@ function DayZeroDoor({ variant }: { variant: "banner" | "card" }) {
  */
 const WHEEL_ART = { w: 760, h: 1499, size: 504, left: 294.1, top: 229.8 };
 
-/** How long today's door has to be held before it gives. */
-const HOLD_MS = 1200;
-
 const BURST = [
   COLORS.salmon,
   COLORS.green,
@@ -576,7 +589,7 @@ function Door({
   unlocked,
   canPop,
   staggerIndex,
-  needsHold,
+  needsOpen,
   onOpened,
   raffle,
   countdown,
@@ -585,7 +598,7 @@ function Door({
   unlocked: boolean;
   canPop: boolean;
   staggerIndex: number;
-  needsHold: boolean;
+  needsOpen: boolean;
   onOpened: () => void;
   /** Set on the door whose raffle is open today. */
   raffle: { entered: boolean } | null;
@@ -601,52 +614,14 @@ function Door({
   // away. Recorded once, idempotently, so StrictMode's double effect run
   // doesn't flip it.
   const unlockedWhenSeen = useRef<boolean | null>(null);
-  // Hold-to-open progress, 0 to 1.
-  const [hold, setHold] = useState(0);
-  const holdFrame = useRef<number | null>(null);
-
-  const stopHold = () => {
-    if (holdFrame.current !== null) cancelAnimationFrame(holdFrame.current);
-    holdFrame.current = null;
-    setHold(0);
-  };
-
-  const startHold = () => {
-    if (!needsHold || open || holdFrame.current !== null) return;
-    const started = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - started) / HOLD_MS);
-      setHold(p);
-      if (p >= 1) {
-        holdFrame.current = null;
-        setHold(0);
-        setOpen(true);
-        onOpened();
-        return;
-      }
-      holdFrame.current = requestAnimationFrame(tick);
-    };
-    holdFrame.current = requestAnimationFrame(tick);
-  };
-
-  useEffect(
-    () => () => {
-      if (holdFrame.current !== null) cancelAnimationFrame(holdFrame.current);
-    },
-    []
-  );
-
   useEffect(() => {
     if (!canPop) return;
     if (unlockedWhenSeen.current === null) unlockedWhenSeen.current = unlocked;
-    if (!unlocked || open || needsHold) return;
+    if (!unlocked || open || needsOpen) return;
     const delay = unlockedWhenSeen.current ? 250 + staggerIndex * 110 : 0;
     const id = window.setTimeout(() => setOpen(true), delay);
     return () => window.clearTimeout(id);
-  }, [unlocked, canPop, open, needsHold, staggerIndex]);
-
-  // Holding today's door creaks it open a little, as a preview.
-  const creak = needsHold ? hold * 24 : 0;
+  }, [unlocked, canPop, open, needsOpen, staggerIndex]);
 
   const opensOn = unlockLabel(day.day);
 
@@ -671,13 +646,18 @@ function Door({
               Lesson {day.day} · {day.primitive}
             </p>
             {/* Lesson video, or its slot until it's cut. */}
-            {day.video ? (
-              <video
-                src={day.video}
-                controls
-                playsInline
-                preload="metadata"
-                className="aspect-video w-full rounded-md border-2 border-[#020202] bg-[#020202]"
+            {day.youtubeId ? (
+              <LessonVideo
+                youtubeId={day.youtubeId}
+                day={day.day}
+                primitive={day.primitive}
+                links={[
+                  { label: `${day.docs.label} docs`, href: day.docs.href },
+                  {
+                    label: COURSE_REPO.doorLabel,
+                    href: dayRepoHref(day.day),
+                  },
+                ]}
               />
             ) : (
               <div
@@ -724,7 +704,7 @@ function Door({
                 {day.docs.label} docs <span aria-hidden="true">→</span>
               </Link>
               <a
-                href={COURSE_REPO.href}
+                href={dayRepoHref(day.day)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-v1Label text-[13px] underline-offset-4 hover:underline"
@@ -763,89 +743,75 @@ function Door({
         </div>
       )}
 
-      {/* The door, hinged on its left edge. Clipped to its own tile, so
-          swinging open reveals the day behind it without covering the
+      {/* The door: a roll-up locker shutter. Clipped to its own tile,
+          so rolling up reveals the day behind it without covering the
           doors next to it. */}
-      <div
-        className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[20px]"
-        style={{ perspective: 1400 }}
-      >
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[20px]">
         <motion.button
           type="button"
           aria-label={
-            needsHold
-              ? `Day ${day.day} is ready. Press and hold to open.`
+            needsOpen
+              ? `Day ${day.day} is ready. Open it.`
               : unlocked
               ? `Day ${day.day}: ${day.title}`
               : `Day ${day.day}, ${day.primitive}, opens ${opensOn} at midnight Eastern`
           }
-          aria-disabled={!open && !needsHold}
+          aria-disabled={!open && !needsOpen}
           tabIndex={open ? -1 : 0}
           onClick={() => {
-            if (!open && !needsHold) setRattle((n) => n + 1);
-          }}
-          onPointerLeave={stopHold}
-          onPointerDown={startHold}
-          onPointerUp={stopHold}
-          onPointerCancel={stopHold}
-          onKeyDown={(e) => {
-            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-              e.preventDefault();
-              startHold();
+            if (open) return;
+            if (needsOpen) {
+              setOpen(true);
+              onOpened();
+            } else {
+              setRattle((n) => n + 1);
             }
           }}
-          onKeyUp={(e) => {
-            if (e.key === " " || e.key === "Enter") stopHold();
-          }}
-          // Stop the long-press menu on touch screens while holding.
-          onContextMenu={(e) => needsHold && e.preventDefault()}
           className="absolute inset-0 rounded-[20px] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-7px] focus-visible:outline-[#F7DA10]"
           style={{
             pointerEvents: open ? "none" : "auto",
-            touchAction: needsHold ? "none" : undefined,
             WebkitUserSelect: "none",
             userSelect: "none",
-            transformOrigin: "left center",
           }}
           initial={false}
           animate={
             open
               ? reduceMotion
                 ? { opacity: 0 }
-                : { rotateY: -92, opacity: 0 }
-              : { rotateY: reduceMotion ? 0 : -creak, opacity: 1 }
+                : { y: "-101%" }
+              : { y: 0, opacity: 1 }
           }
           transition={
             reduceMotion
               ? { duration: 0.2 }
-              : hold > 0
-              ? { duration: 0 }
               : open
-              ? {
-                  rotateY: { duration: 0.7, ease: [0.65, 0, 0.35, 1] },
-                  opacity: { duration: 0.2, delay: 0.5 },
-                }
+              ? { duration: 0.6, ease: [0.65, 0, 0.35, 1] }
               : { duration: 0.25 }
           }
         >
           {/* Front face, after Savannah's door design: day and number,
               lock state, the illustration breaking out of its window,
-              the teaser, the date and a pull handle. */}
+              the teaser, the date and a pull handle.
+              Today's door bounces on its bottom edge until it's
+              opened (CSS transform only). */}
           <motion.span
             key={rattle}
-            className="absolute inset-0 flex flex-col items-stretch gap-6 overflow-hidden rounded-[20px] border-[#020202] p-5 text-left text-[#020202]"
+            className={
+              "absolute inset-0 flex flex-col items-stretch gap-6 overflow-hidden rounded-[20px] border-[#020202] p-5 text-left text-[#020202]" +
+              (needsOpen ? " motion-safe:animate-shutter-bounce" : "")
+            }
             style={{
               ...DOOR_BORDER,
               backgroundColor: face.bg,
             }}
-            // A locked door rattles in its frame when tapped.
+            // A locked shutter rattles in its frame when tapped.
             animate={
-              rattle && !reduceMotion ? { x: [0, -5, 4, -2, 0] } : undefined
+              rattle && !reduceMotion ? { y: [0, -6, 0, -3, 0] } : undefined
             }
             transition={{ duration: 0.4 }}
           >
             {/* Today's door glows until it's opened. */}
-            {needsHold && !reduceMotion && (
+            {needsOpen && !reduceMotion && (
               <motion.span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-10 rounded-[16px] border-[6px]"
@@ -861,7 +827,7 @@ function Door({
                 <span className={DOOR_LABEL}>Day</span>
                 <span className={`${DOOR_LABEL} flex items-center gap-[7px]`}>
                   <LockIcon open={unlocked} />
-                  {needsHold ? "Today" : unlocked ? "Open" : "Locked"}
+                  {needsOpen ? "Today" : unlocked ? "Open" : "Locked"}
                 </span>
               </span>
               <span className="-mt-2.5 flex items-center gap-4">
@@ -900,10 +866,8 @@ function Door({
             <span className="text-[16px] leading-[1.3]">{day.teaser}</span>
 
             <span className={DOOR_LABEL}>
-              {needsHold
-                ? hold > 0
-                  ? "Keep holding…"
-                  : "Press and hold to open"
+              {needsOpen
+                ? "Click to open"
                 : countdown
                 ? `Opens in ${countdown}`
                 : unlocked
@@ -911,22 +875,12 @@ function Door({
                 : `Opens ${opensOn}`}
             </span>
 
-            {/* Pull handle. On today's door it fills while held. */}
+            {/* Pull handle. */}
             <span
               aria-hidden="true"
-              className="relative mx-auto mt-auto block h-[15px] w-[100px] shrink-0 overflow-hidden rounded-full border-2 border-[#020202]"
+              className="relative mx-auto mt-auto block h-[15px] w-[100px] shrink-0 rounded-full border-2 border-[#020202]"
               style={{ backgroundColor: HANDLE }}
-            >
-              {needsHold && (
-                <span
-                  className="absolute inset-y-0 left-0 block"
-                  style={{
-                    width: `${hold * 100}%`,
-                    backgroundColor: "#FFFFFF",
-                  }}
-                />
-              )}
-            </span>
+            />
           </motion.span>
         </motion.button>
       </div>

@@ -185,6 +185,11 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 monospace: true,
               },
               {
+                title: "step.subscribe",
+                href: "/docs/durable-execution/primitives/step-subscribe",
+                monospace: true,
+              },
+              {
                 title: "step.invoke",
                 href: "/docs/durable-execution/primitives/step-invoke",
                 monospace: true,
@@ -392,7 +397,7 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/durable-execution/guides-and-advanced/patterns",
                 children: [
                   {
-                    title: "Fan-out",
+                    title: "Fan-out and fan-in",
                     href: "/docs/durable-execution/guides-and-advanced/patterns/fan-out",
                   },
                   {
@@ -451,6 +456,14 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
               },
             ],
           },
+          {
+            title: "Troubleshooting",
+            href: "/docs/durable-execution/troubleshooting",
+          },
+          {
+            title: "FAQ",
+            href: "/docs/faq",
+          },
         ],
       },
       {
@@ -469,6 +482,14 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
             title: "Features",
             href: "/docs/sandboxes/features",
             children: [
+              {
+                title: "Run code",
+                href: "/docs/sandboxes/features/run-code",
+              },
+              {
+                title: "Exit codes and errors",
+                href: "/docs/sandboxes/features/exit-codes",
+              },
               {
                 title: "Base images",
                 href: "/docs/sandboxes/features/base-images",
@@ -514,6 +535,14 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/sandboxes/features/tools",
               },
               {
+                title: "Run-owned Sandboxes",
+                href: "/docs/sandboxes/features/run-owned",
+              },
+              {
+                title: "Reusable sandbox functions",
+                href: "/docs/sandboxes/features/sandbox-functions",
+              },
+              {
                 title: "Isolation and security",
                 href: "/docs/sandboxes/features/isolation-and-security",
               },
@@ -538,6 +567,10 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
           {
             title: "Best practices",
             href: "/docs/sandboxes/best-practices",
+          },
+          {
+            title: "Troubleshooting",
+            href: "/docs/sandboxes/troubleshooting",
           },
         ],
       },
@@ -825,6 +858,141 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
           {
             title: "Recipes",
             href: "/docs/labs/ci/recipes",
+          },
+        ],
+      },
+      {
+        title: "Inngest Agents",
+        href: "/docs/labs/agents",
+        children: [
+          {
+            title: "Overview",
+            href: "/docs/labs/agents/overview",
+          },
+          {
+            title: "Quick start",
+            href: "/docs/labs/agents/quick-start",
+          },
+          {
+            title: "Concepts",
+            children: [
+              {
+                title: "Agents",
+                href: "/docs/labs/agents/agents",
+              },
+              {
+                title: "Threads",
+                href: "/docs/labs/agents/threads",
+              },
+              {
+                title: "Inboxes",
+                href: "/docs/labs/agents/inboxes",
+              },
+              {
+                title: "Models and the loop",
+                href: "/docs/labs/agents/models",
+              },
+              {
+                title: "Tools",
+                href: "/docs/labs/agents/tools",
+              },
+              {
+                title: "Skills",
+                href: "/docs/labs/agents/skills",
+              },
+              {
+                title: "Sandboxes",
+                href: "/docs/labs/agents/sandboxes",
+              },
+              {
+                title: "Agent teams",
+                href: "/docs/labs/agents/agent-teams",
+              },
+              {
+                title: "Agent discovery",
+                href: "/docs/labs/agents/agent-discovery",
+              },
+              {
+                title: "Reliability",
+                href: "/docs/labs/agents/reliability",
+              },
+              {
+                title: "Observability",
+                href: "/docs/labs/agents/observability",
+              },
+            ],
+          },
+          {
+            title: "Guides",
+            children: [
+              {
+                title: "Project structure",
+                href: "/docs/labs/agents/structure",
+              },
+              {
+                title: "Call your tools from a sandbox",
+                href: "/docs/labs/agents/call-tools-from-sandboxes",
+              },
+              {
+                title: "Bring your own model",
+                href: "/docs/labs/agents/custom-models",
+              },
+              {
+                title: "Run on Cloudflare Workers",
+                href: "/docs/labs/agents/workers",
+              },
+            ],
+          },
+          {
+            title: "Recipes",
+            href: "/docs/labs/agents/recipes",
+            children: [
+              {
+                title: "Support assistant",
+                href: "/docs/labs/agents/recipes/support-assistant",
+              },
+              {
+                title: "Issue triage",
+                href: "/docs/labs/agents/recipes/issue-triage",
+              },
+              {
+                title: "PR reviewer",
+                href: "/docs/labs/agents/recipes/pr-reviewer",
+              },
+              {
+                title: "Coding agent",
+                href: "/docs/labs/agents/recipes/coding-agent",
+              },
+              {
+                title: "Scheduled watcher",
+                href: "/docs/labs/agents/recipes/scheduled-watcher",
+              },
+              {
+                title: "Lead and specialists",
+                href: "/docs/labs/agents/recipes/agent-teams",
+              },
+              {
+                title: "MCP assistant",
+                href: "/docs/labs/agents/recipes/mcp-assistant",
+              },
+              {
+                title: "Sandbox tools",
+                href: "/docs/labs/agents/recipes/sandbox-tools",
+              },
+            ],
+          },
+          {
+            title: "Reference",
+            children: [
+              {
+                title: "Agents",
+                href: "/docs/labs/agents/reference",
+              },
+              {
+                title: "Tools and sandboxes",
+                href: "/docs/labs/agents/reference-sandboxes",
+              },
+            ],
           },
         ],
       },

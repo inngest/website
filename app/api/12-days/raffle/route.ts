@@ -29,8 +29,11 @@ export const runtime = "nodejs";
  *
  * Sheet setup (Vercel, Sensitive): TWELVE_DAYS_RAFFLE_SHEET_ID, plus the
  * service account in sheets.ts. Optional TWELVE_DAYS_RAFFLE_SHEET_RANGE
- * (default "Entries!A:J"). Columns: submitted_at, day, name, email,
- * ref, utm_source, utm_medium, utm_campaign, anonymous_id, prize.
+ * (default "Entries!A:K"). Columns: submitted_at, day, name, email,
+ * ref, utm_source, utm_medium, utm_campaign, anonymous_id, prize,
+ * environment. Preview deployments write rows too, so the team can test
+ * the form end to end; their environment column says "preview", so
+ * filter to "production" before the draw.
  *
  * Do not rename either event without Patrick: Segment, Customer.io,
  * Attio and GTM mappings key on the names.
@@ -135,7 +138,7 @@ export async function POST(req: Request) {
   }
 
   const sheetId = process.env.TWELVE_DAYS_RAFFLE_SHEET_ID ?? "";
-  const range = process.env.TWELVE_DAYS_RAFFLE_SHEET_RANGE || "Entries!A:J";
+  const range = process.env.TWELVE_DAYS_RAFFLE_SHEET_RANGE || "Entries!A:K";
   after(() =>
     appendRow(sheetId, range, [
       new Date().toISOString(),
@@ -148,6 +151,7 @@ export async function POST(req: Request) {
       touch.first_utm_campaign ?? "",
       anonymousId,
       prize,
+      process.env.VERCEL_ENV ?? "development",
     ])
   );
 
