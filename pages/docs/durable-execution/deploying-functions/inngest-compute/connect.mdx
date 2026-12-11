@@ -1,0 +1,156 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Connect apps | Inngest compute";
+export const description = "Run Inngest connect() workers on Inngest compute: requirements, inngest.toml, how rollouts work, and how connect apps use a free account's monthly compute.";
+
+# Connect apps on Inngest compute
+
+> Run workers that stay connected to Inngest, without running servers yourself.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+A connect app is a worker that calls the SDK's [`connect()`](/docs/durable-execution/deploying-functions/connect?ref=docs-inngest-compute-connect) and keeps an outbound connection open to Inngest. Nothing on the internet can reach it, and it gets no public URL. On Inngest compute, Inngest runs the number of workers you ask for, all the time, and replaces them when you deploy a new version.
+
+If you haven't deployed an app yet, start with the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect). It uses a serve app, which is the better choice for most apps.
+
+## Before you choose connect
+
+<Callout variant="warning">
+**A connect app runs all the time, so it uses compute all the time.** On a free account, one worker uses the month's free compute in about 100 hours, a little over four days. After that, everything on Inngest compute stops until the 1st of the next month: this app, your serve apps, your Sandboxes, and deploys. When you're done with a connect app, [stop it](#stop-or-delete-a-connect-app).
+</Callout>
+
+On a free account, a running connect worker also takes the account's one app instance. While it runs, your serve apps can't start, and their steps wait. [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-connect) has the details.
+
+Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect) unless you need a worker that is always running.
+
+## Requirements
+
+- **TypeScript only, `inngest` 4.27.0 or newer.** This version reads the worker ID that Inngest sets, which Inngest uses to check each worker during a deploy. No released Go or Python SDK reads it yet, so Go and Python connect apps aren't supported on Inngest compute yet. Serve apps don't use the worker ID.
+- **Don't set `instanceId`.** Leave the worker's instance ID unset in `connect()`, so the SDK uses the one Inngest sets in `INNGEST_CONNECT_INSTANCE_ID`.
+- **Match the app ID.** The app name in `inngest.toml` must be the app ID in your SDK client. If they differ, the deploy fails.
+- **Don't set a signing key.** Inngest sets `INNGEST_SIGNING_KEY` in each worker.
+
+## Example
+
+This worker has one function. It uses the same files as the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect#2-create-an-app), with `index.js`, `Dockerfile`, and `inngest.toml` changed.
+
+`index.js`:
+
+```js
+import { Inngest } from "inngest";
+import { connect } from "inngest/connect";
+
+const inngest = new Inngest({ id: "hello-worker" });
+
+const hello = inngest.createFunction(
+  { id: "hello", triggers: [{ event: "demo/worker.hello" }] },
+  async ({ event, step }) => {
+    return await step.run("say-hi", async () => {
+      return { message: `Hello, ${event.data?.name ?? "there"}!` };
+    });
+  },
+);
+
+await connect({ apps: [{ client: inngest, functions: [hello] }] });
+console.log("hello-worker connected");
+```
+
+`Dockerfile`:
+
+```docker
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+COPY index.js ./
+CMD ["node", "index.js"]
+```
+
+`inngest.toml`:
+
+```toml
+[apps.hello-worker]
+connect = { replicas = 1 }
+```
+
+`replicas` is the number of workers. A free account can run one. Set `"name": "hello-worker"` in `package.json` too, then deploy:
+
+```bash
+npx inngest-cli@latest deploy
+```
+
+## How a deploy rolls out
+
+When the image is ready, Inngest rolls the app out to the new version:
+
+1. It starts one worker on the new version and waits until it connects and syncs.
+2. It starts the rest of the new workers in batches. For each new worker that is healthy, it stops one old worker.
+3. If a new worker doesn't connect, or fails steps more often than the old workers did, Inngest stops the rollout. The app goes back to the version that was running before, and Inngest sends an `inngest/deploy.rollout_failed` event to the environment. On a first deploy there's no earlier version, so Inngest stops the new workers.
+
+<Callout variant="warning">
+`inngest deploy` reports `is ready` when the image is ready, before the rollout finishes. A failed rollout can look like a successful deploy in the CLI. After you deploy, check that the app's workers appear on the app's page in the dashboard, or handle `inngest/deploy.rollout_failed` as shown below.
+</Callout>
+
+## Get told when a deploy fails
+
+Inngest sends two events to the environment you deploy to when a deploy doesn't come up:
+
+- `inngest/deploy.rollout_failed`: a connect app's rollout stopped.
+- `inngest/deploy.sync_failed`: a serve app didn't sync after its deploy.
+
+In each, `event.data.name` is the app name and `event.data.error` is the reason, such as `The rollout stopped at replica 1.  replica has not established a READY connection within 5m0s`.
+
+You can trigger a function on them, for example to post to Slack. Put the function in a different app from the one you deploy, so a failed deploy of that app can't stop it:
+
+```js
+export const onDeployFailed = inngest.createFunction(
+  {
+    id: "on-deploy-failed",
+    triggers: [
+      { event: "inngest/deploy.rollout_failed" },
+      { event: "inngest/deploy.sync_failed" },
+    ],
+  },
+  async ({ event, step }) => {
+    await step.run("notify", async () => {
+      // Send event.data.name and event.data.error to your team.
+    });
+  },
+);
+```
+
+## Stop or delete a connect app
+
+A connect app's workers run until you stop them. Stop the app when you want to pause it, or delete it when you're done with it. Either way, its workers stop and stop using compute, and its run history is kept.
+
+| | Stop | Delete |
+| --- | --- | --- |
+| How | In the dashboard, open the app, then select **…** and **Archive app** | Send `DELETE /v2/apps/<app>` with an API key |
+| Workers stop | Within about a minute | Within a few seconds |
+| Start it again | Select **…** and **Unarchive app**. The workers start again on the same version, usually within seconds. | Unarchive the app, then deploy it again. Unarchiving alone starts nothing. |
+
+### Delete with the API
+
+1. In the dashboard, go to **Settings**, then **API keys**, and select **Create API key**. Set its **Apps** permission to **Write**. A signing key can't delete apps.
+2. Delete the app by its app name in `inngest.toml`, here `hello-worker`:
+
+```bash
+curl -X DELETE https://api.inngest.com/v2/apps/hello-worker \
+  -H "Authorization: Bearer $INNGEST_API_KEY"
+```
+
+This works with an API key created for one environment. If your key has access to all environments, add `-H "X-Inngest-Env: production"`, or the request fails with `X-Inngest-Env header is required`.
+
+The response returns the app, marked as archived. Deleting also cancels the app's runs, including ones waiting in `step.sleep`. Only connect apps on Inngest compute can be deleted this way. For any other app, including one you deleted and then unarchived without deploying, the request fails with `Only apps that Inngest compute runs as connect apps can be deleted. Archive this app instead.` Serve apps don't need deleting: they only run while there's work. Archive a serve app instead.
+
+### Deploying an archived app
+
+While an app is archived, deploys to it fail. The rollout stops with `app "hello-worker" is archived. unarchive it to deploy it`, and the CLI still reports `is ready`, so unarchive the app before you deploy.
+
+## What's next
+
+- [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-connect) lists every setting, such as machine size.
+- [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-connect) has the common rollout errors.
+- [Connect](/docs/durable-execution/deploying-functions/connect?ref=docs-inngest-compute-connect) explains `connect()` itself, for workers you run on your own servers.

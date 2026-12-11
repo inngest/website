@@ -1,0 +1,69 @@
+import { Callout, Card, CardGroup } from "shared/Docs/mdx";
+
+export const metaTitle = "Inngest compute | Deploy apps on Inngest";
+export const description = "Inngest compute runs your Inngest app for you. Deploy a Docker image with one command, inngest deploy, and Inngest runs it and syncs its functions. In early access for select new accounts.";
+
+# Inngest compute
+
+> Deploy your Inngest app with one command. Inngest runs it for you.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+With Inngest compute, you don't need a server or a cloud account to run your functions. Run `inngest deploy` in your app's folder: the CLI builds your app's Docker image on your machine and uploads it. Inngest then runs the image and syncs its functions. Your app shows up on the **Apps** page like any other app, and its runs look the same.
+
+<Callout variant="warning">
+**Inngest functions only, no public URL.** Inngest compute runs your app's Inngest functions and nothing else. Your app gets no public URL, and nothing on the internet can reach it, so it can't host a website, an API, or a webhook endpoint. It can make outbound requests, such as to your database or another API. To start its functions from outside, [send events](/docs/events?ref=docs-inngest-compute) to Inngest.
+</Callout>
+
+```bash
+npx inngest-cli@latest deploy
+```
+
+## How it works
+
+1. **Describe your app in `inngest.toml`.** One file in your project root names the app and says how Inngest runs it.
+2. **Run `inngest deploy`.** The CLI builds a `linux/amd64` image with Docker, uploads it, and waits while Inngest prepares it.
+3. **Inngest runs your app.** It starts the app on a private network, syncs its functions, and sets your environment's signing key in the app, so you don't set any keys yourself.
+4. **Deploy again to update it.** Each deploy replaces the app's previous version.
+
+Inngest compute runs an app in one of two ways. You pick one in `inngest.toml`:
+
+| | Serve | Connect |
+| --- | --- | --- |
+| Your app | An HTTP server with the SDK's `serve()` handler. Only Inngest calls it, from inside the app's machine. | A worker that calls the SDK's `connect()` |
+| When it runs | Only while there are steps to run. It scales to zero when it's idle. | All the time, with the number of workers you set |
+| Start-up | The first step after the app is idle waits a few seconds for it to start | Workers are already running |
+| Compute usage | Only while it runs | Always, so it uses a free account's monthly compute in about four days |
+| Start with | [Quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute) | [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute) |
+
+Use serve unless you need a worker that runs all the time.
+
+## Guides
+
+<CardGroup cols={2}>
+  <Card title="Quick start" href="/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute">
+    Go from a new account to a running function in about 10 minutes.
+  </Card>
+  <Card title="Connect apps" href="/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute">
+    Run workers that stay connected to Inngest.
+  </Card>
+  <Card title="Limits and usage" href="/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute">
+    Machine sizes, the monthly free compute, and what happens when you use it up.
+  </Card>
+  <Card title="inngest deploy and inngest.toml" href="/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute">
+    Every command option and setting.
+  </Card>
+  <Card title="Troubleshooting" href="/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute">
+    Fix common errors.
+  </Card>
+</CardGroup>
+
+## Who can use it
+
+During early access, Inngest compute is available to select new accounts. Accounts created before early access began, and accounts created through the Vercel or DigitalOcean marketplace, don't have it. Before an account's first deploy, an account admin verifies it once with an email address, a US mobile number, and a US credit or debit card. The [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute#first-deploy-verify-your-account) walks through it.
+
+## Deploy somewhere else
+
+To run your app on your own servers or another host instead, see [Serve](/docs/durable-execution/deploying-functions/serve?ref=docs-inngest-compute), [Connect](/docs/durable-execution/deploying-functions/connect?ref=docs-inngest-compute), and [Platforms](/docs/durable-execution/deploying-functions/platforms?ref=docs-inngest-compute).

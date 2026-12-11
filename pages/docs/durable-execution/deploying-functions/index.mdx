@@ -36,6 +36,10 @@ There are two ways to connect your app to Inngest:
 
 Inngest functions are portable, so you can migrate between `serve()` and `connect()` as well as cloud providers.
 
+## Deploy on Inngest
+
+[Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=docs-deploying-functions) runs a `serve()` or `connect()` app for you. Describe the app in `inngest.toml`, and run `inngest deploy`. The CLI builds the app's image with Docker, and Inngest runs it and syncs its functions. It runs Inngest functions only: the app gets no public URL, so it can't serve a website or an API. It's in early access and only available to select new accounts. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). Start with the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-deploying-functions).
+
 ## Deploy on your infrastructure
 
 Your app runs the function code. Inngest triggers runs, tracks their progress, and calls back into your app when work can continue. You can host the app on AWS, Google Cloud, Vercel, Cloudflare, or another compatible runtime. [Platforms](/docs/durable-execution/deploying-functions/platforms) has guides for Vercel, Netlify, Cloudflare Pages, Render, and DigitalOcean.
