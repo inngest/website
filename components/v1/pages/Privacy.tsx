@@ -220,6 +220,10 @@ export default function Privacy() {
               </FootnoteLink>{" "}
               covers how we handle personal data in the Inngest service.
             </p>
+            <p className="text-v1-body-lg text-v1-frost/50">
+              We also use Vercel Web Analytics, which doesn&rsquo;t use cookies
+              and only counts visits in aggregate, so it runs for all visitors.
+            </p>
             <ul className="flex flex-col gap-6">
               {COOKIE_CATEGORIES.map((c) => (
                 <li key={c.name} className="flex flex-col gap-4">

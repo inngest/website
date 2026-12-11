@@ -8,6 +8,7 @@ import { getFullURL } from "src/utils/social";
 
 import "./globals.css";
 import Analytics from "@/components/Analytics";
+import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.inngest.com"),
@@ -115,6 +116,10 @@ export default function RootLayout({
           <GoogleTagManger />
           <Analytics />
         </Suspense>
+        {/* Vercel Web Analytics: cookieless, aggregate page views. Runs for
+            every visitor (no consent needed), so we keep a full traffic
+            trend even when visitors decline analytics cookies. */}
+        <VercelAnalytics />
       </body>
     </html>
   );
