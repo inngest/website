@@ -1,7 +1,7 @@
 import { Callout } from "shared/Docs/mdx";
 
 export const metaTitle = "Limits and usage | Inngest compute";
-export const description = "Inngest compute limits during early access: machine size, one app instance at a time on free accounts, 100 vCPU-hours and 100 GB-hours of free compute a month, and what stops when you reach them.";
+export const description = "Inngest compute limits during early access: machine size, one app instance at a time on free accounts, 100 vCPU-hours and 100 GiB-hours of free compute a month, and what stops when you reach them.";
 
 # Limits and usage
 
@@ -15,9 +15,9 @@ export const description = "Inngest compute limits during early access: machine 
 
 | Limit | Free account |
 | --- | --- |
-| Machine size | 1 vCPU and 1 GB of memory for each app instance. You can't choose a larger size. |
+| Machine size | 1 vCPU and 1 GiB of memory for each app instance. You can't choose a larger size. |
 | App instances | One at a time, shared by all your apps. A serve app's running copy and each connect worker are one instance each. |
-| Monthly compute | 100 vCPU-hours and 100 GB-hours, shared by hosted apps, [Sandboxes](/docs/sandboxes?ref=docs-inngest-compute-limits), and deploy builds |
+| Monthly compute | 100 vCPU-hours and 100 GiB-hours, shared by hosted apps, [Sandboxes](/docs/sandboxes?ref=docs-inngest-compute-limits), and deploy builds |
 | Reset | 00:00 UTC on the 1st of each month |
 | Disk | 10 GiB for each instance |
 | Image platform | `linux/amd64`. `inngest deploy` builds for it on any machine. |
@@ -30,7 +30,7 @@ A running connect worker keeps the account's one instance. While it runs, your s
 
 ### Monthly compute
 
-Hosted apps, Sandboxes, and the builds Inngest runs for your deploys all count toward the same 100 vCPU-hours and 100 GB-hours a month. At the free size, 1 vCPU and 1 GB, an instance uses both at the same rate: one hour of running uses one vCPU-hour and one GB-hour.
+Hosted apps, Sandboxes, and the builds Inngest runs for your deploys all count toward the same 100 vCPU-hours and 100 GiB-hours a month. At the free size, 1 vCPU and 1 GiB, an instance uses both at the same rate: one hour of running uses one vCPU-hour and one GiB-hour.
 
 How long that lasts depends on how your apps run:
 
@@ -45,7 +45,7 @@ A connect worker uses the month's free compute in about four days. After that, y
 
 ### When you reach the limit
 
-When an account uses 100 vCPU-hours or 100 GB-hours in a month, everything on Inngest compute stops until the 1st of the next month at 00:00 UTC:
+When an account uses 100 vCPU-hours or 100 GiB-hours in a month, everything on Inngest compute stops until the 1st of the next month at 00:00 UTC:
 
 - Inngest stops running app instances and Sandboxes.
 - Steps for hosted apps can't run. Steps for a serve app fail instead of waiting.
