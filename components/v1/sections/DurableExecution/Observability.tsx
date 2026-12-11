@@ -147,7 +147,7 @@ function DashboardPanel() {
       {playing ? (
         <iframe
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube.com/embed/${OBSERVABILITY_VIDEO_ID}?autoplay=1&rel=0`}
+          src={`https://www.youtube-nocookie.com/embed/${OBSERVABILITY_VIDEO_ID}?autoplay=1&rel=0`}
           title="Observability by default — Inngest"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
