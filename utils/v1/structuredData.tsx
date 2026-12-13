@@ -124,6 +124,53 @@ export function pageSchemas({
   ];
 }
 
+export interface ArticleSchemaInput {
+  path: string;
+  headline: string;
+  description?: string;
+  datePublished?: string;
+  dateModified?: string;
+  image?: string;
+  /** Person names. With none, the article is credited to Inngest. */
+  authors?: string[];
+  type?: "Article" | "BlogPosting";
+}
+
+/**
+ * Article node tied to the page and to the Inngest Organization by @id, so
+ * the post resolves to the same company as the rest of the site.
+ */
+export function articleSchema({
+  path,
+  headline,
+  description,
+  datePublished,
+  dateModified,
+  image,
+  authors = [],
+  type = "Article",
+}: ArticleSchemaInput): Schema {
+  const url = `${HOST}${path}`;
+  return {
+    "@type": type,
+    "@id": `${url}#article`,
+    headline,
+    ...(description ? { description } : {}),
+    ...(image ? { image: [image] } : {}),
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ?? datePublished
+      ? { dateModified: dateModified ?? datePublished }
+      : {}),
+    url,
+    mainEntityOfPage: { "@id": `${url}#webpage` },
+    author:
+      authors.length > 0
+        ? authors.map((name) => ({ "@type": "Person", name }))
+        : { "@id": ORGANIZATION_ID },
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+}
+
 export interface FaqSchemaInput {
   question: string;
   answer: string;
