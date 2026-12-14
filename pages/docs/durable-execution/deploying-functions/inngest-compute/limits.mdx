@@ -52,7 +52,7 @@ When an account uses 100 vCPU-hours or 100 GiB-hours in a month, everything on I
 - New deploys and new Sandboxes are refused with this error:
 
 ```text
-compute_allowance_used: This account has used its free compute allowance for the month: 100 vCPU-hours and 100 GB-hours, shared by apps, sandboxes and builds. It resets on January 1 at 00:00 UTC.
+This account has used its free compute allowance for the month: 100 vCPU-hours and 100 GB-hours, shared by apps, sandboxes and builds. It resets on January 1 at 00:00 UTC.
 ```
 
 Inngest checks usage every few minutes, so an account can go a few minutes past the limit before it stops. On the 1st, serve apps start again on their next step, and Inngest starts connect workers again within a few minutes. You don't need to deploy again.
@@ -65,10 +65,10 @@ Limits for paid plans aren't final during early access. See [pricing](/pricing?r
 
 `spec` in `inngest.toml` sets the machine for each instance. When you leave it out, Inngest uses 1 vCPU and 2048 MiB, or your plan's largest size if that's smaller. On a free account, that's 1 vCPU and 1024 MiB.
 
-A `spec` above your plan's limit fails the deploy with `machine_size_not_allowed`, and the error states your limit:
+A `spec` above your plan's limit fails the deploy, and the error states your limit. On a free account, `spec = { cpu = 2, memory = 4096 }` fails with:
 
 ```text
-machine_size_not_allowed: ... spec of 2 vCPU and 4096 MiB exceeds this account's limit of 1 vCPU and 1024 MiB per instance; lower spec in inngest.toml or upgrade your plan
+spec.cpu = 2 and spec.memory = 4096 are more than this account allows, which is 1 vCPU and 1024 MiB of memory per instance; lower spec in inngest.toml or upgrade your plan
 ```
 
 Lower `spec` or remove it.

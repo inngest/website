@@ -24,7 +24,7 @@ npx inngest-cli@latest deploy
 ## How it works
 
 1. **Describe your app in `inngest.toml`.** One file in your project root names the app and says how Inngest runs it.
-2. **Run `inngest deploy`.** The CLI builds a `linux/amd64` image with Docker, uploads it, and waits while Inngest prepares it.
+2. **Run `inngest deploy`.** The CLI builds a `linux/amd64` image with Docker, uploads it, and waits until Inngest has built it. For a serve app, it also waits until the app's functions sync.
 3. **Inngest runs your app.** It starts the app on a private network, syncs its functions, and sets your environment's signing key in the app, so you don't set any keys yourself.
 4. **Deploy again to update it.** Each deploy replaces the app's previous version.
 

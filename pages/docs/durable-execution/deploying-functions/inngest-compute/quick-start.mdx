@@ -134,33 +134,35 @@ From the `hello-compute` folder, run:
 npx inngest-cli@latest deploy
 ```
 
-The CLI builds the image with Docker, uploads it, and waits while Inngest prepares it. The output looks like this:
+The CLI builds the image with Docker, uploads it, waits while Inngest builds it, and then waits until Inngest has started your app and synced its functions. The output looks like this:
 
 ```text
 Building app hello-compute from ./Dockerfile...
 
 (Docker's build output)
-
 Exporting image inngest-deploy:hello-compute-3f2a9c1d8e7b6a50...
 
-Uploading app hello-compute (52614144 bytes) for deploy 5b1e0c7a-...
+Uploading app hello-compute (149584384 bytes) for deploy 5b1e0c7a-...
 
 Inngest is building app hello-compute in deploy 5b1e0c7a-...
+  still waiting (30s)
 
-Deploy 5b1e0c7a-... is ready.  Artifact digest sha256:...
-Inngest now starts the app and syncs its functions.  A failed sync sends an inngest/deploy.sync_failed event.
+Built.  Inngest is starting app hello-compute to sync its functions...
+
+App hello-compute is synced and ready to run functions.
+See the sync at https://app.inngest.com/env/production/apps/hello-compute/syncs?sync-id=...
 ```
 
 - The first build takes the longest. The CLI builds for `linux/amd64`, so it's slower on an Apple silicon Mac.
-- The CLI prints nothing while it uploads and while Inngest prepares the image. That's normal.
-- After `is ready`, Inngest starts your app once to sync its functions. That takes a few seconds.
+- While it waits, the CLI prints `still waiting` every 30 seconds. That's normal.
+- When the command ends with `is synced and ready to run functions`, your function is ready to run. If the sync fails, the command fails with `app hello-compute did not sync:` and the reason. See [Troubleshooting](/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute-quick-start#the-app-doesn-t-sync).
 
 ### First deploy: verify your account
 
 If your account isn't verified yet, the deploy stops after the build with a link:
 
 ```text
-create deploy: POST /deploys/hello-compute: 403 Forbidden: verification_required: This account must be verified before it can use compute or sandboxes. Verify at https://app.inngest.com/verify?account_id=...
+This account must be verified before it can use compute or sandboxes. Verify at https://app.inngest.com/verify?account_id=...
 ```
 
 Open the link while signed in as an account admin, and complete three checks:
@@ -173,7 +175,7 @@ Each phone number and card can verify one account. If you can't verify with a US
 
 Then run `npx inngest-cli@latest deploy` again. Docker reuses the image it already built, so the second deploy is faster.
 
-If you see `compute_not_available` instead, your account isn't in early access yet. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+If you see `Compute early access isn't available for this account yet` instead, your account isn't in early access yet. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 
 ## 4. Run your function
 

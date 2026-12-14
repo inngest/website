@@ -11,7 +11,7 @@ export const description = "Reference for inngest deploy and inngest.toml: deplo
 **Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
-This page describes Inngest CLI v1.53.0. Run `npx inngest-cli@latest deploy --help` to see the options of the version you have.
+This page describes Inngest CLI v1.56.0. Run `npx inngest-cli@latest deploy --help` to see the options of the version you have.
 
 ## inngest deploy
 
@@ -23,9 +23,11 @@ npx inngest-cli@latest deploy [app...] [-- docker build args]
 
 1. Builds the app's Dockerfile for `linux/amd64` with Docker. The current folder is the Docker build context.
 2. Uploads the image to Inngest.
-3. Waits while Inngest prepares the image, and prints `Deploy <id> is ready` when it's done.
+3. Waits while Inngest builds the image.
+4. For a serve app, waits while Inngest starts the app and syncs its functions, then prints `App <name> is synced and ready to run functions.` and a link to the sync. If the sync fails, the command fails with `app <name> did not sync:` and the reason.
+5. For a connect app, prints `Deploy <id> of app <name> is ready.  Inngest is starting its workers.` Inngest then rolls the app out to the new version. The CLI doesn't wait for the rollout.
 
-After that, Inngest starts a serve app and syncs its functions, or rolls a connect app out to the new version. The CLI doesn't wait for this step. Stopping the CLI with Ctrl-C after the upload doesn't stop the deploy.
+While it waits, the CLI prints `still waiting` every 30 seconds. After 45 minutes it stops waiting, and Inngest may still finish the deploy. Stopping the CLI with Ctrl-C after the upload doesn't stop the deploy either.
 
 Log in with `npx inngest-cli@latest login` first. If you gave the login access to one environment, deploys go to that environment. If you gave it access to all environments, set `INNGEST_ENV` to the environment to deploy to, such as `INNGEST_ENV=production`. Without it, the deploy fails with `X-Inngest-Env header is required`.
 
@@ -50,12 +52,12 @@ You name apps when the file has more than one.
 
 - **A person logs in once.** `inngest deploy` only uses a login from `inngest login`. It doesn't accept `INNGEST_API_KEY` or a signing key, so a fully automated CI deploy isn't possible yet. Run `npx inngest-cli@latest login --no-browser`, which prints a link and a code for a person to approve.
 - **No credential store.** In a container or sandbox without a keychain, add `--insecure-storage` to the login command. The CLI then keeps the login in a plain-text file that only your user can read.
-- **A person verifies the account.** Verification needs a person's phone and card. If a deploy fails with `verification_required`, pass the link in the error to an account admin, then deploy again once they're done.
+- **A person verifies the account.** Verification needs a person's phone and card. If a deploy fails with `This account must be verified`, pass the link in the error to an account admin, then deploy again once they're done.
 - **Docker must be running** on the machine that runs `inngest deploy`.
 - **No questions are asked.** Without a terminal, `inngest deploy` doesn't offer to write `inngest.toml`. Run `npx inngest-cli@latest deploy example-config > inngest.toml`, then set the app name to your SDK client's app ID and set `serve` or `connect` to match your app.
 - **Set the environment.** If the login has access to all environments, set `INNGEST_ENV=production`, or the environment you deploy to.
 - **Errors go to standard output.** The CLI prints errors to standard output, not standard error, and exits with status 1. Check the exit status, not standard error.
-- **Exit status 0 doesn't mean a connect app is running.** The CLI exits before a connect rollout finishes. Check for an `inngest/deploy.rollout_failed` event after you deploy.
+- **Exit status 0 means a serve app synced.** For a connect app, it doesn't mean the app is running: the CLI exits before a connect rollout finishes. Check for an `inngest/deploy.rollout_failed` event after you deploy.
 
 For example, once a person has logged in and the account is verified, deploy the apps in an existing `inngest.toml` with:
 
@@ -82,7 +84,7 @@ Each app sets exactly one of `serve` or `connect`.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `serve.port` | A port the image exposes | The port your app listens on inside its machine. Inngest uses it to deliver steps. It isn't reachable from the internet. |
+| `serve.port` | Inngest tries each port your app listens on | The port your app listens on inside its machine. Inngest uses it to deliver steps. It isn't reachable from the internet. |
 | `serve.path` | `/api/inngest` | The path of your `serve()` endpoint, such as `/api/inngest`. No query or fragment. |
 | `connect.replicas` | `1` | The number of connect workers. At least 1. |
 | `dockerfile` | `./Dockerfile` | The Dockerfile to build, relative to `inngest.toml`. |
