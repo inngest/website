@@ -174,11 +174,21 @@ function transformJsxElement(node: MdxJsxElement): RootContent[] | null {
   if (["Note", "Tip", "Warning", "Info", "Callout"].includes(name)) {
     const textContent = toString(node).trim();
     if (!textContent) return [];
-    return [
-      blockquote([
-        paragraph([strong([text(`${name}:`)]), text(` ${textContent}`)])
-      ])
-    ];
+    const label = strong([text(`${name}:`)]);
+    // Inline use (rare): keep the old flattened form.
+    if (node.type === "mdxJsxTextElement") {
+      return [blockquote([paragraph([label, text(` ${textContent}`)])])];
+    }
+    // Keep the callout's own Markdown, so links, inline code and lists
+    // survive, and put the label at the start of its first paragraph.
+    const children = [...node.children] as RootContent[];
+    const first = children[0];
+    if (first?.type === "paragraph") {
+      children[0] = { ...first, children: [label, text(" "), ...first.children] };
+    } else {
+      children.unshift(paragraph([label]));
+    }
+    return [blockquote(children)];
   }
 
   // Card component

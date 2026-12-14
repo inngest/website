@@ -44,6 +44,15 @@ Some content here.`;
     assert.ok(result.includes("This is important information."));
   });
 
+  it("should keep links and inline code inside callouts", async () => {
+    const input = `<Callout>
+Run \`npx skills add inngest/inngest-skills\`, then see [AI and MCP](/docs/ai-dev-tools).
+</Callout>`;
+    const result = await convertMdxToMarkdown(input);
+    assert.ok(result.includes("> **Callout:** Run `npx skills add inngest/inngest-skills`"));
+    assert.ok(result.includes("[AI and MCP](/docs/ai-dev-tools)"));
+  });
+
   it("should convert Warning components to blockquotes", async () => {
     const input = `<Warning>Be careful!</Warning>`;
     const result = await convertMdxToMarkdown(input);

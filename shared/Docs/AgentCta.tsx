@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { refLinkProps } from "@/utils/v1/ref";
+import { a as DocsLink } from "./mdx";
 import { AGENT_DOCS, DOCS_AGENT_CTA_REF } from "shared/agentSetup";
 
 const link = (path: string) => `${path}?ref=${DOCS_AGENT_CTA_REF}`;
@@ -20,8 +18,8 @@ export function DocsAgentCta() {
     <p className="mt-10 border-t border-slate-900/5 pt-6 text-sm text-subtle dark:border-white/5">
       <strong className="text-basis">Using a coding agent?</strong> Install the
       Inngest{" "}
-      <Link {...refLinkProps(link(AGENT_DOCS.skills))}>plugin or skills</Link>,
-      or connect <Link {...refLinkProps(link(AGENT_DOCS.mcp))}>Inngest MCP</Link>,
+      <DocsLink href={link(AGENT_DOCS.skills)}>plugin or skills</DocsLink>, or
+      connect <DocsLink href={link(AGENT_DOCS.mcp)}>Inngest MCP</DocsLink>,
       so your agent can write, run, and debug Inngest functions.
     </p>
   );
