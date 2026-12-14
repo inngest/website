@@ -34,7 +34,7 @@ Use a [serve app](/docs/durable-execution/deploying-functions/inngest-compute/qu
 
 ## Example
 
-This worker has one function. It uses the same files as the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect#2-create-an-app), with `index.js`, `Dockerfile`, and `inngest.toml` changed.
+This worker has one function. It uses the same files as the [quick start](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-connect#1-create-an-app), with `index.js`, `Dockerfile`, and `inngest.toml` changed.
 
 `index.js`:
 
@@ -139,7 +139,7 @@ Delete the app by its app name in `inngest.toml`, here `hello-worker`:
 npx inngest-cli@latest api --prod delete-app hello-worker
 ```
 
-This uses your `inngest login`. Keep `--prod`: without it, `inngest api` sends the request to the local Dev Server. If your login has access to all environments, add `--env production` after `--prod`.
+This uses the CLI's login. If you logged in through `inngest deploy`, that login may not allow deleting apps. If the command is refused, run `npx inngest-cli@latest login --force`, give the login access to apps, and run it again. Keep `--prod`: without it, `inngest api` sends the request to the local Dev Server. If your login has access to all environments, add `--env production` after `--prod`.
 
 ### Delete with the API
 
