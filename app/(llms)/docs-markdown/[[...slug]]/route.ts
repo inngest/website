@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { formatSnippetFileContent } from "@/mdx/utils/snippet.mjs";
 import { convertMdxToMarkdown } from "@/mdx/utils/mdx-to-markdown";
+import { docsAgentCtaMarkdown } from "shared/agentSetup";
 import {
   permanentRedirects,
   resolveDocsPath,
@@ -149,9 +150,19 @@ export async function GET(
     const contentWithSnippets = inlineSnippets(content);
     const contentWithMarkdownURLs =
       convertDocsURLsToMarkdownURLs(contentWithSnippets);
-    const processedContent = await convertMdxToMarkdown(
-      contentWithMarkdownURLs
-    );
+    const converted = await convertMdxToMarkdown(contentWithMarkdownURLs);
+    // Same agent line as the HTML docs page (shared/Docs/AgentCta.tsx), left
+    // off the docs index and the AI dev tools pages it links to.
+    const processedContent =
+      sanitizedPath === "" || sanitizedPath.startsWith("ai-dev-tools")
+        ? converted
+        : `${converted.trimEnd()}\n\n---\n\n${docsAgentCtaMarkdown(
+            (docsPath) =>
+              `${process.env.NEXT_PUBLIC_HOST}/docs-markdown${docsPath.replace(
+                /^\/docs/,
+                ""
+              )}`
+          )}\n`;
 
     // No canonical Link header here on purpose: middleware.ts emits one for
     // every request, so setting a second produced two rel="canonical" values.
