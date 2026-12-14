@@ -3,11 +3,11 @@
 import { useState, type FormEvent } from "react";
 import Button from "@/components/v1/Button";
 import { SelectField, TextField, TextareaField } from "@/components/v1/forms";
-import { analytics } from "@/utils/segment";
 import { SIGN_UP_URL } from "@/components/v1/nav-config";
 import { calculateSpamScore } from "@/utils/v1/contactSubmit";
 import { appendRef, refLinkProps } from "@/utils/v1/ref";
 import { getPageRef } from "@/utils/v1/refHandoff";
+import { attributionAllowed, submitForm } from "@/utils/v1/formSubmit";
 import { readFirstTouch } from "src/shared/firstTouch";
 import { FORM_TYPE } from "src/components/ContactForm.constants";
 import {
@@ -26,7 +26,6 @@ import {
 const EVENT_NAME = "website/startup-program.submitted";
 const EVENT_VERSION = "2026-11-02.1";
 const GTM_EVENT_NAME = "Startup Program Form Submitted";
-const CONTACT_KEY = process.env.NEXT_PUBLIC_INNGEST_KEY;
 const DEBUG = process.env.NEXT_PUBLIC_HOST?.match(/localhost/) ? true : false;
 
 type Status = "idle" | "sending" | "sent" | "rejected";
@@ -79,8 +78,10 @@ export default function StartupForm() {
       return;
     }
 
-    const ref = getPageRef()?.ref ?? "";
-    const firstTouch = readFirstTouch();
+    // Attribution (ref, first touch) only with Marketing consent.
+    const tracking = attributionAllowed();
+    const ref = tracking ? getPageRef()?.ref ?? "" : "";
+    const firstTouch = tracking ? readFirstTouch() : null;
 
     const application = {
       company,
@@ -98,8 +99,13 @@ export default function StartupForm() {
     };
 
     try {
-      await window.Inngest.event(
-        {
+      // Delivered from the server (app/api/forms/submit), so the
+      // application arrives whatever the visitor chose in the cookie banner.
+      // Segment: no identify, as this is an unauthenticated submission.
+      // Company fields are included so the Attio mapping can key off
+      // `form_type: "startup_lead"`.
+      const delivered = await submitForm({
+        inngest: {
           name: EVENT_NAME,
           data: {
             email,
@@ -113,33 +119,32 @@ export default function StartupForm() {
           user: { email, name },
           v: EVENT_VERSION,
         },
-        { key: CONTACT_KEY }
-      );
-
-      // Segment (no identify — unauthenticated submission). Company fields
-      // are included so an Attio destination mapping can key off
-      // `form_type: "startup_lead"`.
-      analytics.track("Form Submitted", {
-        email,
-        form_type: FORM_TYPE.STARTUP_LEAD_FORM,
-        name,
-        how_did_you_hear_about_us: survey,
-        what_can_we_help_you_with: message,
-        form_source: "website",
-        ref,
-        submitted_company_name: company,
-        company_website: website,
-        inngest_account_email: accountEmail,
-        founded_year: foundedYear,
-        headcount,
-        funding_stage: fundingStage,
-        total_raised: raised,
-        investor_or_accelerator: investor,
-        linkedin_url: linkedinUrl,
-        github_url: githubUrl,
-        crunchbase_url: crunchbaseUrl,
-        ...(firstTouch || {}),
+        segment: {
+          event: "Form Submitted",
+          properties: {
+            email,
+            form_type: FORM_TYPE.STARTUP_LEAD_FORM,
+            name,
+            how_did_you_hear_about_us: survey,
+            what_can_we_help_you_with: message,
+            form_source: "website",
+            ref,
+            submitted_company_name: company,
+            company_website: website,
+            inngest_account_email: accountEmail,
+            founded_year: foundedYear,
+            headcount,
+            funding_stage: fundingStage,
+            total_raised: raised,
+            investor_or_accelerator: investor,
+            linkedin_url: linkedinUrl,
+            github_url: githubUrl,
+            crunchbase_url: crunchbaseUrl,
+            ...(firstTouch || {}),
+          },
+        },
       });
+      if (!delivered) throw new Error("Application not delivered");
 
       // GTM
       window.dataLayer?.push({
