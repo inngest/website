@@ -12,7 +12,7 @@ When engineering teams need background jobs, they reach for a queue (BullMQ, [Ce
 
 But what happens when the jobs get more complex? Someone adds a polling loop for a job that needs to wait. Or an LLM call times out on retry and runs twice, billing you for the same tokens twice. To accommodate these changes, you start building more infrastructure around your queue just to keep things moving.
 
-That's when it's time to start thinking about durable execution. Not instead of queues, but in support of them. In this guide I'll share the scenarios when queues alone still work, and when it's time to add job distribution, concurrency, retries, backpressure… and a guarantee of completion.
+That's when it's time to start thinking about [durable execution](/blog/what-is-workflow-orchestration?ref=blog-when-a-queue-isnt-enough). Not instead of queues, but in support of them. In this guide I'll share the scenarios when queues alone still work, and when it's time to add job distribution, concurrency, retries, backpressure… and a guarantee of completion.
 
 ## **What's the difference between a queue and a durable execution platform?**
 

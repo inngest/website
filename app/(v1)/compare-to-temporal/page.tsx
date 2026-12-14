@@ -2,8 +2,10 @@ import { type Metadata } from "next";
 import { generateMetadata } from "src/utils/social";
 
 import CompareToTemporal from "@/components/v1/pages/CompareToTemporal";
+import { FAQS } from "@/components/v1/sections/CompareTemporal/Faq";
 import {
   JsonLdScript,
+  faqSchema,
   pageSchemas,
   schemaGraph,
 } from "@/utils/v1/structuredData";
@@ -18,7 +20,8 @@ const structuredData = schemaGraph(
     title,
     description,
     crumb: "Inngest vs Temporal",
-  })
+  }),
+  faqSchema("/compare-to-temporal", FAQS)
 );
 
 export const metadata: Metadata = generateMetadata({

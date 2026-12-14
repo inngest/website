@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Button from "@/components/v1/Button";
 import { TextField, TextareaField } from "@/components/v1/forms";
-import { analytics } from "@/utils/segment";
+import { attributionAllowed, submitForm } from "@/utils/v1/formSubmit";
 import { readFirstTouch } from "src/shared/firstTouch";
 import { getPageRef } from "@/utils/v1/refHandoff";
 import { FORM_TYPE } from "src/components/ContactForm.constants";
@@ -16,7 +16,6 @@ import { FORM_TYPE } from "src/components/ContactForm.constants";
 // (`/landing/ai`, `/landing/durable-workflows`).
 const EVENT_NAME = "website/yc-deal.submitted";
 const EVENT_VERSION = "2025-11-06.1";
-const CONTACT_KEY = process.env.NEXT_PUBLIC_INNGEST_KEY;
 const DEBUG = process.env.NEXT_PUBLIC_HOST?.match(/localhost/) ? true : false;
 
 function isGibberish(str: string): boolean {
@@ -99,12 +98,17 @@ export default function YCForm() {
     }
 
     // URL `?ref=` first, then a ref handed off by a tracked link click.
-    const ref = getPageRef()?.ref ?? "";
-    const firstTouch = readFirstTouch();
+    // Attribution (ref, first touch) only with Marketing consent.
+    const tracking = attributionAllowed();
+    const ref = tracking ? getPageRef()?.ref ?? "" : "";
+    const firstTouch = tracking ? readFirstTouch() : null;
 
     try {
-      await window.Inngest.event(
-        {
+      // Delivered from the server (app/api/forms/submit), so the lead
+      // arrives whatever the visitor chose in the cookie banner. Segment:
+      // no identify, as this is an unauthenticated submission.
+      const delivered = await submitForm({
+        inngest: {
           name: EVENT_NAME,
           data: {
             email,
@@ -118,20 +122,21 @@ export default function YCForm() {
           user: { email, name },
           v: EVENT_VERSION,
         },
-        { key: CONTACT_KEY },
-      );
-
-      // Segment (no identify — unauthenticated submission).
-      analytics.track("Form Submitted", {
-        email,
-        form_type: FORM_TYPE.YC_LEAD_FORM,
-        name,
-        how_did_you_hear_about_us: survey,
-        what_can_we_help_you_with: message,
-        form_source: "website",
-        ref,
-        ...(firstTouch || {}),
+        segment: {
+          event: "Form Submitted",
+          properties: {
+            email,
+            form_type: FORM_TYPE.YC_LEAD_FORM,
+            name,
+            how_did_you_hear_about_us: survey,
+            what_can_we_help_you_with: message,
+            form_source: "website",
+            ref,
+            ...(firstTouch || {}),
+          },
+        },
       });
+      if (!delivered) throw new Error("Form submission not delivered");
 
       // GTM
       window.dataLayer?.push({

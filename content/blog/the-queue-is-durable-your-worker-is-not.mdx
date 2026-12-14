@@ -15,7 +15,7 @@ But what happens when `us-east-2` runs into issues: network failover, scaling de
 
 ## Why durable execution doesn't make your workers highly available
 
-A durable queue does not make your app highly available. [Durability and availability are different promises](/blog/when-a-queue-isnt-enough?ref=blog-the-queue-is-durable-your-worker-is-not). A durable queue persists every step result, retries what fails, and [resumes a run on whatever infrastructure is available](/blog/principles-of-durable-execution?ref=blog-the-queue-is-durable-your-worker-is-not). That's the "nothing gets lost" guarantee, and it holds. What it doesn't guarantee is _when_ the work runs or _whether your worker finishes it_.
+A durable queue does not make your app highly available. [Durability and availability are different promises](/blog/when-a-queue-isnt-enough?ref=blog-the-queue-is-durable-your-worker-is-not). [A durable queue persists every step result](/blog/what-is-workflow-orchestration?ref=blog-the-queue-is-durable-your-worker-is-not), retries what fails, and [resumes a run on whatever infrastructure is available](/blog/principles-of-durable-execution?ref=blog-the-queue-is-durable-your-worker-is-not). That's the "nothing gets lost" guarantee, and it holds. What it doesn't guarantee is _when_ the work runs or _whether your worker finishes it_.
 
 There are two sides to every incident: the platform not running your function, or your worker not finishing it. This post is about the second side. Assume the platform is up. The failures that remain are yours, and they come in a short list:
 

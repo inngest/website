@@ -1,4 +1,4 @@
-import { analytics } from "@/utils/segment";
+import { attributionAllowed, submitForm } from "@/utils/v1/formSubmit";
 import { readFirstTouch } from "src/shared/firstTouch";
 import { getPageRef } from "@/utils/v1/refHandoff";
 
@@ -19,8 +19,6 @@ const GTM_EVENT_NAMES: Partial<Record<FormType, string>> = {
 
 export const SAVVYCAL_DEMO_URL =
   "https://savvycal.com/inngest/demo?utm_medium=website&utm_source=contact-page";
-
-const CONTACT_KEY = process.env.NEXT_PUBLIC_INNGEST_KEY;
 
 function isGibberish(str: string): boolean {
   if (!str || str.length < 8) return false;
@@ -107,58 +105,53 @@ export async function submitContactForm(
     return { ok: false, reason: "spam" };
   }
 
-  const ref = readRef();
+  // Attribution (ref, first touch) only with Marketing consent.
+  const tracking = attributionAllowed();
+  const ref = tracking ? readRef() : "";
+  const firstTouch = tracking ? readFirstTouch() : null;
 
-  try {
-    if (typeof window !== "undefined" && window.Inngest?.event) {
-      await window.Inngest.event(
-        {
-          name: CONTACT_EVENT_NAME,
-          data: { email, name, message, survey, company, interest, ref },
-          user: { email, name },
-          v: CONTACT_EVENT_VERSION,
-        },
-        { key: CONTACT_KEY }
-      );
-    } else if (!CONTACT_KEY) {
-      console.warn(
-        "[contactSubmit] NEXT_PUBLIC_INNGEST_KEY not set — event not sent."
-      );
-    }
-  } catch (err) {
-    console.warn("[contactSubmit] Inngest event failed", err);
+  const isSalesLead = formType === FORM_TYPE.SALES_LEAD_FORM;
+  const segmentEventName = isSalesLead
+    ? "Contact Sales Form Submitted"
+    : "Form Submitted";
+
+  // Delivered from the server (app/api/forms/submit), so the lead arrives
+  // whatever the visitor chose in the cookie banner.
+  const delivered = await submitForm({
+    inngest: {
+      name: CONTACT_EVENT_NAME,
+      data: { email, name, message, survey, company, interest, ref },
+      user: { email, name },
+      v: CONTACT_EVENT_VERSION,
+    },
+    segment: {
+      event: segmentEventName,
+      properties: {
+        email,
+        name,
+        form_type: formType,
+        how_did_you_hear_about_us: survey,
+        what_can_we_help_you_with: message,
+        form_source: "website",
+        ref,
+        // Sales-lead-specific fields for Attio / CIO destination mappings.
+        ...(isSalesLead
+          ? {
+              lead_source: "contact_form",
+              submitted_company_name: company,
+            }
+          : {}),
+        ...(firstTouch || {}),
+      },
+    },
+  });
+  if (!delivered) {
+    console.warn("[contactSubmit] form submission not delivered");
   }
 
-  const firstTouch = readFirstTouch();
-
-  try {
-    const isSalesLead = formType === FORM_TYPE.SALES_LEAD_FORM;
-    const segmentEventName = isSalesLead
-      ? "Contact Sales Form Submitted"
-      : "Form Submitted";
-    analytics.track(segmentEventName, {
-      email,
-      name,
-      form_type: formType,
-      how_did_you_hear_about_us: survey,
-      what_can_we_help_you_with: message,
-      form_source: "website",
-      ref,
-      // Sales-lead-specific fields for Attio / CIO destination mappings.
-      ...(isSalesLead
-        ? {
-            lead_source: "contact_form",
-            submitted_company_name: company,
-          }
-        : {}),
-      ...(firstTouch || {}),
-    });
-    const gtmName = GTM_EVENT_NAMES[formType];
-    if (gtmName && typeof window !== "undefined") {
-      window.dataLayer?.push({ event: gtmName, ref, survey, ...(firstTouch || {}) });
-    }
-  } catch (err) {
-    console.warn("[contactSubmit] analytics failed", err);
+  const gtmName = GTM_EVENT_NAMES[formType];
+  if (gtmName && typeof window !== "undefined") {
+    window.dataLayer?.push({ event: gtmName, ref, survey, ...(firstTouch || {}) });
   }
 
   return { ok: true };

@@ -515,6 +515,12 @@ module.exports = {
         "v1-wipe": "cubic-bezier(0.7, 0, 0.15, 1)",
       },
       keyframes: {
+        // 12 Days: the yellow frame around a lesson video breathes, to
+        // say "tap to watch".
+        "lesson-glow": {
+          "0%, 100%": { opacity: "1", boxShadow: "inset 0 0 0 0 #F7DA10" },
+          "50%": { opacity: "0.55", boxShadow: "inset 0 0 0 4px #F7DA10" },
+        },
         // Annotated code: note pills glow in turn every few seconds until
         // the reader opens a note; note cards fade in.
         "ac-pulse": {
@@ -532,6 +538,49 @@ module.exports = {
           "0%, 100%": { transform: "rotate(-4deg)" },
           "50%": { transform: "rotate(4deg)" },
         },
+        // 12 Days: the Day 0 door's "Start here" sticker rests, then gives
+        // a quick wiggle every few seconds. Transform only, so it stays on
+        // the compositor.
+        "start-here": {
+          "0%, 62%, 100%": { transform: "rotate(-3deg) scale(1)" },
+          "68%": { transform: "rotate(4deg) scale(1.1)" },
+          "74%": { transform: "rotate(-6deg) scale(1.1)" },
+          "80%": { transform: "rotate(3deg) scale(1.05)" },
+          "86%": { transform: "rotate(-3deg) scale(1)" },
+        },
+        // 12 Days: the Day 0 door rests a crack open (swung away from the
+        // viewer, so a sliver of what's behind shows) and creaks wider on
+        // the same beat as the "Start here" wiggle. Transform only.
+        // 12 Days: the arrow on "Get started with Day 0 →" after signing up.
+        "nudge-right": {
+          "0%, 100%": { transform: "translateX(0)" },
+          "50%": { transform: "translateX(5px)" },
+        },
+        // 12 Days: the hero candle's flame. Never smaller than the painted
+        // flame under it (scale >= 1 from its base), so nothing peeks out.
+        "flame-flicker": {
+          "0%, 100%": { transform: "scale(1, 1) skewX(0deg)" },
+          "15%": { transform: "scale(1.06, 1.22) skewX(-3deg)" },
+          "30%": { transform: "scale(1.02, 1.06) skewX(2deg)" },
+          "48%": { transform: "scale(1.08, 1.32) skewX(3deg)" },
+          "62%": { transform: "scale(1.03, 1.1) skewX(-2deg)" },
+          "80%": { transform: "scale(1.06, 1.2) skewX(1deg)" },
+        },
+        // 12 Days: the rat wheel on the Day 0 door turns a quarter turn
+        // (two spokes' worth, so the loop is seamless) on the door's creak.
+        "wheel-spin": {
+          "0%, 58%": { transform: "rotate(0deg)" },
+          "92%, 100%": { transform: "rotate(90deg)" },
+        },
+        // A locker shutter hopping on its bottom edge, as if it's about
+        // to roll up. Same beat as wheel-spin, for the Day 0 door.
+        "shutter-bounce": {
+          "0%, 60%, 100%": { transform: "translateY(0)" },
+          "67%": { transform: "translateY(-14px)" },
+          "74%": { transform: "translateY(0)" },
+          "79%": { transform: "translateY(-6px)" },
+          "84%": { transform: "translateY(0)" },
+        },
         // v1 logo strip carousel — translate by -50% across the duplicated track
         // for a seamless infinite loop.
         "v1-logo-marquee": {
@@ -545,8 +594,14 @@ module.exports = {
         },
       },
       animation: {
+        "lesson-glow": "lesson-glow 1.6s ease-in-out infinite",
         "ac-pulse": "ac-pulse 6s ease-out infinite both",
         "ac-card": "ac-card 160ms ease-out",
+        "start-here": "start-here 3.2s ease-in-out infinite",
+        "shutter-bounce": "shutter-bounce 3.2s ease-in-out infinite",
+        "wheel-spin": "wheel-spin 3.2s ease-in-out infinite",
+        "flame-flicker": "flame-flicker 1.7s ease-in-out infinite",
+        "nudge-right": "nudge-right 0.8s ease-in-out 0.5s 4",
         "v1-nav-pop": "v1-nav-pop 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
       },
       // v1 z-index scale. Names map intent → number so the stacking

@@ -40,7 +40,7 @@ The team wanted to preserve the execution ordering. Since each tasks queue had a
 Another challenge with bi-directional sync was maintaining the order of edits. Imagine a situation where a few team members are editing the same documentation page. Someone is working in a GitBook space, and someone else has pushed their edits to GitHub. Both changes should not only be applied, but also the correct order should be preserved to maintain a linear history between exports and also imports. This is a tricky engineering problem, and quite emblematic for distributed systems. To solve it, the GitBook team needed a queuing mechanism that prioritizes tasks based on their triggering events rather than their arrival timestamps. In this way, tasks are processed in the order they were triggered, even if events occur asynchronously (which is a common case when working with webhooks, for instance).
 
 <figure>
-  <img src="/assets/customers/gitbook/gitbook-published-site.png" alt="A screenshot of GitBook's site" />
+  <Img src="/assets/customers/gitbook/gitbook-published-site.png" alt="A screenshot of GitBook's site" />
   <figcaption>GitBook's documentation site</figcaption>
 </figure>
 
@@ -55,7 +55,7 @@ Concurrency management was GitBook's gateway to Inngest, as it allowed the team 
 Thanks to the fact that each space now has their own queue, **the sync time now is mostly immediate**, as opposed to minutes or hours previously. In worst-case scenarios, it takes a few minutes, which before was “the best-case scenario”.
 
 <figure>
-  <img src="/assets/customers/gitbook/gitbook-space.png" alt="The GitBook editor" />
+  <Img src="/assets/customers/gitbook/gitbook-space.png" alt="The GitBook editor" />
   <figcaption>An example of a space published on GitBook</figcaption>
 </figure>
 
@@ -82,7 +82,7 @@ Going with Inngest provided reliability but also made service deployment faster.
 > The good thing about Inngest is that we explicitly say in our codebase: “send an event to Inngest” and then we can check in the dashboard what Inngest reacts to. It's easy to debug and follow the flows of changes in our application this way.
 
 <figure>
-  <img src="/assets/customers/gitbook/inngest-runs-list.png" alt="Inngest App showing a list of the function runs" />
+  <Img src="/assets/customers/gitbook/inngest-runs-list.png" alt="Inngest App showing a list of the function runs" />
   <figcaption>Function runs view in Inngest app</figcaption>
 </figure>
 
@@ -91,7 +91,7 @@ The Inngest dashboard offers a lot of crucial information. While other tools onl
 > In all honesty, we don't need to use the dashboard much because Inngest just works. So that's great. But we know it's there if an error happens and then we can investigate it, understand why it failed, and recover the information.
 
 <figure>
-  <img src="/assets/customers/gitbook/inngest-run-view.png" alt="Inngest App showing information about the function runs" />
+  <Img src="/assets/customers/gitbook/inngest-run-view.png" alt="Inngest App showing information about the function runs" />
   <figcaption>Function metrics view in Inngest app</figcaption>
 </figure>
 

@@ -124,6 +124,30 @@ export function pageSchemas({
   ];
 }
 
+export interface FaqSchemaInput {
+  question: string;
+  answer: string;
+}
+
+/**
+ * FAQPage node for a page that shows its FAQ in the body. The answers must
+ * match the visible text, so pass the same array the page renders.
+ */
+export function faqSchema(path: string, faqs: FaqSchemaInput[]): Schema {
+  const url = `${HOST}${path}`;
+  return {
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    url,
+    isPartOf: { "@id": `${url}#webpage` },
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  };
+}
+
 export interface CustomerStorySchemaInput {
   slug: string;
   /** Story headline. */

@@ -1,69 +1,145 @@
 ---
 tags: ["Queues & Flow Control"]
-heading: "Understanding the Differences Between Rate Limiting, Debouncing, and Throttling"
+heading: "Throttling vs Rate Limiting vs Debouncing: Which Flow Control Your Backend Needs"
+metaTitle: "Throttling vs Rate Limiting vs Debouncing in a Backend"
 image: /assets/blog/rate-limit-debouncing-throttling-explained/featured-image.png
 showSubtitle: true
-subtitle: "Explore three different ways to control your Inngest Function's runs."
+subtitle: "Throttling queues excess runs, rate limiting drops them, debouncing waits for the last one. Here's which flow control your backend needs, and when."
 date: 2024-09-10
 dateUpdated: 2026-01-07
 author: Charly Poly
 disableCTA: true
+faq:
+  - question: "What is throttling?"
+    answer: "Throttling limits how often a function's runs are allowed to start, and queues anything above that rate instead of discarding it. Inngest releases queued runs in first-in, first-out order as capacity frees up, so no event is dropped for exceeding the limit. In a backend context it is the standard way to keep your own code inside a limit that somebody else enforces, such as a payment gateway or a model provider."
+  - question: "What is the difference between throttling and rate limiting?"
+    answer: "Both cap how often runs start. The difference is what happens to the excess. Throttling queues it and starts those runs later, so no work is lost. Rate limiting skips it, and the event never starts a run at all. Choose throttling when every event has to be processed eventually, and rate limiting only when dropping redundant work is genuinely acceptable."
+  - question: "What is the difference between throttling and concurrency?"
+    answer: "Throttling limits how often runs start over time. Step concurrency limits how many steps are executing at the same moment. A function throttled to 10 starts per minute can still have hundreds of steps running at once if each run fans out, and a function with a concurrency limit of 10 can have hundreds of runs in progress while most of them sleep or wait. Use throttling for a rate, concurrency for simultaneous load."
+  - question: "Does throttling drop requests?"
+    answer: "No. Throttling queues runs that exceed the configured rate and starts them as capacity becomes available. Rate limiting is the control that drops excess work. The trade-off with throttling is latency rather than loss: a large backlog can take a long time to drain, and work may outlive its usefulness while it waits. Set a start timeout when delayed runs should expire instead of executing late."
+  - question: "How do I stop a third-party API returning 429 Too Many Requests?"
+    answer: "Pace your own calls to stay under the provider's published limit rather than retrying until they go through. Set a throttle matching that limit, and excess runs queue on your side instead of being rejected. Account for how many requests each run makes, because the throttle governs run starts rather than individual calls. If one tenant is responsible for the spike, add a key so the limit applies per tenant."
+  - question: "Is backend throttling the same as ISP throttling?"
+    answer: "No. ISP throttling is traffic shaping on a network connection, where a provider slows subscriber bandwidth during congestion. Backend throttling is a rule you configure on your own function to pace the requests it makes to a service. The word is shared and the underlying idea of deliberate slowing is similar, but the mechanism, who controls it, and what you can do about it are different."
 ---
 
-When developing, we often encounter rate limiting, debouncing, and throttling concepts, such as debouncing and throttling in the front end with event listeners and rate limiting when working with third-party APIs. These three concepts are at the core of any queueing system, enabling us to configure the frequency at which functions must be invoked over a given period.
+[Throttling](/docs/durable-execution/flow-control/throttling?ref=blog-rate-limit-debouncing-throttling-explained) is how you keep an [Inngest Function](/docs/durable-execution/durable-workflows?ref=blog-rate-limit-debouncing-throttling-explained) from calling a third-party API faster than that API will accept. It is the control you reach for when a provider starts returning 429 Too Many Requests.
 
-While this definition sounds simple, the distinction between the three approaches can take time to grasp. If my Inngest Function is calling the OpenAI API, should I use Rate Limiting or Throttling? Similarly, should I use Debouncing or Rate Limiting if my Inngest Function is performing some costly operation?
+It is often confused with three other controls. [Rate limiting](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained) also caps how often runs start, but discards the excess instead of queueing it. [Debouncing](/docs/durable-execution/flow-control/debounce?ref=blog-rate-limit-debouncing-throttling-explained) waits for a burst of events to go quiet and then runs once with the last one. [Concurrency](/docs/durable-execution/flow-control/concurrency?ref=blog-rate-limit-debouncing-throttling-explained) caps how much executes at the same time rather than how often work starts. You have probably met some of these elsewhere, such as debouncing and throttling in the front end with event listeners and rate limiting when working with third-party APIs. These concepts are at the core of any queueing system, enabling us to configure the frequency at which functions must be invoked over a given period.
 
-Let's answer these questions with some examples and comparisons!
+While this definition sounds simple, the distinction between the approaches can take time to grasp. If my Inngest Function is calling the OpenAI API, should I use Rate Limiting or Throttling? Similarly, should I use Debouncing or Rate Limiting if my Inngest Function is performing some costly operation?
+
+## Throttling your internet connection, or throttling your backend?
+
+Bandwidth throttling is something your internet service provider does to your connection, not something you configure in your code. An ISP shapes traffic during periods of network congestion, deliberately slowing some connections so the shared line stays usable, which is why video streaming buffers in the evening and your internet speed is often lower than the number on your bill. That kind of network throttling is decided by your provider, so if that is what you came here for, check your provider's network management disclosure.
+
+Backend throttling is the subject of this article. It is a rule you set in your own code to control how often your application starts work that calls another service, so the requests it makes stay inside the limits that service enforces.
+
+## Throttling
+
+Interestingly, Throttling is the [Flow Control](/docs/durable-execution/flow-control?ref=blog-rate-limit-debouncing-throttling-explained) feature for dealing with third-party API rate limiting. Instead of dropping unwanted Function runs like Rate limiting and Debouncing, Throttling will buffer the queued Function runs to match the configured frequency and time window.
+
+A good example would be an Inngest Function performing some AI enrichment as part of an ETL pipeline. As events arrive, our Inngest Function needs to match OpenAI's API rate limit by reducing the frequency of runs.
+
+Here is how Throttling operates for a maximum of 3 calls per minute:
+
+![Throttling queues function runs that exceed the configured rate and starts them in order as capacity frees up, rather than dropping them.](/assets/blog/rate-limit-debouncing-throttling-explained/throttling.jpg)
+
+_Throttling keeps in queue Function runs that exceed that configured frequency and time window and distribute them smoothly as soon as capacity is available._
+
+Adding a throttle to that function takes four settings:
+
+```ts
+import { Inngest } from "inngest";
+
+const inngest = new Inngest({ id: "my-app" });
+
+export const summarize = inngest.createFunction(
+  {
+    id: "summarize",
+    triggers: { event: "ai/summary.requested" },
+    throttle: {
+      limit: 1,
+      period: "5s",
+      burst: 2,
+      key: "event.data.user_id",
+    },
+  },
+  async ({ event, step }) => {
+    return step.run("summarize-text", () => summarizeText(event.data.text));
+  },
+);
+```
+
+`limit` sets the number of runs allowed to start during `period`, which accepts anything from one second to seven days at one-second granularity. `burst` allows extra starts in a short spike, so at most `limit + burst` runs begin within a single period. The optional `key` is a [Common Expression Language](/docs/durable-execution/guides-and-advanced/writing-expressions?ref=blog-rate-limit-debouncing-throttling-explained) expression evaluated against the triggering event, and each distinct value gets its own limit. Leave the key off and the throttle applies to every run of the function as one shared pool. Each function has its own throttle, even when two functions use the same key expression.
+
+Three things about throttling are easy to miss. The first is that excess runs are queued rather than dropped: Inngest spreads run starts over time and releases queued runs in first-in, first-out order, so a burst of 500 events behind a limit of 10 per minute still produces 500 runs, starting over 50 minutes instead of all at once. The second is that throttling limits new run starts and not the steps inside a run, so a function making four provider calls per run at 10 starts per minute is really making 40 calls per minute. The third is that a long backlog adds latency, and work can outlive its usefulness while it waits, so set a [start timeout](/docs/durable-execution/guides-and-advanced/cancellation/timeouts?ref=blog-rate-limit-debouncing-throttling-explained) with `timeouts: { start: "1h" }` when delayed runs should expire instead of executing late.
+
+### When should I use Throttling?
+
+Throttling is the go-to solution when dealing with third-party API rate limits. Most people arrive here because a provider has started returning 429 Too Many Requests under a traffic spike. Retries make it worse, and the work that should have gone out never does.
+
+You can configure Throttling by matching its configuration with the target API's rate limit. [Resend's default limit is 10 requests per second per team](https://resend.com/docs/api-reference/rate-limit), shared across every API key on that team, so an Inngest Function relying on Resend has to account for the combined volume across all of your sending functions rather than setting an independent limit of 10 on each one. The same applies to any model provider, payment gateway or CRM that publishes a number, and it is the pattern behind [managing AI capacity with flow control](/blog/ai-in-production-managing-capacity-with-flow-control?ref=blog-rate-limit-debouncing-throttling-explained).
+
+The alternative is to put the limit somewhere else. An API gateway can rate limit outbound calls, but it sits in a different system from the code making the calls, so the limit and the function it protects can get out of sync. The more common answer is a hand-rolled counter in Redis keyed by user_id, and someone then owns it: the eviction policy, the clock skew, the behavior when Redis is unavailable, and the coordination logic that builds up around it. Throttling puts the limit in the function definition instead, so there is no counter to keep consistent and no extra dependency to fail.
 
 ## Rate limiting
 
-Let's start with the most widespread one: rate limiting. You've probably encountered this term while working with public APIs such as OpenAI or Shopify API. Both leverage rate limiting to control the external usage of their API by limiting the number of requests per hour or day — additional requests above this limit are rejected.
+Rate limiting is the most widespread of these terms. You've probably encountered it while working with public APIs such as OpenAI or Shopify API. Both leverage rate limiting to control the external usage of their API by limiting the number of requests per hour or day — additional requests above this limit are rejected.
 
-The same reasoning applies when developing your [Inngest Functions](/docs/durable-execution/durable-workflows?ref=blog-rate-limit-debouncing-throttling-explained). For example, consider an Inngest Function, part of a CRM product that frequently scrapes and stores company information. Companies might be updated often, and scraping is a costly operation unrelated to the order of events.
+The difference is what happens to the excess. Rate limiting discards it. Inngest checks each matching event before starting the function, and an event above the limit does not start a run and is not queued for later, so this only fits where dropping work is acceptable.
+
+The same reasoning applies when developing your Inngest Functions. For example, consider an Inngest Function, part of a CRM product that frequently scrapes and stores company information. Companies might be updated often, and scraping is a costly operation unrelated to the order of events.
 
 Here is how Rate Limiting operates for a maximum of 1 call per minute:
 
 ![Rate limiting will ensure that an Inngest Function is only called based on the configured frequency. Any events arriving outside of the window is ignored.](/assets/blog/rate-limit-debouncing-throttling-explained/rate-limiting.jpg)
 
-*In case of a surge of company updates, our Inngest Function will be rate-limited (not run), preventing costly and unnecessary scraping operations.*
+_In case of a surge of company updates, our Inngest Function will be rate-limited (not run), preventing costly and unnecessary scraping operations._
 
-Adding a [Rate Limit](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained) configuration guarantees that our company scraping function will only run when companies get updated and at a maximum of every 4 hours:
+Adding a Rate Limit configuration guarantees that our company scraping function will only run when companies get updated and at a maximum of every 4 hours:
 
-```tsx
-export default inngest.createFunction(
+```ts
+import { Inngest } from "inngest";
+
+const inngest = new Inngest({ id: "my-app" });
+
+export const scrapeCompany = inngest.createFunction(
   {
     id: "scrape-company",
+    triggers: { event: "intercom/company.updated" },
     rateLimit: {
       limit: 1,
       period: "4h",
       key: "event.data.company_id",
     },
   },
-  { event: "intercom/company.updated" },
   async ({ event, step }) => {
-    // This function will be rate limited
-    // It will only run once per 4 hours for a given event payload with matching company_id
-  }
+    // This function will only run once per 4 hours
+    // for a given event payload with matching company_id
+    await step.run("scrape-company-record", () =>
+      scrapeCompanyRecord(event.data.company_id),
+    );
+  },
 );
-
 ```
 
 ### The many flavors of Rate Limiting
 
-[Rate Limiting](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained) is implemented following an algorithm. The simplest one is a “fixed window” approach where you can make a set number of requests (say 100) during a given time window (like one minute). If you exceed that limit within the window, you're blocked. Once the time resets, you get a fresh set of 100 requests.
+Rate Limiting is implemented following an algorithm. The simplest is a fixed window, where you can make a set number of requests during a given time window and get a fresh allowance once the window resets, which also means you can spend two full allowances back to back across the boundary. Public APIs like the [Shopify API](https://shopify.dev/docs/api/usage/rate-limits#the-leaky-bucket-algorithm) rely on the [Leaky Bucket algorithm](https://en.wikipedia.org/wiki/Leaky_bucket) instead, which drains at a steady rate however fast you fill it.
 
-Public APIs like [the Shopify API](https://shopify.dev/docs/api/usage/rate-limits#the-leaky-bucket-algorithm) rely on the **[Leaky Bucket algorithm](https://en.wikipedia.org/wiki/Leaky_bucket)**. Picture a bucket with a small hole at the bottom. You can add water (requests) as fast as you want, but it only leaks out (processes) steadily. The excess is discarded if the bucket overflows (too many requests).
-
-**Inngest Functions benefits from a more flexible algorithm** that allows bursts but still enforces a steady overall rate: the **[Generic Cell Rate Algorithm (GCRA)](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained)**. This algorithm is like a hybrid of fixed window and Leaky Bucket algorithms. It controls traffic by spacing out requests, ensuring they happen regularly, **resulting in [more fairness](https://www.inngest.com/blog/fixing-multi-tenant-queueing-concurrency-problems) in Rate Limiting**.
+Inngest Functions use the [Generic Cell Rate Algorithm](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained), which spaces starts out across the period rather than refilling on a clock tick. The part that surprises people is that your allowance does not reset at a predictable clock boundary, which is also what makes it more fair across keys.
 
 ### When should I use Rate Limiting?
 
-[Rate Limiting](/docs/durable-execution/flow-control/rate-limiting?ref=blog-rate-limit-debouncing-throttling-explained) is a good fit to protect the Inngest Functions that routinely perform costly operations. Good examples are Functions that won't be a good fit for a [CRON](/docs/durable-execution/guides-and-advanced/events-and-triggers/schedules-and-delayed-starts?ref=blog-rate-limit-debouncing-throttling-explained), as they only need to run when something is happening (not at each occurrence) and are costly to run (for example, AI summaries, aggregations, synchronizing data, or scraping).
+Rate Limiting is a good fit to protect the Inngest Functions that routinely perform costly operations. Good examples are Functions that won't be a good fit for a [CRON](/docs/durable-execution/guides-and-advanced/events-and-triggers/schedules-and-delayed-starts?ref=blog-rate-limit-debouncing-throttling-explained), as they only need to run when something is happening (not at each occurrence) and are costly to run (for example, AI summaries, aggregations, synchronizing data, or scraping).
+
+One distinction causes most of the confusion. Rate limiting in Inngest is a rule you set on your own function. It is not the API rate limiting that a provider imposes on you. It will keep you under a provider's ceiling, but only by discarding the excess, so you stay inside the limit and lose work you probably needed. When the limit you are trying to respect belongs to someone else, throttling is the control that fits, because it queues that work instead of dropping it.
 
 ## Debouncing
 
-[Debouncing](/docs/durable-execution/flow-control/debounce?ref=blog-rate-limit-debouncing-throttling-explained) could be seen as the mirror of rate limiting, providing the same protection against spikes of invocations but behaving differently by permanently preserving the last occurrence of the given window (with Inngest, the last Event).
+Debouncing could be seen as the mirror of rate limiting, providing the same protection against spikes of invocations but behaving differently by permanently preserving the last occurrence of the given window (with Inngest, the last Event).
 
 For example, an Inngest Function computing AI suggestions based on a document change is costly and likely to be triggered often. In that scenario, we might want to avoid unnecessary runs and limit our AI work to run every minute with the latest Event received:
 
@@ -71,103 +147,144 @@ Here is how Debouncing operates for a maximum of 1 call per minute:
 
 ![Debouncing function similarly to Rate Limiting but ensures that the last received Event will be the one triggering a Function Run.](/assets/blog/rate-limit-debouncing-throttling-explained/debouncing.jpg)
 
-*Our Inngest Function is called every minute only if a triggering event is received during this time window. You will notice that contrary to rate limiting, only the last received event triggers a Function run.*
+_Our Inngest Function is called every minute only if a triggering event is received during this time window. You will notice that contrary to rate limiting, only the last received event triggers a Function run._
 
-Adding a [debouncing window](/docs/durable-execution/flow-control/debounce?ref=blog-rate-limit-debouncing-throttling-explained) of 1 minute ensures that our AI workflow will only be triggered by the last event received in a 1-minute window of document updates:
+Adding a debouncing window of 1 minute ensures that our AI workflow will only be triggered by the last event received in a 1-minute window of document updates:
 
-```tsx
-export default inngest.createFunction(
+```ts
+import { Inngest } from "inngest";
+
+const inngest = new Inngest({ id: "my-app" });
+
+export const handleDocumentSuggestions = inngest.createFunction(
   {
     id: "handle-document-suggestions",
+    triggers: { event: "document.updated" },
     debounce: {
       key: "event.data.id",
-      period: "1m"
+      period: "1m",
     },
   },
-  { event: "document.updated" },
   async ({ event, step }) => {
     // This function will only be scheduled 1 minute after events
-    //   are no longer received with the same `event.data.id` field.
+    // are no longer received with the same `event.data.id` field.
     //
     // `event` will be the last event in the series received.
-  }
+    await step.run("generate-suggestions", () =>
+      generateSuggestions(event.data.id),
+    );
+  },
 );
-
 ```
 
 ### When should I use Debouncing?
 
-Popular use cases are [webhooks](/docs/durable-execution/guides-and-advanced/events-and-triggers/receive-webhook-events?ref=blog-rate-limit-debouncing-throttling-explained), any [Inngest Function](/docs/durable-execution/durable-workflows?ref=blog-rate-limit-debouncing-throttling-explained) reacting to use actions, or AI workflows.
+Popular use cases are [webhooks](/docs/durable-execution/guides-and-advanced/events-and-triggers/receive-webhook-events?ref=blog-rate-limit-debouncing-throttling-explained), any Inngest Function reacting to user actions, or AI workflows.
 
 The above scenarios occur in a usage-intensive environment where the event triggering the function matters for the Function's execution (ex, the AI workflow needs the latest up-to-date occurrence).
 
-## Throttling
+## Concurrency: limiting what runs at once
 
-Interestingly, Throttling is the [Flow Control](/docs/durable-execution/flow-control?ref=blog-rate-limit-debouncing-throttling-explained) feature for dealing with third-party API rate limiting. Instead of dropping unwanted Function runs like Rate limiting and Debouncing, [Throttling](/docs/durable-execution/flow-control/throttling?ref=blog-rate-limit-debouncing-throttling-explained) will buffer the queued Function runs to match the configured frequency and time window.
+Throttling, rate limiting and debouncing all answer the same question: when should a run start? None of them limits how much is executing at the same time, which is what you need when a database or a model endpoint is saturated. That is [step concurrency](/docs/durable-execution/flow-control/concurrency?ref=blog-rate-limit-debouncing-throttling-explained).
 
-A good example would be an [Inngest Function](/docs/durable-execution/durable-workflows?ref=blog-rate-limit-debouncing-throttling-explained) performing some AI enrichment as part of an ETL pipeline. As events arrive, our Inngest Function needs to match OpenAI's API rate limit by reducing the frequency of runs.
+Throttling limits new run starts. Step concurrency limits steps executing code. A function throttled to 10 starts per minute can still have hundreds of steps executing at the same moment, because each of those 10 runs may fan out into parallel work. The reverse is also true: a concurrency limit of 10 can coexist with hundreds of runs in progress, because `step.sleep`, `step.sleepUntil`, `step.waitForEvent` and `step.invoke` release their slot while they wait. Any code actually executing uses a slot, inside a step or outside one, and three parallel steps use three.
 
-Here is how Throttling operates for a maximum of 3 calls per minute:
-
-![Throttling does not prevent Function Runs but distribute them in time. Any events arriving outside of the configured time window will enqueue a new Function run that will be executed as soon as possible.](/assets/blog/rate-limit-debouncing-throttling-explained/throttling.jpg)
-
-_Throttling keeps in queue Function runs that exceed that configured frequency and time window and distribute them smoothly as soon as capacity is available._
-
-### When should I use Throttling?
-
-[Throttling](/docs/durable-execution/flow-control/throttling?ref=blog-rate-limit-debouncing-throttling-explained) is the go-to solution when dealing with third-party API rate limits. You can configure Throttling by matching its configuration with the target API's rate limit. For example, an Inngest Function relying on Resend might benefit from a Throttling of [2 calls per second](https://resend.com/docs/api-reference/introduction#rate-limit).
-
-## Conclusion — a takeaway cheatsheet
-
-Congrats, you are now an expert in Rate limiting, Debouncing, and Throttling!
-
-The following is a good rule of thumb to keep in mind:
-
-> **Throttling** helps deal with **external API limitations** while **Debouncing and Rate limiting** prevents abuse from **bad actors** or scheduling **resource intensive work**.
->
-
-Please find below a takeaway cheatsheet that will help you evaluate the best way to optimize your Inngest Functions:
-
-| Use cases/Feature | Throttling | Debouncing | Rate Limiting |
-| --- | --- | --- | --- |
-| Expensive computation (ex: AI) |  | ✅ | ✅ |
-| 3rd party rate-limited API calls | ✅ |  |  |
-| Processing large amount of real-time events |  | ✅ |  |
-| 2FA or magic sign-in emails |  |  | ✅ |
-| Smoothing out bursts in volume | ✅ |  |  |
-
-## What's new
-
-### Singleton Functions: Exclusive execution control (June 2025)
-
-Since this article was published, Inngest has added **Singleton Functions**—another [flow control](/platform/flow-control) mechanism that ensures exclusive execution. While rate limiting, throttling, and debouncing control frequency and timing, Singleton Functions ensure mutual exclusion—only one run per key executes at a time:
-
-```typescript
-const latestDataSync = inngest.createFunction({
-  id: "latest-data-sync",
-  singleton: {
-    key: "event.data.user_id",
-    mode: "cancel",  // or "skip"
-  }
-},
-{ event: "data-sync.start" },
-async ({ event }) => {
-  // Any existing run for this user will be cancelled
-  const payload = await fetchLatestUserData(event.data.user_id);
-  await applyRealTimeUpdates(payload);
-});
+```ts
+export const generateSummary = inngest.createFunction(
+  {
+    id: "generate-summary",
+    triggers: { event: "ai/summary.requested" },
+    concurrency: {
+      limit: 2,
+      key: "event.data.user_id",
+    },
+  },
+  async ({ event, step }) => {
+    await step.run("call-model", () => callModel(event.data.prompt));
+  },
+);
 ```
 
-**Two modes for different use cases:**
-- **`skip` mode**: Discard new events while a run is in progress
-- **`cancel` mode**: Cancel existing runs and start fresh with the latest data
+Adding a key turns one shared pool into one pool per tenant, so one customer cannot use up everyone else's capacity. Without a key, a single bulk import can occupy every slot while the rest of your users queue behind it with no visible cause. With `key: "event.data.user_id"` and a limit of 2, each user gets two slots of their own. Choosing the right number is usually a question about the downstream service rather than about Inngest, which [knowing when you need more concurrency](/blog/how-to-know-when-you-need-more-concurrency?ref=blog-rate-limit-debouncing-throttling-explained) covers in more detail.
 
-**Perfect for scenarios where only the most recent execution matters:**
+## Singleton Functions: Exclusive execution control
+
+Inngest also offers Singleton Functions, another flow control mechanism that ensures exclusive execution. While rate limiting, throttling, and debouncing control frequency and timing, Singleton Functions ensure mutual exclusion: only one run per key executes at a time.
+
+```ts
+const latestDataSync = inngest.createFunction(
+  {
+    id: "latest-data-sync",
+    triggers: { event: "data-sync.start" },
+    singleton: {
+      key: "event.data.user_id",
+      mode: "cancel", // or "skip"
+    },
+  },
+  async ({ event, step }) => {
+    // Any existing run for this user will be cancelled
+    const payload = await step.run("fetch-latest", () =>
+      fetchLatestUserData(event.data.user_id),
+    );
+    await step.run("apply-updates", () => applyRealTimeUpdates(payload));
+  },
+);
+```
+
+Two modes for different use cases:
+
+- **skip mode**: Discard new events while a run is in progress
+- **cancel mode**: Cancel existing runs and start fresh with the latest data
+
+Perfect for scenarios where only the most recent execution matters:
+
 - Live dashboards that need latest data
-- Real-time sync operations  
+- Real-time sync operations
 - Deduplication of rapid user actions
 - Ensuring only one payment processes per order
 
-Unlike rate limiting (which controls frequency) or debouncing (which delays execution), Singleton Functions ensure mutual exclusion—only one run per key executes at a time.
+Unlike rate limiting (which controls frequency) or debouncing (which delays execution), Singleton Functions ensure mutual exclusion. A concurrency limit of 1 is not the same thing, because concurrency applies to executing steps while singleton applies to the whole run, including time spent sleeping or waiting.
 
-[Learn more about Singleton Functions](/docs/durable-execution/flow-control/singleton?ref=blog-rate-limit-debouncing-throttling-explained) | [View changelog](https://www.inngest.com/changelog/2025-06-06-singleton-functions)
+[Learn more about Singleton Functions](/docs/durable-execution/flow-control/singleton?ref=blog-rate-limit-debouncing-throttling-explained) | [View changelog](/changelog/2025-06-06-singleton-functions?ref=blog-rate-limit-debouncing-throttling-explained)
+
+## Which one do you need?
+
+What separates the five controls is what happens to the work that does not run. Getting that wrong is how teams end up dropping events they needed, or queueing events they should have discarded.
+
+| Control | What it limits | What happens to the excess | The symptom it fixes |
+| --- | --- | --- | --- |
+| Throttling | How often runs start | Queued, released in order | A provider returning 429s under a spike |
+| Rate limiting | How often runs start | Discarded, never run | Expensive work repeating on redundant events |
+| Debouncing | When a burst-triggered run starts | Replaced by the latest event | Acting on a stale version of changing input |
+| Step concurrency | How many steps execute at once | Waits for a free slot | A downstream service slowing under parallel load |
+| Singleton | How many runs are active per key | Skipped or canceled | Two runs for one key overwriting each other |
+
+None of these helps when a dependency is already down. That is what circuit breakers are for, and failing fast on a broken service is a different problem from pacing a working one.
+
+All five are function configuration rather than queue infrastructure, sitting beside the [durable steps](/docs/durable-execution/primitives?ref=blog-rate-limit-debouncing-throttling-explained) that let a delayed run resume without replaying work it already finished. If you want to see how a combination behaves before committing to it, the [flow control simulator](/docs/durable-execution/flow-control/simulator?ref=blog-rate-limit-debouncing-throttling-explained) runs them against a timeline, and the [full flow control reference](/docs/durable-execution/flow-control?ref=blog-rate-limit-debouncing-throttling-explained) covers the rules for stacking more than one. Each is a few lines of function config rather than a counter in Redis and a worker to maintain, so you can put one in front of a rate-limited API and watch the backlog drain at the rate you set.
+
+## Frequently asked questions about throttling
+
+### What is throttling?
+
+Throttling limits how often a function's runs are allowed to start, and queues anything above that rate instead of discarding it. Inngest releases queued runs in first-in, first-out order as capacity frees up, so no event is dropped for exceeding the limit. In a backend context it is the standard way to keep your own code inside a limit that somebody else enforces, such as a payment gateway or a model provider.
+
+### What is the difference between throttling and rate limiting?
+
+Both cap how often runs start. The difference is what happens to the excess. Throttling queues it and starts those runs later, so no work is lost. Rate limiting skips it, and the event never starts a run at all. Choose throttling when every event has to be processed eventually, and rate limiting only when dropping redundant work is genuinely acceptable.
+
+### What is the difference between throttling and concurrency?
+
+Throttling limits how often runs start over time. Step concurrency limits how many steps are executing at the same moment. A function throttled to 10 starts per minute can still have hundreds of steps running at once if each run fans out, and a function with a concurrency limit of 10 can have hundreds of runs in progress while most of them sleep or wait. Use throttling for a rate, concurrency for simultaneous load.
+
+### Does throttling drop requests?
+
+No. Throttling queues runs that exceed the configured rate and starts them as capacity becomes available. Rate limiting is the control that drops excess work. The trade-off with throttling is latency rather than loss: a large backlog can take a long time to drain, and work may outlive its usefulness while it waits. Set a start timeout when delayed runs should expire instead of executing late.
+
+### How do I stop a third-party API returning 429 Too Many Requests?
+
+Pace your own calls to stay under the provider's published limit rather than retrying until they go through. Set a throttle matching that limit, and excess runs queue on your side instead of being rejected. Account for how many requests each run makes, because the throttle governs run starts rather than individual calls. If one tenant is responsible for the spike, add a key so the limit applies per tenant.
+
+### Is backend throttling the same as ISP throttling?
+
+No. ISP throttling is traffic shaping on a network connection, where a provider slows subscriber bandwidth during congestion. Backend throttling is a rule you configure on your own function to pace the requests it makes to a service. The word is shared and the underlying idea of deliberate slowing is similar, but the mechanism, who controls it, and what you can do about it are different.

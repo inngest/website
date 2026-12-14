@@ -12,7 +12,7 @@ Building an event-driven system can be challenging: how do you know your code wi
 
 Replay allows you to battle-test local code against your real production data to avoid breaking changes and gives you confidence when deploying minor fixes or huge refactors.
 
-![An example of CLI replays running](/assets/blog/introducing-cli-replays/top-example.gif)
+<LoopVideo src="/assets/blog/introducing-cli-replays/top-example.mp4" poster="/assets/blog/introducing-cli-replays/top-example.webp" width={1620} height={964} alt="An example of CLI replays running" />
 
 ## Zero-effort testing
 

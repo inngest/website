@@ -1,0 +1,261 @@
+---
+tags: ["Workflows & Orchestration", "Durable Execution", "Tutorials & Guides"]
+heading: "What Is Workflow Orchestration? A Developer's Guide to Orchestrating Work in Code"
+metaTitle: "What Is Workflow Orchestration? A Developer's Guide."
+subtitle: "Workflow orchestration coordinates multi-step work across systems. Here's what it handles, how the tools differ, and when durable execution fits."
+showSubtitle: true
+image: /assets/blog/what-is-workflow-orchestration/featured-image.png
+date: 2026-12-03
+author: Lauren Craigie
+category: engineering
+faq:
+  - question: "What is workflow orchestration?"
+    answer: "Workflow orchestration is the coordination of automated tasks across systems, with the dependencies, conditional logic and failure handling defined in one place. Instead of a scheduler starting one job, a queue carrying another and your application code holding the logic that connects them, an orchestrator holds the whole sequence. It knows which steps have completed, what each returned and what should happen when one of them fails."
+  - question: "What is the difference between workflow orchestration and workflow automation?"
+    answer: "Workflow automation fires one action on a trigger. Workflow orchestration owns the whole sequence, including what happens when a step partway through fails. Automation tools keep no state between firings, so they have no concept of a sequence that is now half complete. If nothing in the system knows that step two finished and step three did not, it is automation."
+  - question: "What is the difference between a workflow engine and a workflow orchestrator?"
+    answer: "In practice the terms overlap heavily and most vendors use them interchangeably. Where a distinction is drawn, the workflow engine is the component that executes a workflow definition and maintains its state, while orchestration describes the broader job of coordinating tasks across systems. Treat a product calling itself an engine and one calling itself an orchestrator as the same category, and compare what they actually do."
+  - question: "Do you need a DAG to orchestrate a workflow?"
+    answer: "No. A directed acyclic graph is one way to define a workflow, by declaring every step and its order before any of them run, which is the Apache Airflow model. Code-first orchestration works that out by executing ordinary functions, so the next step can depend on what the last one returned. A DAG suits work that always runs the same steps in the same order. Code suits work that does not."
+  - question: "What is the difference between workflow orchestration and data orchestration?"
+    answer: "Data orchestration is workflow orchestration applied to data movement, covering ETL jobs, pipelines into warehouses and data lakes, and scheduled transformations. The coordination problem is the same, but the tools optimize for different things, including backfills, scheduling and lineage across a pipeline. Workflow orchestration is the broader term, covering application processes that have nothing to do with a warehouse."
+  - question: "Is durable execution a type of workflow orchestration?"
+    answer: "Yes. Durable execution is an approach to orchestration in which the orchestrator records each step's result as it runs and holds that state outside your process. Workflows are written as ordinary code instead of declared as a graph, and a crash resumes from the last completed step instead of restarting. The distinguishing property is where run state lives, not how the workflow is written."
+---
+
+Search workflow orchestration and the results come back from enterprise process-automation vendors, data-pipeline documentation and no-code automation tools, as though those three answered the same question. They don't, and none of them describes the system most backend engineers are actually looking at when they run that search.
+
+That system is a cron job starting a background job, a queue between the second step and the third, and retry logic wrapped around the API call that keeps failing. It works until step two succeeds and step three throws. The job is half finished, nothing in the system records which half, and re-running it charges the card twice.
+
+This post covers what workflow orchestration means, how it differs from automation, what an orchestrator does that a cron job and a script can't, how the tools in this space sort into categories, and where durable execution changes the model. Inngest doesn't appear until that last part, because everything before it applies whatever you end up using.
+
+## What is workflow orchestration?
+
+Workflow orchestration is the coordination of automated tasks across systems, with the dependencies, conditional logic and failure handling defined in one place. The tasks may run on different services, in different languages, at different times. The orchestrator is the thing that knows how they relate.
+
+Three building blocks make up any workflow. The tasks are the units of work, such as charging the card, calling the model or writing the row. The task dependencies set their order, including which ones can run at the same time and which must wait for a result. The conditional logic decides which path runs, so a failed payment goes one way and a successful one goes another.
+
+An orchestrator keeps those three in one place instead of scattering them across your codebase, and the rest of what it does depends on that. The order lives next to the logic, and both live next to the error handling, so one definition answers what should happen and what happens when it doesn't.
+
+## Workflow orchestration vs. workflow automation: who owns the failure
+
+Workflow automation fires one action on a trigger. Workflow orchestration owns the whole sequence, including what happens when step three fails. That is the distinction, and almost every other difference between the two categories comes from it.
+
+Task automation tools are built around the trigger-action pair. Something happens, something else happens in response. What they do not do is remember. If the action fails, the tool can usually retry it, but it has no concept of a sequence that is now partially complete, because there was never a sequence.
+
+|  | Workflow automation | Workflow orchestration |
+| --- | --- | --- |
+| What starts it | One trigger, one action | A trigger that begins a defined sequence |
+| How far its scope reaches | A single step, or a short linear chain | The whole workflow, across services and over time |
+| State between steps | None kept; each firing is independent | Run state held and used to resume |
+| On failure | Retries the action, or surfaces an error | Retries the failed step, keeps completed work |
+| Who owns the tool | Operations, marketing, revenue teams | Engineering |
+
+*Table: Workflow automation compared with workflow orchestration across what triggers each, how far their scope reaches, whether state persists, how failure is handled, and which team typically owns the tool.*
+
+Ownership is the row that causes the most trouble. Automation tools are usually bought and owned outside engineering, and that is the point of them, because a revenue or operations team can wire up a sequence without filing a ticket. The arrangement works until the sequence starts touching things that cost money when they break, at which point the failures land on engineering while the tool stays owned elsewhere.
+
+None of this makes automation the lesser tool. For a trigger-action pair where a missed firing is an inconvenience and not a data integrity problem, orchestration is overhead you do not need, and reaching for it is the more common mistake.
+
+Where is it written down that step two finished and step three did not? If the answer is a log line, or a database column you update by hand, or nowhere, it is automation and not orchestration. You have a sequence of automations and a person who reconciles them.
+
+## Process, data and AI orchestration, and where BPA, BPM and RPA sit
+
+Six terms get used for coordinating work across systems, often interchangeably, even though they mean different things. Each term has a scope and an audience. Knowing both tells you what a job description or a sales call is actually about.
+
+| Term | Scope | Who uses it |
+| --- | --- | --- |
+| Process orchestration | Coordinating steps of a business process across services and systems | Platform and backend engineers, enterprise architects |
+| Data orchestration | Scheduling and sequencing data movement, including ETL, pipelines into warehouses and data lakes | Data engineering teams |
+| AI orchestration | Coordinating model calls, tool calls and retrieval in AI agents and agentic AI systems | AI and product engineers |
+| Business process automation (BPA) | Automating defined business procedures end to end | Operations and IT leadership |
+| Business process management (BPM) | The discipline of modeling, measuring and improving processes, usually in a standard notation such as BPMN | Business analysts, process owners |
+| Robotic process automation (RPA) | Software that drives existing user interfaces to do what a human would click | Operations, shared services, finance |
+
+*Table: Six orchestration and automation terms distinguished by scope and by the roles that typically use each one.*
+
+Process orchestration is what you are doing when you coordinate work across your own services, whatever your team calls it. AI orchestration is the one arriving fastest, because an agent loop is a workflow with a non-deterministic branch in it. Data orchestration you will meet if you work near a warehouse.
+
+The terms blur because vendors sell across the boundaries. A BPM platform adds an API and starts calling itself process orchestration. A data tool adds model calls and starts calling itself AI orchestration. The category label on a product tells you which buyer it was built for more reliably than it tells you what the product does, which is why scope is the more useful thing to compare.
+
+RPA in a job description means the company has systems with no API and is driving their interfaces instead. BPM means business analysts own a process model that engineering implements against. Neither tells you whether the underlying problem is one you would recognize, and usually it is.
+
+BPA, BPM and RPA otherwise appear mostly in enterprise procurement. They describe work that someone does, but it is not usually your work, and you can stop tracking them without losing anything.
+
+## What an orchestrator does that a cron job and a Python script can't
+
+Teams usually adopt orchestration to fix one problem and then discover they needed four. Triggers unify how work starts, while dependencies and conditional logic describe the order things run in. Error handling and state decide what happens when something breaks, and waits let a workflow outlive the process that started it.
+
+You can build all four yourself, a piece at a time, inside an application that was never designed to hold them. The maintenance never ends, because every new workflow needs its own variation of the same machinery.
+
+There is a rough order in which teams hit them. Triggers come first, because the second scheduled job is when a crontab stops being adequate. Dependencies arrive next, usually the week someone adds a branch. Error handling and state arrive after the first production incident, which is also when the word orchestration first gets said out loud. Waits arrive last and are the hardest to retrofit.
+
+None of the four is specific to a vendor. They are the properties that distinguish an orchestrator from a script, whichever one you pick.
+
+### Triggers: events, webhooks, cron jobs and task scheduling
+
+Work starts in four ways, and an orchestrator's first useful property is treating all four as the same kind of input. An event from inside your own system starts a run. An inbound webhook from a third party starts a run. A cron job or schedule starts a run at a time. A direct invocation from your API starts a run immediately.
+
+Hand-built, these are four different mechanisms. The cron lives in a scheduler or a crontab. The webhook lives in an HTTP handler that validates a signature and then usually enqueues something. The internal event is a queue publish. The direct call is a function invocation. Each has its own retry story, its own failure mode and its own place where you look when something did not run.
+
+An orchestrator collapses that. Task scheduling and event handling become the same thing, because all of them produce a run with a trigger attached. That gives you one place to look at history and one answer to "did this fire?" instead of four. It also means you can change how a workflow is triggered without rewriting the workflow, moving a nightly job onto an event or putting a webhook in front of something that used to poll. That change is painful in hand-built systems precisely because the trigger and the logic were welded together.
+
+Background jobs also stop being a separate category of code with its own conventions, its own deployment story and its own on-call runbook. They are functions with a trigger.
+
+### Task dependencies and conditional logic
+
+Writing the dependencies by hand is easy when three steps run in a row, and hard once steps run in parallel or the path branches.
+
+Fan-out is one step producing many, such as a batch of 500 records that each need their own processing. Fan-in is the reverse, waiting for all of those to finish before a summary step runs. Branching picks a path from a result. Written out in application code, each of these is a few lines. Written out together, with four or five branches and a fan-out inside one of them, they become a function nobody wants to modify.
+
+The specific failure is that the control flow and the coordination get tangled. Your Promise.all over 500 records is the business logic, the concurrency policy and the failure boundary at once. Change the concurrency and you touch the business logic. Add a retry and you touch the loop. Nobody can read the function and say what order things happen in, because the order is an emergent property of the awaits.
+
+An orchestrator separates those concerns. The dependencies between tasks are expressed as dependencies and not as a side effect of how your awaits are ordered, so you can read the order off the definition. Fan-out becomes a declared property instead of a loop you have to reason about. Concurrency becomes a setting on the workflow instead of a property of the loop. Conditional logic is a branch in a workflow instead of an if that also decides whether a queue message gets published.
+
+My rough threshold is five. Below five dependent steps, application code is fine and an orchestrator is overhead. Above it, the coordination logic starts to dominate the file and the thing you are maintaining is no longer the business process.
+
+### Error handling, retries and where state lives
+
+This is the capability that separates orchestration from everything else, and it comes down to one question. When step three fails, what happens to steps one and two?
+
+In a hand-built system the answer is almost always that the whole workflow restarts. Your retry logic wraps the job and not the step, because the job is the unit your queue knows about. So the retry re-runs step one, which charges the card again, unless you wrote idempotency keys for every side effect in the sequence. Many teams do write them. It is work that has to be right everywhere, and the failure mode when it is wrong is a duplicate charge instead of an error in a log.
+
+Per-step retries change the unit. The step that failed retries, and the steps that succeeded do not run again. That is only possible if something outside your process remembers which steps completed, which brings up the second half of this capability, where state lives.
+
+An orchestrator maintains a state machine for every run. It knows which steps have completed, what each returned, which is in flight and which has errored how many times. That state is held outside the function, which is what makes it survive the function. A deploy, a crash or a reschedule onto a different machine does not lose it.
+
+That last point catches people who have already moved to a proper queue. A durable queue protects the message and not the work, so [the queue is durable and your worker is not](/blog/the-queue-is-durable-your-worker-is-not?ref=blog-what-is-workflow-orchestration), and a worker that dies mid-job loses exactly the progress a cron job would have lost.
+
+### Long waits and human-in-the-loop steps
+
+Plenty of workflows contain a pause that is not measured in milliseconds. Wait for a manager to approve the refund. Wait for the identity check to come back. Wait seven days, then send the follow-up if the user has not converted. Wait for a webhook from a shipping provider that will arrive whenever it arrives.
+
+These are human-in-the-loop steps and external callbacks, and they break the hand-built version in one specific way, because the process has to stay alive. A function awaiting an approval holds a thread, a connection and a container for three days. On a serverless platform it cannot, because the timeout will kill it long before. On a long-lived server it can, but a deploy ends the wait and you have lost the run. Raising the timeout does not save it, because the problem is holding the process open at all.
+
+The usual workaround is to save the state to a database, end the process, and write a second entry point that picks the state back up when the approval arrives. That works, but one logical workflow is now two functions and a table, joined by convention and not by code, and reading the business process means finding both halves.
+
+An orchestrator holds the wait for you. The run pauses, nothing of yours is executing, and it resumes when the event arrives or the timeout expires. A seven-day wait costs the same as a seven-second one because neither is holding compute. The workflow stays one readable sequence, and the pause is a line in it instead of a seam between two systems.
+
+## A DAG or ordinary code: two ways to define a workflow
+
+There are two ways to tell an orchestrator what a workflow is, and which one you pick shapes your code more than the tool does.
+
+A directed acyclic graph declares which steps exist and what order they run in, before any of them run. You define the tasks and the edges between them, the orchestrator builds the graph, and then it executes it. Apache Airflow's DAG model is the reference implementation, and the acronym has become close to a synonym for data orchestration generally.
+
+Code-first workflows decide which steps run, and in what order, while they are running. Nothing is declared up front, so the orchestrator finds out what the second step is when your code reaches it, and what runs next can depend on what the last step returned.
+
+What each one buys is different. A DAG gives you a picture of the workflow and its task dependencies before execution, which is why the data world leans on it so heavily, because you can see a pipeline, trace a column's lineage through it and backfill a date range across a pipeline you already know. Code gives you loops, branching and dynamic fan-out without a separate DSL to learn, and it lets the workflow be as dynamic as the data it is processing.
+
+The work decides which approach fits, rather than one being better than the other. A nightly pipeline that processes the same tables in the same order can be declared up front, and declaring it gives you a map of the whole run before it starts. An agent loop that picks its next tool call from the last model response cannot be declared that way, because it would mean writing out every possible path in advance, which is where a DSL starts fighting you.
+
+## The orchestration landscape, by category
+
+The tools in this space are built for different jobs.
+
+**Data pipelines and ETL.** Apache Airflow, Prefect and Dagster. Built for scheduled, dependency-heavy data work, with backfills, lineage and a scheduler at the center.
+
+**Kubernetes-native and DevOps jobs.** Argo Workflows. Container-per-task pipelines for teams already running Kubernetes.
+
+**Cloud state machines.** AWS Step Functions and Google Cloud Workflows. Workflows defined as a state machine in a configuration language, tightly integrated with the rest of that cloud.
+
+**Business process management.** Camunda. Process models in a standard notation, built for workflows where business analysts own the model.
+
+**No-code automation.** Zapier. Trigger-action automation for teams without engineers, across hundreds of SaaS apps.
+
+**Durable execution.** Temporal. Workflows written as code, with state persisted outside the process so runs survive crashes.
+
+## Durable execution records each step as it runs, so a crash resumes where it stopped
+
+[Durable execution](/docs/durable-execution?ref=blog-what-is-workflow-orchestration) is the category that changes what a workflow engine asks you to write. Instead of declaring a graph, you write ordinary functions and the orchestrator records progress as they run.
+
+Every run is a trigger, steps and a result. A trigger starts a run, and it can be an event, a schedule or a webhook. A [step](/docs/durable-execution/primitives/step-run?ref=blog-what-is-workflow-orchestration) is a named unit of work inside that run whose output is saved. When a step succeeds, its result is stored as a [checkpoint](/docs/durable-execution/guides-and-advanced/checkpointing?ref=blog-what-is-workflow-orchestration), and later steps can use it. Memoization is the word for storing that output and handing it back on the replay instead of running the work again.
+
+![An Inngest run trace for an order-processing function, showing the triggering event and five named steps on a timeline: validate cart, charge payment, reserve inventory, a three-second wait for a fraud window, and send confirmation email.](/assets/blog/what-is-workflow-orchestration/01-run-detail-success.png)
+
+Run state is held outside the function, so a run resumes on the same machine or a different one, and a step that has succeeded does not run again. A crash ends the function, but the record of what it finished is still there.
+
+Inngest retries errors, so a step fails only once every retry has errored, and a function fails only once a step has. An error is an event during an attempt, not an outcome. That distinction tells you what state a run is in when you are looking at it at two in the morning.
+
+[Temporal](/compare-to-temporal?ref=blog-what-is-workflow-orchestration) is the other established name in this category, and the two differ in where state lives and where your code runs.
+
+### What a three-step workflow looks like when every step is checkpointed
+
+Here is a durable workflow that imports contacts from an uploaded CSV in three steps, parsing the file, normalizing the rows and writing the contacts.
+
+```ts
+const fn = inngest.createFunction(
+  { id: "import-contacts", triggers: { event: "contacts/csv.uploaded" } },
+  async ({ event, step }) => {
+    const rows = await step.run("parse-csv", async () => {
+      return await parseCsv(event.data.fileURI);
+    });
+
+    const normalizedRows = await step.run("normalize-raw-csv", async () => {
+      const normalizedColumnMapping = getNormalizedColumnNames();
+      return normalizeRows(rows, normalizedColumnMapping);
+    });
+
+    const results = await step.run("input-contacts", async () => {
+      return await importContacts(normalizedRows);
+    });
+
+    return { results };
+  }
+);
+```
+
+Now fail the third step. The SDK stops the handler, serializes the error and sends it to Inngest, which records the attempt and saves the error. If attempts remain, the handler replays with the saved state. `parse-csv` returns its stored rows without touching the file, `normalize-raw-csv` returns its stored output without recomputing anything, and only `input-contacts` runs again. The expensive parse does not repeat because it already succeeded, and nothing in your code had to arrange that.
+
+Checkpointing is the default in TypeScript SDK v4, which changes the mechanics underneath. Consecutive steps run back to back in the same handler instead of taking a round trip after each one. The SDK falls back to standard orchestration when a step retries or when steps run in parallel, which is the moment you want state written out anyway.
+
+The function has no state table, no idempotency key threaded through the three calls and no check at the top asking how far the last attempt got. The step IDs do that work, because the ID is what the saved result is filed against.
+
+A side effect can succeed before its step result is saved, so a retried step can repeat it. If `importContacts` writes rows, [make it idempotent](/docs/durable-execution/guides-and-advanced/idempotency?ref=blog-what-is-workflow-orchestration). Checkpointing moves the duplicate-work problem from the whole workflow down to a single step, which is a large improvement and not the same as eliminating it.
+
+### Why the audit trail comes free once every step is tracked
+
+An orchestrator has to track every step to recover from a failure, and once it has tracked them it has a complete record of what happened. The audit trail is a byproduct of the recovery mechanism.
+
+That is why it arrives without instrumentation. [Traces](/docs/platform-and-operations/traces?ref=blog-what-is-workflow-orchestration) are recorded for every run with nothing added to your code, and each one follows every step, wait and retry in that run. You did not opt in, because opting in was never the mechanism.
+
+![An Inngest run trace for a CRM sync function. The upsert-salesforce step is expanded into three separate attempt spans of 552ms, 3.341s and 2.995s, with an error panel showing a 503 response from the Salesforce API and the line of code that threw it.](/assets/blog/what-is-workflow-orchestration/02-failed-and-restart.png)
+
+What makes it an audit trail instead of a log is the retry handling. Each retry attempt is a separate span carrying its own input, output, error and attempt number. A log line tells you that something failed three times. A trace with three spans tells you what the input was on each attempt, what came back and what changed between the second and the third. That is the difference between knowing a run failed and knowing why.
+
+Durability does not guarantee that a workflow completes. A step with a genuine bug will exhaust its retries and fail, and the run fails with it. You will still know which step failed, with what input and on which attempt, and the steps before it will not run again when you fix it and [replay](/docs/platform-and-operations/rerun-a-run?ref=blog-what-is-workflow-orchestration).
+
+## Which model fits the work you have
+
+The first question is whether the workflow always runs the same steps in the same order. If it does, declaring it buys you a map, meaning a picture of the pipeline, lineage through it and a backfill across a range you already understand. That is the DAG case, and the data orchestration tools are built around it for good reason. If what runs next depends on what the last step returned, declaring it in advance means enumerating paths you cannot enumerate, and ordinary code is the better answer.
+
+The second is how expensive it is to repeat a step that already succeeded. If every step is cheap and idempotent, restarting the whole workflow on failure is a reasonable design and you do not need per-step state. If one step charges a card, calls a model you pay for or writes something a customer sees, the unit of retry is what you are buying, and per-step checkpointing is what delivers it.
+
+Taken together, the two answers tell you which category to use. A fixed sequence, cheap steps and a scheduled cadence point to data orchestration, and the tools in that category will serve you better than anything else. A sequence decided as it runs, expensive steps and work that belongs to your application instead of your warehouse point to durable execution.
+
+If your workflows are application logic and not scheduled data jobs, that is the model to look at, and you do not need to commit to find out whether it fits. The [free tier](/sign-up?ref=blog-what-is-workflow-orchestration) is enough to run a multi-step workflow end to end and watch what resuming from a failed step looks like, which answers the question faster than any comparison table. Start there, break an existing job into steps and fail the third one on purpose.
+
+## Frequently asked questions about workflow orchestration
+
+### What is workflow orchestration?
+
+Workflow orchestration is the coordination of automated tasks across systems, with the dependencies, conditional logic and failure handling defined in one place. Instead of a scheduler starting one job, a queue carrying another and your application code holding the logic that connects them, an orchestrator holds the whole sequence. It knows which steps have completed, what each returned and what should happen when one of them fails.
+
+### What is the difference between workflow orchestration and workflow automation?
+
+Workflow automation fires one action on a trigger. Workflow orchestration owns the whole sequence, including what happens when a step partway through fails. Automation tools keep no state between firings, so they have no concept of a sequence that is now half complete. If nothing in the system knows that step two finished and step three did not, it is automation.
+
+### What is the difference between a workflow engine and a workflow orchestrator?
+
+In practice the terms overlap heavily and most vendors use them interchangeably. Where a distinction is drawn, the workflow engine is the component that executes a workflow definition and maintains its state, while orchestration describes the broader job of coordinating tasks across systems. Treat a product calling itself an engine and one calling itself an orchestrator as the same category, and compare what they actually do.
+
+### Do you need a DAG to orchestrate a workflow?
+
+No. A directed acyclic graph is one way to define a workflow, by declaring every step and its order before any of them run, which is the Apache Airflow model. Code-first orchestration works that out by executing ordinary functions, so the next step can depend on what the last one returned. A DAG suits work that always runs the same steps in the same order. Code suits work that does not.
+
+### What is the difference between workflow orchestration and data orchestration?
+
+Data orchestration is workflow orchestration applied to data movement, covering ETL jobs, pipelines into warehouses and data lakes, and scheduled transformations. The coordination problem is the same, but the tools optimize for different things, including backfills, scheduling and lineage across a pipeline. Workflow orchestration is the broader term, covering application processes that have nothing to do with a warehouse.
+
+### Is durable execution a type of workflow orchestration?
+
+Yes. Durable execution is an approach to orchestration in which the orchestrator records each step's result as it runs and holds that state outside your process. Workflows are written as ordinary code instead of declared as a graph, and a crash resumes from the last completed step instead of restarting. The distinguishing property is where run state lives, not how the workflow is written.
