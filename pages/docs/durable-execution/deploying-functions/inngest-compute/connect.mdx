@@ -139,7 +139,7 @@ Delete the app by its app name in `inngest.toml`, here `hello-worker`:
 npx inngest-cli@latest api --prod delete-app hello-worker
 ```
 
-This uses the CLI's login. If you logged in through `inngest deploy`, that login may not allow deleting apps. If the command is refused, run `npx inngest-cli@latest login --force`, give the login access to apps, and run it again. Keep `--prod`: without it, `inngest api` sends the request to the local Dev Server. If your login has access to all environments, add `--env production` after `--prod`.
+This uses the CLI's login, including the one `inngest deploy` started. Keep `--prod`: without it, `inngest api` sends the request to the local Dev Server. If your login has access to all environments, add `--env production` after `--prod`.
 
 ### Delete with the API
 

@@ -29,7 +29,7 @@ npx inngest-cli@latest deploy [app...] [-- docker build args]
 
 While it waits, the CLI prints `still waiting` every 30 seconds. After 45 minutes it stops waiting, and Inngest may still finish the deploy. Stopping the CLI with Ctrl-C after the upload doesn't stop the deploy either.
 
-If you're not logged in, `inngest deploy` logs you in first: it opens your browser, and you approve the **Inngest Compute** card. That login is for deploying. To use `inngest api` and other commands that need more access, log in again with `npx inngest-cli@latest login --force` and choose the permissions you need.
+If you're not logged in and run `inngest deploy` in a terminal, it logs you in first: it opens your browser, and you select **Approve access** on the **Inngest Compute** card. That grants the CLI the same access as `npx inngest-cli@latest login`, limited to the Production environment, so the login also works for `inngest api` and other commands. If you selected **Customize permissions** and removed access a command needs, log in again with `npx inngest-cli@latest login --force`.
 
 If you gave the login access to one environment, deploys go to that environment. If you gave it access to all environments, set `INNGEST_ENV` to the environment to deploy to, such as `INNGEST_ENV=production`. Without it, the deploy fails with `X-Inngest-Env header is required`.
 

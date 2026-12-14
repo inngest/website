@@ -114,7 +114,7 @@ From the `hello-compute` folder, run:
 npx inngest-cli@latest deploy
 ```
 
-The first time you deploy, the CLI logs you in. It opens your browser, where you choose your account and select **Approve access** on the **Inngest Compute** card. That lets the CLI deploy to your **Production** environment. If the browser doesn't open, the CLI prints a link and a code for you to open yourself. Later deploys reuse the login until it expires.
+The first time you deploy, the CLI logs you in. It opens your browser, where you choose your account and select **Approve access** on the **Inngest Compute** card. That gives the CLI access to your **Production** environment, for deploys and for other CLI commands such as `inngest api`. To grant less, select **Customize permissions** instead. If the browser doesn't open, the CLI prints a link and a code for you to open yourself. Later deploys reuse the login until it expires.
 
 The CLI then builds the image with Docker, uploads it, waits while Inngest builds it, and then waits until Inngest has started your app and synced its functions. The output looks like this:
 
