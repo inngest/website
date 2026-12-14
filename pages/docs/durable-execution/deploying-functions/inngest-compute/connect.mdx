@@ -128,7 +128,7 @@ A connect app's workers run until you stop them. Stop the app when you want to p
 | | Stop | Delete |
 | --- | --- | --- |
 | How | In the dashboard, open the app, then select **…** and **Archive app** | Run `inngest api --prod delete-app <app>`, or send `DELETE /v2/apps/<app>` with an API key |
-| Workers stop | Within about a minute | Within a few seconds |
+| Workers stop | Within about a minute | Within about a minute |
 | Start it again | Select **…** and **Unarchive app**. The workers start again on the same version, usually within seconds. | Unarchive the app, then deploy it again. Unarchiving alone starts nothing. |
 
 ### Delete with the CLI
