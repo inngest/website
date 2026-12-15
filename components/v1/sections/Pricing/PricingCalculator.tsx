@@ -6,84 +6,38 @@ import Chip from "@/components/v1/sections/shared/Chip";
 import Section from "@/components/v1/sections/shared/Section";
 import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
 import { CURSOR_SPOTLIGHT_SEED, onCursorSpotlightMove } from "@/utils/v1/cursorFx";
-import { PLANS, PLAN_NAMES, getPlan, type Plan, type PlanName } from "./plans";
+import { PLAN_NAMES, getPlan, type PlanName } from "./plans";
 
-// Compact pricing calculator. Left: billed dimensions with a one-line
-// definition under each slider. Right: recommended plan card.
+// "Which plan is right for me?" Workload and limits on the left, the
+// plan that fits — and why — on the right. Price is evidence for the
+// choice. Executions and sandbox compute spend a monthly commitment.
+// Concurrency, seats, and workers can require a higher plan on their own.
 
-const HOBBY_PLAN = getPlan(PLAN_NAMES.hobby);
-const PRO_PLAN = getPlan(PLAN_NAMES.pro);
-const BUSINESS_PLAN = getPlan(PLAN_NAMES.business);
+const PRO_COMMITMENT = 99;
+const BIZ_COMMITMENT = 499;
+const FREE_EXECUTIONS = 50_000;
+const PRO_CONCURRENCY = 100;
+const BIZ_CONCURRENCY = 500;
+// Pro and Business can buy concurrency up to this backend cap.
+// Past it, only Enterprise can run more concurrent steps.
+const SELF_SERVE_CONCURRENCY = 1_000;
+const ENTERPRISE_EXECUTIONS = 40_000_000;
 
-const EXECUTION_TIERS: Record<
-  "pro" | "enterprise",
-  { min: number; max: number; rate: number }[]
-> = {
-  pro: [
-    { min: 1_000_000, max: 5_000_000, rate: 0.00005 },
-    { min: 5_000_000, max: 15_000_000, rate: 0.000025 },
-    { min: 15_000_000, max: 50_000_000, rate: 0.00002 },
-    { min: 50_000_000, max: Infinity, rate: 0.000015 },
-  ],
-  enterprise: [
-    { min: 10_000_000, max: 15_000_000, rate: 0.0000575 },
-    { min: 15_000_000, max: 50_000_000, rate: 0.0000287 },
-    { min: 50_000_000, max: 100_000_000, rate: 0.000023 },
-    { min: 100_000_000, max: Infinity, rate: 0.000017 },
-  ],
-};
+// Evenly spaced stops, denser through 1M so 50k, 100k, 500k, and 1M
+// are exact positions instead of a sliver of a 0–30M linear track.
+const RUN_STOPS = [
+  0, 10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 70_000, 80_000, 90_000,
+  100_000, 150_000, 200_000, 250_000, 300_000, 400_000, 500_000, 600_000,
+  700_000, 800_000, 900_000, 1_000_000, 1_500_000, 2_000_000, 3_000_000,
+  4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000, 20_000_000,
+];
 
-function num(v: string | number | null | undefined): number {
-  if (v == null) return 0;
-  if (typeof v === "string") {
-    const parsed = parseInt(v.replace(/,/g, ""), 10);
-    return Number.isNaN(parsed) ? 0 : parsed;
-  }
-  return v;
-}
-
-function executionsCost(
-  total: number,
-  included: number,
-  planType: "pro" | "enterprise"
-): number {
-  const excess = Math.max(total - included, 0);
-  if (excess === 0) return 0;
-  const tiers = EXECUTION_TIERS[planType];
-  let cost = 0;
-  let remaining = excess;
-  let processed = included;
-  for (const tier of tiers) {
-    if (remaining <= 0) break;
-    const tierStart = Math.max(tier.min, processed);
-    const tierEnd = Math.min(tier.max, processed + remaining);
-    const ex = Math.max(tierEnd - tierStart, 0);
-    if (ex > 0) {
-      cost += ex * tier.rate;
-      remaining -= ex;
-      processed += ex;
-    }
-  }
-  return cost;
-}
-
-const HOBBY_LIMITS = {
-  scores: 10_000,
-  queueDepth: 100_000,
-  realtime: 50,
-} as const;
-
-const PRO_LIMITS = {
-  scores: 50_000,
-  queueDepth: 1_000_000,
-  realtime: 1_000,
-} as const;
-
-const BUSINESS_LIMITS = {
-  scores: 250_000,
-  queueDepth: 10_000_000,
-  realtime: 5_000,
-} as const;
+// Default sandbox in the calculator: 2 vCPU / 4 GB, the highlighted
+// size on the rate card. Memory is $0.000003 per GB-second.
+const SANDBOX_VCPU = 2;
+const SANDBOX_GB = 4;
+const CPU_PER_SECOND = 0.000011;
+const GB_PER_SECOND = 0.000003;
 
 interface Inputs {
   runs: number;
@@ -91,146 +45,306 @@ interface Inputs {
   concurrency: number;
   users: number;
   workers: number;
-  scores: number;
-  queueDepth: number;
-  realtime: number;
+  sandboxHours: number;
+}
+
+interface Priced {
+  usage: number;
+  capacityCost: number;
+  concCost: number;
+  seatCost: number;
+  workerCost: number;
+  total: number;
+}
+
+interface Recommendation {
+  plan: PlanName;
+  priceText: string;
+  priceCaption: string;
+  showPeriod: boolean;
+  reason: string;
 }
 
 function executionCount(inputs: Inputs): number {
-  return inputs.runs * inputs.steps + inputs.runs;
+  return inputs.runs * (inputs.steps + 1);
 }
 
-function planCost(plan: Plan, inputs: Inputs): number {
-  const total = executionCount(inputs);
-  let base = 0;
-  let included = 0;
-  let exec = 0;
-  if (plan.name === PLAN_NAMES.hobby) {
-    included = num(HOBBY_PLAN.cost.includedRuns);
-    exec = executionsCost(total, included, "pro");
-  } else if (plan.name === PLAN_NAMES.pro) {
-    base = num(plan.cost.basePrice);
-    included = num(plan.cost.includedRuns);
-    exec = executionsCost(total, included, "pro");
-  } else if (plan.name === PLAN_NAMES.business) {
-    base = num(plan.cost.basePrice);
-    included = num(plan.cost.includedRuns);
-    exec = executionsCost(total, included, "pro");
-  } else {
-    base = total <= 10_000_000 ? 1000 : 2500;
-    included = 10_000_000;
-    exec = executionsCost(total, included, "enterprise");
+function computeCost(hours: number): number {
+  const seconds = hours * 3600;
+  return seconds * (SANDBOX_VCPU * CPU_PER_SECOND + SANDBOX_GB * GB_PER_SECOND);
+}
+
+function proExecutionDollars(executions: number): number {
+  const first = Math.min(executions, 1_000_000);
+  const rest = Math.max(0, executions - 1_000_000);
+  return (first / 1_000_000) * 99 + (rest / 1_000_000) * 50;
+}
+
+function blocks(extra: number, size: number, price: number): number {
+  if (extra <= 0) return 0;
+  return Math.ceil(extra / size) * price;
+}
+
+function money(n: number): string {
+  return `$${Math.round(n).toLocaleString()}`;
+}
+
+function formatExec(n: number): string {
+  if (n < 1_000_000) return n.toLocaleString();
+  const millions = n / 1_000_000;
+  const rounded =
+    millions >= 10 ? Math.round(millions) : Math.round(millions * 10) / 10;
+  return rounded === 1 ? "1 million" : `${rounded} million`;
+}
+
+function pricePro(executions: number, compute: number, inputs: Inputs): Priced {
+  const metered = proExecutionDollars(executions) + compute;
+  const usage = Math.max(PRO_COMMITMENT, metered);
+  const concCost = blocks(
+    Math.max(0, inputs.concurrency - PRO_CONCURRENCY),
+    25,
+    25,
+  );
+  const seatCost = blocks(Math.max(0, inputs.users - 15), 1, 10);
+  const workerCost = blocks(Math.max(0, inputs.workers - 20), 1, 10);
+  const capacityCost = concCost + seatCost + workerCost;
+  return {
+    usage,
+    capacityCost,
+    concCost,
+    seatCost,
+    workerCost,
+    total: usage + capacityCost,
+  };
+}
+
+function priceBusiness(
+  executions: number,
+  compute: number,
+  inputs: Inputs,
+): Priced {
+  const metered = (executions / 1_000_000) * 35 + compute;
+  const usage = Math.max(BIZ_COMMITMENT, metered);
+  const concCost = blocks(
+    Math.max(0, inputs.concurrency - BIZ_CONCURRENCY),
+    25,
+    25,
+  );
+  const seatCost = blocks(Math.max(0, inputs.users - 30), 1, 10);
+  const workerCost = blocks(Math.max(0, inputs.workers - 100), 1, 10);
+  const capacityCost = concCost + seatCost + workerCost;
+  return {
+    usage,
+    capacityCost,
+    concCost,
+    seatCost,
+    workerCost,
+    total: usage + capacityCost,
+  };
+}
+
+function freeFits(inputs: Inputs, executions: number): boolean {
+  return (
+    executions <= FREE_EXECUTIONS &&
+    inputs.concurrency <= 5 &&
+    inputs.users <= 5 &&
+    inputs.workers <= 3 &&
+    inputs.sandboxHours === 0
+  );
+}
+
+function capacityDriver(
+  pro: Priced,
+): "concurrency" | "seats" | "workers" | null {
+  const ranked: ["concurrency" | "seats" | "workers", number][] = [
+    ["concurrency", pro.concCost],
+    ["seats", pro.seatCost],
+    ["workers", pro.workerCost],
+  ];
+  ranked.sort((a, b) => b[1] - a[1]);
+  if (ranked[0][1] <= 0) return null;
+  return ranked[0][0];
+}
+
+function workloadPhrase(executions: number, hours: number): string {
+  const exec = `${formatExec(executions)} executions`;
+  if (hours <= 0) return exec;
+  return `${exec} and ${hours.toLocaleString()} sandbox hours`;
+}
+
+function concurrencyReason(
+  concurrency: number,
+  proPrice: string,
+  bizPrice: string,
+  same: boolean,
+  winner: "pro" | "business",
+): string {
+  const steps = concurrency.toLocaleString();
+  if (concurrency > BIZ_CONCURRENCY) {
+    const addon = `Business includes ${BIZ_CONCURRENCY}, then $25 per 25`;
+    if (same) {
+      return `${steps} concurrent steps. ${addon}. That add-on brings both plans to ${bizPrice}.`;
+    }
+    if (winner === "business") {
+      return `${steps} concurrent steps. ${addon}, about ${bizPrice}. On Pro, the add-on brings the bill to about ${proPrice}.`;
+    }
+    return `${steps} concurrent steps. Pro's add-on is about ${proPrice}. ${addon}, about ${bizPrice}.`;
   }
-  const addConc = Math.max(
-    inputs.concurrency - num(plan.cost.includedConcurrency),
-    0
-  );
-  const concCost =
-    plan.cost.additionalConcurrencyRate && addConc > 0
-      ? Math.ceil(addConc / num(plan.cost.additionalConcurrencyRate)) *
-      num(plan.cost.additionalConcurrencyPrice)
-      : 0;
-  const addUsers = Math.max(inputs.users - num(plan.cost.includedUsers), 0);
-  const usersCost =
-    plan.cost.additionalUsersRate && addUsers > 0
-      ? Math.ceil(addUsers / num(plan.cost.additionalUsersRate)) *
-      num(plan.cost.additionalUsersPrice)
-      : 0;
-  const addW = Math.max(
-    inputs.workers - num(plan.cost.includedWorkers ?? 0),
-    0
-  );
-  const wCost =
-    plan.cost.additionalWorkersRate && addW > 0
-      ? Math.ceil(addW / num(plan.cost.additionalWorkersRate)) *
-      num(plan.cost.additionalWorkersPrice)
-      : 0;
-  return base + exec + concCost + usersCost + wCost;
+  if (same) {
+    return `${steps} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}, the same as Business, which also prices executions at $35 per million.`;
+  }
+  if (winner === "business") {
+    return `${steps} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}. Business is ${bizPrice} and includes ${BIZ_CONCURRENCY} concurrent steps.`;
+  }
+  return `${steps} concurrent steps is a Pro add-on. About ${proPrice} at this usage. Business includes ${BIZ_CONCURRENCY} concurrent steps at ${bizPrice}.`;
 }
 
-function recommend(inputs: Inputs): PlanName {
-  const exceedsHobby =
-    executionCount(inputs) > 100_000 ||
-    inputs.concurrency > num(HOBBY_PLAN.cost.includedConcurrency) ||
-    inputs.users > num(HOBBY_PLAN.cost.includedUsers) ||
-    inputs.workers > num(HOBBY_PLAN.cost.includedWorkers ?? 0) ||
-    inputs.scores > HOBBY_LIMITS.scores ||
-    inputs.queueDepth > HOBBY_LIMITS.queueDepth ||
-    inputs.realtime > HOBBY_LIMITS.realtime;
-  if (!exceedsHobby) return PLAN_NAMES.hobby;
-  const exceedsPro =
-    executionCount(inputs) > num(PRO_PLAN.cost.includedRuns) ||
-    inputs.concurrency > num(PRO_PLAN.cost.includedConcurrency) ||
-    inputs.users > num(PRO_PLAN.cost.includedUsers) ||
-    inputs.workers > num(PRO_PLAN.cost.includedWorkers ?? 0) ||
-    inputs.scores > PRO_LIMITS.scores ||
-    inputs.queueDepth > PRO_LIMITS.queueDepth ||
-    inputs.realtime > PRO_LIMITS.realtime;
-  const exceedsBusiness =
-    executionCount(inputs) > num(BUSINESS_PLAN.cost.includedRuns) ||
-    inputs.concurrency > num(BUSINESS_PLAN.cost.includedConcurrency) ||
-    inputs.users > num(BUSINESS_PLAN.cost.includedUsers) ||
-    inputs.workers > num(BUSINESS_PLAN.cost.includedWorkers ?? 0) ||
-    inputs.scores > BUSINESS_LIMITS.scores ||
-    inputs.queueDepth > BUSINESS_LIMITS.queueDepth ||
-    inputs.realtime > BUSINESS_LIMITS.realtime;
-  const proCost = planCost(PRO_PLAN, inputs);
-  const businessCost = planCost(BUSINESS_PLAN, inputs);
-  if (exceedsBusiness || businessCost > 4000) return PLAN_NAMES.enterprise;
-  if (exceedsPro || proCost > 1500) return PLAN_NAMES.business;
-  return PLAN_NAMES.pro;
+function recommend(inputs: Inputs): Recommendation {
+  const executions = executionCount(inputs);
+  const compute = computeCost(inputs.sandboxHours);
+  const pro = pricePro(executions, compute, inputs);
+  const biz = priceBusiness(executions, compute, inputs);
+  const work = workloadPhrase(executions, inputs.sandboxHours);
+
+  if (inputs.concurrency > SELF_SERVE_CONCURRENCY) {
+    return {
+      plan: PLAN_NAMES.enterprise,
+      priceText: "Custom",
+      priceCaption: "above 1,000 concurrent steps",
+      showPeriod: false,
+      reason: `More than ${SELF_SERVE_CONCURRENCY.toLocaleString()} concurrent steps is past Pro and Business. That limit is an Enterprise plan.`,
+    };
+  }
+
+  if (executions >= ENTERPRISE_EXECUTIONS) {
+    return {
+      plan: PLAN_NAMES.enterprise,
+      priceText: "Custom",
+      priceCaption: "from $25 per million",
+      showPeriod: false,
+      reason: `At ${work}, Enterprise volume pricing starts at $25 per million, down to $15. Business at this volume is about ${money(biz.total)}.`,
+    };
+  }
+
+  if (freeFits(inputs, executions)) {
+    return {
+      plan: PLAN_NAMES.hobby,
+      priceText: "$0",
+      priceCaption: "No credit card required",
+      showPeriod: true,
+      reason:
+        "This fits on Free: 50k executions, 5 concurrent steps, 5 seats, and 3 workers.",
+    };
+  }
+
+  const businessWins = biz.total <= pro.total;
+  const proPrice = money(pro.total);
+  const bizPrice = money(biz.total);
+  const same = Math.round(pro.total) === Math.round(biz.total);
+  const driver = capacityDriver(pro);
+  const rateGap = pro.usage - biz.usage;
+
+  if (businessWins) {
+    const rateDecides = rateGap > 0 && rateGap >= pro.capacityCost;
+    if (!rateDecides && driver) {
+      const reason =
+        driver === "concurrency"
+          ? concurrencyReason(inputs.concurrency, proPrice, bizPrice, same, "business")
+          : driver === "seats"
+            ? `${inputs.users} seats. Pro includes 15, then $10 per seat, about ${proPrice} at this usage. Business includes 30 and is ${bizPrice}.`
+            : `${inputs.workers} workers. Pro includes 20, then $10 each, about ${proPrice} at this usage. Business includes 100 and is ${bizPrice}.`;
+      return {
+        plan: PLAN_NAMES.business,
+        priceText: bizPrice,
+        priceCaption:
+          Math.round(biz.total) <= BIZ_COMMITMENT
+            ? "monthly commitment"
+            : "at this usage",
+        showPeriod: true,
+        reason,
+      };
+    }
+    return {
+      plan: PLAN_NAMES.business,
+      priceText: bizPrice,
+      priceCaption:
+        Math.round(biz.total) <= BIZ_COMMITMENT
+          ? "monthly commitment"
+          : "at this usage",
+      showPeriod: true,
+      reason: `At ${work}, Business is ${bizPrice}. Pro at this volume is about ${proPrice}.`,
+    };
+  }
+
+  if (driver === "concurrency") {
+    return {
+      plan: PLAN_NAMES.pro,
+      priceText: proPrice,
+      priceCaption: "at this usage",
+      showPeriod: true,
+      reason: concurrencyReason(inputs.concurrency, proPrice, bizPrice, false, "pro"),
+    };
+  }
+  if (driver === "seats") {
+    return {
+      plan: PLAN_NAMES.pro,
+      priceText: proPrice,
+      priceCaption: "at this usage",
+      showPeriod: true,
+      reason: `${inputs.users} seats is 15 included on Pro, then $10 per seat. About ${proPrice} at this usage. Business includes 30 at ${bizPrice}.`,
+    };
+  }
+  if (driver === "workers") {
+    return {
+      plan: PLAN_NAMES.pro,
+      priceText: proPrice,
+      priceCaption: "at this usage",
+      showPeriod: true,
+      reason: `${inputs.workers} workers is 20 included on Pro, then $10 each. About ${proPrice} at this usage. Business includes 100 at ${bizPrice}.`,
+    };
+  }
+
+  if (Math.round(pro.total) <= PRO_COMMITMENT) {
+    const overFree: string[] = [];
+    if (executions > FREE_EXECUTIONS) overFree.push(`${formatExec(executions)} executions`);
+    if (inputs.concurrency > 5)
+      overFree.push(`${inputs.concurrency.toLocaleString()} concurrent steps`);
+    if (inputs.users > 5) overFree.push(`${inputs.users} seats`);
+    if (inputs.workers > 3) overFree.push(`${inputs.workers} workers`);
+    if (inputs.sandboxHours > 0) overFree.push("sandbox compute");
+    const because =
+      overFree.length > 0
+        ? `${overFree.slice(0, 2).join(" and ")} ${overFree.length > 1 ? "are" : "is"} past Free.`
+        : "This is past Free.";
+    const next =
+      executions >= 5_000_000 || inputs.concurrency >= 80
+        ? " Business is a $499 commitment."
+        : "";
+    return {
+      plan: PLAN_NAMES.pro,
+      priceText: money(PRO_COMMITMENT),
+      priceCaption: "monthly commitment",
+      showPeriod: true,
+      reason: `${because} This fits on Pro, inside the $99 commitment.${next}`,
+    };
+  }
+
+  return {
+    plan: PLAN_NAMES.pro,
+    priceText: proPrice,
+    priceCaption: "at this usage",
+    showPeriod: true,
+    reason: `Pro is about ${proPrice} at ${work}. Business would be ${bizPrice}.`,
+  };
 }
-
-type RecDimension = { value: string; label: string };
-
-// Order matches the conversion levers: users / executions / concurrent
-// steps first (emphasized in the rec card), then supporting limits.
-const RECOMMENDED_DIMENSIONS: Record<PlanName, RecDimension[]> = {
-  [PLAN_NAMES.hobby]: [
-    { value: "5", label: "seats" },
-    { value: "50k", label: "executions" },
-    { value: "5", label: "concurrent steps" },
-    { value: "10K", label: "scores" },
-    { value: "100k", label: "queue depth" },
-    { value: "50", label: "realtime connections" },
-  ],
-  [PLAN_NAMES.pro]: [
-    { value: "15", label: "seats" },
-    { value: "1M+", label: "executions" },
-    { value: "100+", label: "concurrent steps" },
-    { value: "50K", label: "scores" },
-    { value: "1M+", label: "queue depth" },
-    { value: "1000", label: "realtime connections" },
-  ],
-  [PLAN_NAMES.business]: [
-    { value: "30", label: "seats" },
-    { value: "10M+", label: "executions" },
-    { value: "500", label: "concurrent steps" },
-    { value: "250K", label: "scores" },
-    { value: "10M+", label: "queue depth" },
-    { value: "5000", label: "realtime connections" },
-  ],
-  [PLAN_NAMES.enterprise]: [
-    { value: "Custom", label: "seats" },
-    { value: "Custom", label: "executions" },
-    { value: "Custom", label: "concurrent steps" },
-    { value: "Custom", label: "scores" },
-    { value: "Custom", label: "queue depth" },
-    { value: "Custom", label: "realtime connections" },
-  ],
-};
-
-const PRIMARY_DIMENSION_COUNT = 3;
 
 export default function PricingCalculator() {
   const [users, setUsers] = useState(5);
-  const [concurrency, setConcurrency] = useState(3);
-  const [runs, setRuns] = useState(30_000);
-  const [steps, setSteps] = useState(2);
+  const [concurrency, setConcurrency] = useState(20);
+  const [runs, setRuns] = useState(200_000);
+  const [steps, setSteps] = useState(4);
   const [workers, setWorkers] = useState(3);
-  const [scores, setScores] = useState(5_000);
-  const [queueDepth, setQueueDepth] = useState(50_000);
-  const [realtime, setRealtime] = useState(20);
+  const [sandboxHours, setSandboxHours] = useState(0);
 
   const inputs: Inputs = {
     runs,
@@ -238,35 +352,15 @@ export default function PricingCalculator() {
     users,
     concurrency,
     workers,
-    scores,
-    queueDepth,
-    realtime,
+    sandboxHours,
   };
 
-  const recName = useMemo(
+  const result = useMemo(
     () => recommend(inputs),
-    [runs, steps, users, concurrency, workers, scores, queueDepth, realtime],
+    [runs, steps, users, concurrency, workers, sandboxHours],
   );
-  const plan = getPlan(recName);
-  const cost = useMemo(
-    () => planCost(plan, inputs),
-    [
-      recName,
-      runs,
-      steps,
-      users,
-      concurrency,
-      workers,
-      scores,
-      queueDepth,
-      realtime,
-    ],
-  );
-  const priceText =
-    recName === PLAN_NAMES.enterprise
-      ? "Custom"
-      : `$${Math.round(cost).toLocaleString()}`;
-  const showPeriod = recName !== PLAN_NAMES.enterprise;
+  const plan = getPlan(result.plan);
+  const executions = executionCount(inputs);
 
   return (
     <Section
@@ -277,7 +371,7 @@ export default function PricingCalculator() {
       <SectionHeader
         id="pricing-calc-heading"
         title="Which plan is right for me?"
-        body="Use the pricing calculator to see which plan is the best option for you."
+        body="Executions, sandbox compute, and the limits you need — including concurrency — pick the plan. The price is what that plan costs at this usage."
       />
 
       <div
@@ -289,81 +383,68 @@ export default function PricingCalculator() {
       >
         <div className="flex flex-col gap-3">
           <h3 className="text-v1-label-sm uppercase tracking-[0.04em] text-v1-frost">
-            Pricing calculator
+            Your workload
           </h3>
 
           <div className="flex flex-col gap-3">
             <SliderRow
               id="calc-runs"
-              label="Number of runs"
-              hint="Function invocations per month."
+              label="Runs per month"
+              hint="Function runs per month."
               value={runs}
-              min={0}
-              max={1_000_000}
-              step={1_000}
+              stops={RUN_STOPS}
               onChange={setRuns}
               displayValue={runs.toLocaleString()}
             />
             <SliderRow
               id="calc-steps"
-              label="Average steps per run"
-              hint="step.run() calls per run. Executions = runs × (steps + 1)."
+              label="Steps per run"
+              hint="step.run() calls in a typical run."
               value={steps}
               min={1}
-              max={100}
+              max={40}
               step={1}
               onChange={setSteps}
               displayValue={steps.toLocaleString()}
             />
+            <p className="text-v1-body-xs text-v1-frost/70">
+              <span className="font-medium tabular-nums text-v1-accent-salmon">
+                {executions.toLocaleString()}
+              </span>{" "}
+              executions. Only runs and the steps within them count. Events
+              and scores are free.
+            </p>
             <SliderRow
-              id="calc-scores"
-              label="Scores"
-              hint="Evaluation scores ingested per month."
-              value={scores}
+              id="calc-concurrency"
+              label="Concurrent steps"
+              hint="Steps running at the same time. Pro and Business stop at 1,000."
+              value={concurrency}
               min={0}
-              max={250_000}
-              step={1_000}
-              onChange={setScores}
-              displayValue={scores.toLocaleString()}
+              max={2_000}
+              step={1}
+              onChange={setConcurrency}
+              displayValue={concurrency.toLocaleString()}
             />
             <SliderRow
-              id="calc-queue"
-              label="Queue depth"
-              hint="Maximum events queued awaiting execution."
-              value={queueDepth}
-              min={0}
-              max={5_000_000}
-              step={10_000}
-              onChange={setQueueDepth}
-              displayValue={queueDepth.toLocaleString()}
-            />
-            <SliderRow
-              id="calc-realtime"
-              label="Realtime connections"
-              hint="Concurrent realtime connections."
-              value={realtime}
+              id="calc-sandbox"
+              label="Sandbox hours"
+              hint="Hours of a 2 vCPU / 4 GB sandbox. Spent from the monthly commitment."
+              value={sandboxHours}
               min={0}
               max={2_000}
               step={10}
-              onChange={setRealtime}
-              displayValue={realtime.toLocaleString()}
+              onChange={setSandboxHours}
+              displayValue={sandboxHours.toLocaleString()}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
             <NumberStepper
               id="calc-users"
               label="Seats"
               value={users}
               min={0}
               onChange={setUsers}
-            />
-            <NumberStepper
-              id="calc-concurrency"
-              label="Concurrent steps"
-              value={concurrency}
-              min={0}
-              onChange={setConcurrency}
             />
             <NumberStepper
               id="calc-workers"
@@ -402,58 +483,24 @@ export default function PricingCalculator() {
             </Chip>
           </div>
 
-          <p className="max-w-[420px] text-v1-body-xs text-v1-frost/80">
-            {plan.description}
+          <p className="max-w-[440px] text-v1-body-sm leading-6 text-v1-frost/85">
+            {result.reason}
           </p>
 
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-start gap-1">
             <p className="flex items-baseline gap-1 text-v1-frost">
-              <span className="font-v1Display text-[32px] leading-[1.15] tracking-[-0.01em] sm:text-[36px]">
-                {priceText}
+              <span className="font-v1Display text-[28px] leading-[1.15] tracking-[-0.01em] sm:text-[32px]">
+                {result.priceText}
               </span>
-              {showPeriod && (
+              {result.showPeriod && (
                 <span className="font-v1Body text-[14px] leading-[1.15] tracking-[-0.01em] text-v1-frost/70">
                   /mo
                 </span>
               )}
             </p>
-            {plan.priceCaption && (
-              <p className="text-v1-body-xs text-v1-frost/50">
-                {plan.priceCaption}
-              </p>
-            )}
-          </div>
-
-          <div className="flex w-full min-w-0 flex-col gap-3">
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 p-0">
-              {RECOMMENDED_DIMENSIONS[recName]
-                .slice(0, PRIMARY_DIMENSION_COUNT)
-                .map((dim) => (
-                  <li key={dim.label} className="contents">
-                    <span className="text-[16px] leading-6 text-v1-frost">
-                      {dim.label}
-                    </span>
-                    <span className="text-right text-[16px] leading-6 font-medium tabular-nums text-v1-accent-salmon">
-                      {dim.value}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-            <span aria-hidden="true" className="h-px w-10 bg-v1-frost/30" />
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 p-0">
-              {RECOMMENDED_DIMENSIONS[recName]
-                .slice(PRIMARY_DIMENSION_COUNT)
-                .map((dim) => (
-                  <li key={dim.label} className="contents">
-                    <span className="text-[13px] leading-5 text-v1-frost/50">
-                      {dim.label}
-                    </span>
-                    <span className="text-right text-[13px] leading-5 tabular-nums text-v1-frost/50">
-                      {dim.value}
-                    </span>
-                  </li>
-                ))}
-            </ul>
+            <p className="text-v1-body-xs text-v1-frost/50">
+              {result.priceCaption}
+            </p>
           </div>
 
           <ButtonLink
@@ -476,9 +523,10 @@ function SliderRow({
   label,
   hint,
   value,
-  min,
-  max,
-  step,
+  min = 0,
+  max = 0,
+  step = 1,
+  stops,
   onChange,
   displayValue,
 }: {
@@ -486,13 +534,27 @@ function SliderRow({
   label: string;
   hint: string;
   value: number;
-  min: number;
-  max: number;
-  step: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** When set, each slider tick is one of these values. */
+  stops?: readonly number[];
   onChange: (n: number) => void;
   displayValue: string;
 }) {
-  const pct = ((value - min) / (max - min)) * 100;
+  const stopIndex =
+    stops == null
+      ? -1
+      : stops.reduce(
+          (best, stop, i) =>
+            Math.abs(stop - value) < Math.abs(stops[best] - value) ? i : best,
+          0,
+        );
+  const rangeMin = stops ? 0 : min;
+  const rangeMax = stops ? stops.length - 1 : max;
+  const rangeStep = stops ? 1 : step;
+  const rangeValue = stops ? stopIndex : value;
+  const pct = ((rangeValue - rangeMin) / (rangeMax - rangeMin)) * 100;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3 text-v1-body-xs text-v1-frost">
@@ -507,11 +569,14 @@ function SliderRow({
       <input
         id={id}
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(parseInt(e.target.value, 10))}
+        min={rangeMin}
+        max={rangeMax}
+        step={rangeStep}
+        value={rangeValue}
+        onChange={(e) => {
+          const raw = parseInt(e.target.value, 10);
+          onChange(stops ? stops[raw] : raw);
+        }}
         className="v1-pricing-slider w-full appearance-none bg-transparent"
         style={
           {
@@ -519,6 +584,7 @@ function SliderRow({
           } as React.CSSProperties
         }
         aria-label={label}
+        aria-valuetext={displayValue}
         aria-describedby={`${id}-hint`}
       />
     </div>

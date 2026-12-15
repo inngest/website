@@ -2,14 +2,12 @@
 
 import { useId, useState } from "react";
 import { motion } from "motion/react";
-import Section from "@/components/v1/sections/shared/Section";
 import { cn } from "@/utils/v1/cn";
 import { reveals } from "@/utils/v1/reveals";
 
-// Sandboxes & compute rate card. Sits between the SavingsQuote and the
-// "Which plan is right for me?" calculator. Two base rates (vCPU, GB RAM)
-// are always visible; a disclosure expands an example-size matrix of
-// vCPU (powers of two, 1–16) × RAM ratio (1, 2, 4, 8 GB per vCPU).
+// Sandbox rate detail rendered inside the comparison table, under the
+// Sandbox compute row. The plan columns say who pays the rate; this
+// block is the rate itself.
 
 const RATES = {
   cpu: { perSecond: 0.000011, perHour: 0.0396 },
@@ -60,22 +58,11 @@ export default function ComputePricing() {
   const panelId = `compute-sizes-${useId()}`;
 
   return (
-    <Section
-      aria-labelledby="pricing-compute-heading"
-      className="relative !pb-0 !pt-0 sm:!pt-0 lg:!pb-0 lg:!pt-0"
-      containerClassName="mx-auto flex !max-w-[720px] flex-col gap-3"
-    >
-      <div className="flex flex-col gap-1">
-        <h2
-          id="pricing-compute-heading"
-          className="text-v1-label-sm uppercase tracking-[0.04em] text-v1-frost"
-        >
-          Sandboxes &amp; compute
-        </h2>
-        <p className="text-v1-body-xs text-v1-frost/60">
-          Billed per second for vCPU and memory.
-        </p>
-      </div>
+    <div className="flex flex-col gap-3 border-b border-v1-strong/[0.4] px-4 py-4 lg:px-8 lg:py-5">
+      <p className="text-v1-body-xs text-v1-frost/70">
+        Billed per second for vCPU and memory. Same rate on every self-serve
+        plan. Hourly figures are for reference.
+      </p>
 
       <motion.div
         {...reveals.item(1)}
@@ -260,9 +247,9 @@ export default function ComputePricing() {
       >
         vCPUs are available in powers of two: 1, 2, 4, 8, or 16. Each vCPU can
         be paired with 1, 2, 4, or 8 GB of RAM (e.g. 2 vCPU with 2, 4, 8, or 16
-        GB). Usage is billed per second; hourly rates are shown for reference.
+        GB).
       </motion.p>
-    </Section>
+    </div>
   );
 }
 

@@ -17,25 +17,25 @@ const FAQS: FaqItem[] = [
     id: "exceed-included-runs",
     question: "What happens when I exceed my plan's included executions?",
     answer:
-      "On Pro, overage is metered at tiered rates that decrease as volume grows (from $0.000050 down to $0.000015 per execution, based on current published rates). On Free, there's no metered overage — execution pauses once you hit the free quota, and you'll need to upgrade to resume.",
+      "You always pay at least the plan's monthly commitment. Usage past that commitment is billed at the plan's execution rate: $50 per million on Pro after the first million, and a flat $35 per million on Business. Pro and Business do not get a further discount as volume grows. That lower rate is the reason to move up a plan, and Enterprise is where executions discount from $25 per million down to $15. On Free, execution pauses at 50k for the month.",
   },
   {
     id: "which-limits",
     question: "Which limits are most likely to affect me?",
     answer:
-      "Executions are the most common constraint for most accounts. Concurrency, seats, workers, span data, and events each have their own separate limits and overage rates, but they typically become relevant only at higher scale or with specific usage patterns (e.g., many team members, high trace volume).",
+      "Executions are the usual one, and concurrency is the other. A team can need Business or Enterprise for concurrent steps even when execution volume is still small. Pro and Business stop at 1,000 concurrent steps. Seats and workers work the same way. Events are free up to 10 per execution, and scores are free up to 10 per run.",
   },
   {
     id: "bill-change",
     question: "Can my bill change from month to month?",
     answer:
-      "Yes. Because execution volume, concurrency, and several other dimensions are each billed independently, your bill can vary if usage spikes on any one of them — not just total execution count.",
+      "Yes. You pay at least the monthly commitment. Executions and sandbox compute above it, plus any add-ons, change the total from month to month.",
   },
   {
     id: "included-vs-addon",
     question: "What's included versus billed as an add-on?",
     answer:
-      "Core execution, concurrency, seats, and workers are part of your plan's base allowance and overage rates. Advanced observability and HIPAA compliance are separate paid add-ons, not included in the base Pro, Business, or Enterprise price.",
+      "The monthly commitment covers executions and sandbox compute. Seats, extra concurrency, workers, and span data are add-ons, billed separately. Advanced observability and HIPAA are Business add-ons. Events and scores are included up to 10 per execution and 10 per run.",
   },
   {
     id: "compare-temporal-trigger",

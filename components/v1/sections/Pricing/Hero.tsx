@@ -48,14 +48,7 @@ const RELEASE_BOUNCE = springs.glide;
 const RETRACT_MS = 360;
 const HOLD_ELEVATION_MS = 700;
 
-const FEATURE_CATEGORIES = [
-  "Platform",
-  "Events",
-  "Observability",
-  "Security",
-  "Support",
-  "Sandboxes",
-] as const;
+const FEATURE_CATEGORIES = ["Usage", "Included", "Add-ons"] as const;
 
 // Inline style for every overlay span that extends with the surface.
 // `--surface-y` is the gated view of `--surface-extra-y` — zeroed
@@ -134,6 +127,15 @@ export default function Hero() {
           ))}
         </ul>
       </div>
+
+      <p className="text-center text-v1-body-sm text-v1-frost/70">
+        <a
+          {...refLinkProps("/pricing.md?ref=pricing-markdown")}
+          className="underline decoration-v1-frost/30 underline-offset-4 hover:text-v1-frost"
+        >
+          See this page in markdown
+        </a>
+      </p>
     </section>
   );
 }
@@ -216,7 +218,7 @@ function PlanCard({
         willChange: "transform",
       }}
       className={cn(
-        "pricing-plan-card group relative isolate flex list-none flex-col gap-4 p-7 pb-4 pt-8 [--lift-y:0px] [--surface-y:0px] sm:px-8 sm:pb-4 sm:pt-8 lg:h-full lg:gap-5 lg:px-8 lg:pb-4 lg:pt-8 lg:[--lift-y:var(--lift)] lg:[--surface-y:var(--surface-extra-y)]",
+        "pricing-plan-card group relative isolate flex list-none flex-col gap-4 p-7 pb-8 pt-8 [--lift-y:0px] [--surface-y:0px] sm:px-8 sm:pb-8 sm:pt-8 lg:h-full lg:gap-5 lg:px-8 lg:pb-10 lg:pt-8 lg:[--lift-y:var(--lift)] lg:[--surface-y:var(--surface-extra-y)]",
         isActive ? "z-20" : elevated ? "z-10" : "",
       )}
     >
@@ -378,6 +380,8 @@ function PlanCard({
         </ButtonLink>
       </div>
 
+      {plan.rateBand ? <RateBand band={plan.rateBand} /> : null}
+
       {/* Category groups stack naturally; empty categories are skipped so
           later groups (e.g. Sandboxes) sit right under the previous one. */}
       <div className="relative z-10 flex flex-1 flex-col gap-9">
@@ -420,6 +424,24 @@ function PlanCard({
         })}
       </div>
     </motion.li>
+  );
+}
+
+function RateBand({
+  band,
+}: {
+  band: NonNullable<Plan["rateBand"]>;
+}) {
+  return (
+    <div className="relative z-10 -mx-7 border-y border-v1-frost/20 bg-v1-frost/[0.06] px-7 py-2.5 text-center sm:-mx-8 sm:px-8">
+      <p className="text-balance text-[15px] leading-5 tracking-[-0.01em] text-v1-frost">
+        {band.lead ? <span>{band.lead} </span> : null}
+        <span className="font-v1Heading text-[22px] leading-none tracking-[-0.02em]">
+          {band.emphasis}
+        </span>
+        {band.tail ? <span> {band.tail}</span> : null}
+      </p>
+    </div>
   );
 }
 
