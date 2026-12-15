@@ -36,6 +36,10 @@ INNGEST_DEV=1 npm run dev
 
 You can also add `INNGEST_DEV=1` to your `.env.local` file so you don't need to pass it inline every time.
 
+<Callout>
+**Using a coding agent?** It can do this setup for you. Install the Inngest plugin (`claude plugin install inngest@anthropic-plugin-directory`) or skills (`npx skills add inngest/inngest-skills`), then connect the local Dev Server MCP (`claude mcp add --transport http inngest-dev http://127.0.0.1:8288/mcp`) so your agent can run and check your functions. See [AI and MCP](/docs/ai-dev-tools?ref=docs-quickstart-agent) for Cursor, Codex, and other agents.
+</Callout>
+
 ---
 
 ## 1. Install Inngest

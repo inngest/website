@@ -3,8 +3,11 @@ heading: "Announcing Model Context Protocol (MCP) for Inngest Dev Server"
 subtitle: "Connect Claude Code, Cursor, and other AI assistants directly to your local Inngest functions for seamless development workflows"
 image: "/assets/blog/dev-server-mcp/cover.png"
 date: 2025-11-01
+dateUpdated: "2026-12-13"
 author: Jakob Evangelista
 ---
+
+> **Updated December 2026:** Inngest MCP now includes Inngest Cloud MCP, a Claude Code plugin, and agent skills, and the setup below reflects the current commands. For the latest, see the [Inngest MCP docs](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp).
 
 We're excited to announce the release of **Model Context Protocol (MCP)** for the Inngest dev server, bringing AI-assisted development workflows directly to your local function testing and debugging experience.
 
@@ -98,9 +101,9 @@ const signupWorkflow = [
 
 The AI sends all events, monitors all resulting function runs, and verifies the entire workflow completes successfully—automatically catching issues in multi-function integrations that are easy to miss manually.
 
-## Eight MCP Tools
+## MCP Tools at Launch
 
-The Inngest MCP server provides eight tools organized into three categories:
+At launch, the Dev Server MCP shipped eight tools in three categories. It has more today: see the [current tool list](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp#available-mcp-tools).
 
 ### Event Management
 - **`send_event`** - Trigger functions with test events and get immediate run IDs
@@ -124,12 +127,10 @@ The MCP integration runs entirely locally with your dev server—no API keys, no
 
 1. **Start your dev server** as usual:
    ```bash
-   curl -sSfL https://cli.inngest.com/install.sh | sh
-   # Move the binary into your path
-   inngest dev
+   npx --ignore-scripts=false inngest-cli@latest dev
    ```
 
-2. **Configure your AI tool** to connect to `http://localhost:8288/mcp`
+2. **Configure your AI tool** to connect to `http://127.0.0.1:8288/mcp`
 
 3. **Start building** with AI assistance immediately
 
@@ -139,27 +140,17 @@ Your AI assistant now has complete access to your local Inngest development envi
 
 ### With Claude Code
 
-Add this configuration to connect Claude Code to your local dev server:
+Run this to connect Claude Code to your local dev server:
 
-```json
-{
-  "mcpServers": {
-    "inngest-dev": {
-      "command": "curl",
-      "args": [
-        "-X", "POST",
-        "http://127.0.0.1:8288/mcp",
-        "-H", "Content-Type: application/json",
-        "-d", "@-"
-      ]
-    }
-  }
-}
+```bash
+claude mcp add --transport http inngest-dev http://127.0.0.1:8288/mcp
 ```
+
+To also connect Inngest Cloud, install the [Claude Code plugin](/docs/ai-dev-tools/agent-skills?ref=blog-announcing-dev-server-mcp#claude-code-plugin).
 
 ### With Cursor
 
-Configure Cursor's MCP settings to connect to your local Inngest dev server at `http://localhost:8288/mcp`.
+Configure Cursor's MCP settings to connect to your local Inngest dev server at `http://127.0.0.1:8288/mcp`. See the [MCP docs](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp#connect-to-the-dev-server) for the exact configuration.
 
 ### With Other AI Tools
 
