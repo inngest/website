@@ -50,7 +50,7 @@ total bill = usage bill + add-ons
 
 Pro and Business do not get a further discount as volume grows. The lower rate is the reason to move up a plan. Enterprise is where executions discount from $25 per million down to $15 per million. The breakpoints between $25 and $15 are not published. Contact sales.
 
-On Pro, the first million executions is priced at $99 per million, which is the same as the $99 commitment. The "$50/M from 2M+" line on the Pro card is the rate for every execution after that first million.
+On Pro, the first million executions is priced at $99 per million, which is the same as the $99 commitment. The "$50/M executions from 1M+" line on the Pro card is the rate for every execution after that first million.
 
 On Business, executions are a flat $35 per million. If you spend the commitment only on executions and use no sandbox compute, $499 covers about 14.3 million executions. Above that, you pay $35 per million.
 

@@ -121,7 +121,7 @@ export const PLANS: Plan[] = [
       additionalWorkersRate: 1,
     },
     priceCaption: "",
-    rateBand: { emphasis: "$50/M", tail: "executions from 2M+" },
+    rateBand: { emphasis: "$50/M", tail: "executions from 1M+" },
     cta: {
       href: `${SIGNUP}?ref=pricing-card-pro`,
       text: "Get Started",
