@@ -15,7 +15,7 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 
 | You see | What to do |
 | --- | --- |
-| `authentication required; log in with inngest login` | Run `npx inngest-cli@latest login`. |
+| `authentication required; log in with inngest login` | The CLI couldn't log you in, such as when it runs without a terminal. Run `npx inngest-cli@latest login`, then deploy again. |
 | `X-Inngest-Env header is required` | Your login has access to all environments, so the CLI doesn't know which one to deploy to. Run `export INNGEST_ENV=production`, then deploy again. Or log in again with `npx inngest-cli@latest login --force` and give it access to Production only. |
 | `docker is required to build images but was not found in PATH` | Install Docker, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/). |
 | `docker build failed` with an error about connecting to the Docker daemon | Start Docker Desktop and wait until it's running, then deploy again. |
