@@ -23,7 +23,7 @@ const FAQS: FaqItem[] = [
     id: "which-limits",
     question: "Which limits are most likely to affect me?",
     answer:
-      "Executions are the usual one, and concurrency is the other. A team can need Business or Enterprise for concurrent steps even when execution volume is still small. Seats and workers work the same way. Events are free up to 10 per execution, and scores are free up to 10 per run.",
+      "Executions are the usual one, and concurrency is the other. A team can need Business or Enterprise for concurrent steps even when execution volume is still small. Pro and Business stop at 1,000 concurrent steps. Seats and workers work the same way. Events are free up to 10 per execution, and scores are free up to 10 per run.",
   },
   {
     id: "bill-change",

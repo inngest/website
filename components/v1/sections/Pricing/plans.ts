@@ -345,7 +345,7 @@ export const FEATURES: Feature[] = [
   },
   {
     name: "Extra concurrency",
-    description: "Concurrent steps above the amount included on the plan",
+    description: "Concurrent steps above the amount included on the plan, up to 1,000",
     section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: false,
@@ -411,7 +411,7 @@ export const FEATURES: Feature[] = [
   },
   {
     name: "Concurrent steps",
-    description: "Steps running at the same time. Pro and Business can add more.",
+    description: "Steps running at the same time. Pro and Business can add more, up to 1,000.",
     section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: "5 included",

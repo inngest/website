@@ -128,7 +128,7 @@ Everything you need for your first production project.
 - $99 monthly commitment
 - $99 per million executions for the first 1 million, then $50 per million
 - 15 seats, then $10 per seat
-- 100 concurrent steps, then $25 per 25
+- 100 concurrent steps, then $25 per 25, up to 1,000
 - 20 workers, then $10 each
 - 1,000 realtime connections
 - 7 day trace history
@@ -147,7 +147,7 @@ For growing teams that want greater cost efficiency.
 - $499 monthly commitment
 - $35 per million executions, flat
 - 30 seats, then $10 per seat
-- 500 concurrent steps, then $25 per 25
+- 500 concurrent steps, then $25 per 25, up to 1,000
 - 100 workers, then $10 each
 - 5,000 realtime connections
 - 14 day trace history
@@ -185,7 +185,7 @@ Add-ons are billed on top of the usage bill. They do not draw down the monthly c
 | Add-on | Free | Pro | Business | Enterprise |
 | --- | --- | --- | --- | --- |
 | Seats | 5 included | 15 included, then $10/seat | 30 included, then $10/seat | Custom |
-| Extra concurrency | Not available | $25 per 25 steps above 100 | $25 per 25 steps above 500 | Custom |
+| Extra concurrency | Not available | $25 per 25 steps above 100, up to 1,000 | $25 per 25 steps above 500, up to 1,000 | Custom |
 | Workers | 3 included | 20 included, then $10 each | 100 included, then $10 each | Custom |
 | Span data | 500 MB included | 5 GB included, then add-on | 25 GB included, then add-on | Custom |
 | Datadog / advanced observability | Not available | Not available | $300 | Included |
@@ -229,7 +229,7 @@ Events are free, up to 10 per execution, on every plan. Outcome-based scores are
 
 | | Free | Pro | Business | Enterprise |
 | --- | --- | --- | --- | --- |
-| Concurrent steps | 5 | 100 included | 500 included | Custom |
+| Concurrent steps | 5 | 100 included, up to 1,000 | 500 included, up to 1,000 | Custom |
 | Key queues | 2 | 8 | 16 | Custom |
 | Maximum run length | 30 days | 90 days | 366 days | Custom |
 | Serverless workers | Unlimited | Unlimited | Unlimited | Unlimited |
@@ -252,7 +252,7 @@ Inngest is open source and can be self-hosted. The Cloud product adds managed in
 
 **What happens past the commitment?** You still pay at least the commitment. Usage past it is billed at the plan's execution rate and sandbox rate. On Free, execution pauses at 50,000 for the month.
 
-**What is most likely to force a higher plan?** Executions, and concurrency. A team can need Business or Enterprise for concurrent steps even when execution volume is still small. Seats and workers work the same way.
+**What is most likely to force a higher plan?** Executions, and concurrency. A team can need Business or Enterprise for concurrent steps even when execution volume is still small. Pro and Business stop at 1,000 concurrent steps. Seats and workers work the same way.
 
 **Can the bill change month to month?** Yes. The commitment is the minimum. Executions and sandbox compute above it, plus add-ons, change the total.
 

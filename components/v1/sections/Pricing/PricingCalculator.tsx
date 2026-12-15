@@ -18,6 +18,9 @@ const BIZ_COMMITMENT = 499;
 const FREE_EXECUTIONS = 50_000;
 const PRO_CONCURRENCY = 100;
 const BIZ_CONCURRENCY = 500;
+// Pro and Business can buy concurrency up to this backend cap.
+// Past it, only Enterprise can run more concurrent steps.
+const SELF_SERVE_CONCURRENCY = 1_000;
 const ENTERPRISE_EXECUTIONS = 40_000_000;
 
 // Evenly spaced stops, denser through 1M so 50k, 100k, 500k, and 1M
@@ -202,6 +205,16 @@ function recommend(inputs: Inputs): Recommendation {
   const pro = pricePro(executions, compute, inputs);
   const biz = priceBusiness(executions, compute, inputs);
   const work = workloadPhrase(executions, inputs.sandboxHours);
+
+  if (inputs.concurrency > SELF_SERVE_CONCURRENCY) {
+    return {
+      plan: PLAN_NAMES.enterprise,
+      priceText: "Custom",
+      priceCaption: "above 1,000 concurrent steps",
+      showPeriod: false,
+      reason: `More than ${SELF_SERVE_CONCURRENCY.toLocaleString()} concurrent steps is past Pro and Business. That limit is an Enterprise plan.`,
+    };
+  }
 
   if (executions >= ENTERPRISE_EXECUTIONS) {
     return {
@@ -404,10 +417,10 @@ export default function PricingCalculator() {
             <SliderRow
               id="calc-concurrency"
               label="Concurrent steps"
-              hint="Steps running at the same time. A higher limit can require a higher plan."
+              hint="Steps running at the same time. Pro and Business stop at 1,000."
               value={concurrency}
               min={0}
-              max={800}
+              max={2_000}
               step={1}
               onChange={setConcurrency}
               displayValue={concurrency.toLocaleString()}
