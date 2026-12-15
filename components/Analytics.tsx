@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { analytics } from "@/utils/segment";
+import { analytics, loadSegment } from "@/utils/segment";
+import { whenConsented } from "@/utils/consent";
 import {
   getPageRef,
   installRefClickListener,
@@ -17,6 +18,11 @@ export default function Analytics() {
   // Record `data-ref` link clicks so the next page knows its ref without a
   // `?ref=` in the URL. See utils/v1/refHandoff.ts.
   useEffect(() => installRefClickListener(), []);
+
+  // Segment only loads once the visitor allows Performance (DataGrail,
+  // or the location fallback in utils/consent.ts). Page views recorded
+  // before then are queued and sent on load.
+  useEffect(() => whenConsented("performance", loadSegment), []);
 
   useEffect(() => {
     // Once per page view: on docs (Pages Router) pages this effect also

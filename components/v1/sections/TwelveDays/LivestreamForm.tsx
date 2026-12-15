@@ -213,7 +213,9 @@ export default function LivestreamForm() {
         aria-hidden="true"
         className="absolute -left-[9999px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="livestream-website">Website</label>
+        <label htmlFor="livestream-website">
+          Leave this empty (spam check)
+        </label>
         <input
           id="livestream-website"
           tabIndex={-1}

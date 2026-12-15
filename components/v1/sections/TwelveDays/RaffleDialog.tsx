@@ -13,7 +13,7 @@ import { useRaffleOpenRequests } from "@/components/v1/sections/TwelveDays/useRa
  * people up for the daily emails. A native modal <dialog>, so focus
  * stays inside and Escape closes it.
  */
-export default function RaffleDialog() {
+export default function RaffleDialog({ now }: { now: Date | null }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [day, setDay] = useState<number | null>(null);
   const copy = RAFFLE.dialog;
@@ -91,6 +91,7 @@ export default function RaffleDialog() {
             id="raffle"
             onLeave={close}
             onClose={close}
+            now={now}
           />
         )}
       </div>

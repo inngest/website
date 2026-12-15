@@ -313,12 +313,19 @@ async function rewrites() {
  * the Sandboxes hero, so team members signed in to Vercel saw the Vercel
  * Toolbar's floating button inside the demo on the production page. This
  * header asks Vercel not to inject the toolbar on those responses.
+ *
+ * The playground is an embed, not a page meant to rank on its own, so it
+ * also gets noindex. indexifembedded keeps its content eligible as part of
+ * the Sandboxes page that frames it.
  */
 async function headers() {
-  const skipToolbar = [{ key: "x-vercel-skip-toolbar", value: "1" }];
+  const playground = [
+    { key: "x-vercel-skip-toolbar", value: "1" },
+    { key: "X-Robots-Tag", value: "noindex, indexifembedded" },
+  ];
   return [
-    { source: "/try-sandboxes", headers: skipToolbar },
-    { source: "/try-sandboxes/:path*", headers: skipToolbar },
+    { source: "/try-sandboxes", headers: playground },
+    { source: "/try-sandboxes/:path*", headers: playground },
   ];
 }
 

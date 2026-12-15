@@ -77,6 +77,9 @@ export const permanentRedirects = [
   ["/docs/platform/manage/apps", "/docs/platform-and-operations/apps-and-syncs"],
   ["/docs/platform/manage/bulk-cancellation", "/docs/durable-execution/guides-and-advanced/cancellation/bulk-cancellation"],
   ["/docs/platform/manage/rotating-keys", "/docs/platform-and-operations/rotate-event-and-signing-keys"],
+  // Retired paths that still return 404 for old external links (audit).
+  ["/docs/platform-and-operations/environments", "/docs/platform-and-operations/environments-and-branch-deploys"],
+  ["/docs/platform-and-operations/signing-keys", "/docs/platform-and-operations/keys-and-access"],
   ["/docs/platform/monitor/insights", "/docs/platform-and-operations/insights"],
   ["/docs/platform/monitor/inspecting-events", "/docs/platform-and-operations/inspect-events-and-runs"],
   ["/docs/platform/monitor/inspecting-function-runs", "/docs/platform-and-operations/inspect-events-and-runs"],

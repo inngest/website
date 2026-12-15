@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useCookie } from "react-use";
+import { useConsent } from "@/utils/consent";
 
 /**
  * The shape of the first-touch cookie payload. Captured once, on the visitor's
@@ -102,6 +103,9 @@ export const useFirstTouch = (): {
   firstTouch: FirstTouch | null;
   existing: boolean;
 } => {
+  // First-touch attribution is marketing data: only create the cookie once
+  // the visitor allows Marketing (utils/consent.ts).
+  const allowed = useConsent("marketing");
   // Prevent race conditions across re-renders.
   const cached = useRef<any>(false);
   const [firstTouchCookie, setFirstTouchCookie] = useCookie(COOKIE_NAME);
@@ -109,8 +113,9 @@ export const useFirstTouch = (): {
   if (!cached.current) {
     if (!firstTouchCookie) {
       // First landing — capture & persist.
-      if (typeof window === "undefined") {
-        // SSR: don't write anything, return null and let the client hydrate.
+      if (typeof window === "undefined" || !allowed) {
+        // SSR, or no consent yet: don't write anything. Re-runs once
+        // consent arrives.
         return { firstTouch: null, existing: false };
       }
 

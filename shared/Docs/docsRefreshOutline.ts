@@ -423,7 +423,7 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/durable-execution/guides-and-advanced/patterns",
                 children: [
                   {
-                    title: "Fan-out",
+                    title: "Fan-out and fan-in",
                     href: "/docs/durable-execution/guides-and-advanced/patterns/fan-out",
                   },
                   {
@@ -481,6 +481,14 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/durable-execution/best-practices/performance",
               },
             ],
+          },
+          {
+            title: "Troubleshooting",
+            href: "/docs/durable-execution/troubleshooting",
+          },
+          {
+            title: "FAQ",
+            href: "/docs/faq",
           },
         ],
       },
@@ -585,6 +593,10 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
           {
             title: "Best practices",
             href: "/docs/sandboxes/best-practices",
+          },
+          {
+            title: "Troubleshooting",
+            href: "/docs/sandboxes/troubleshooting",
           },
         ],
       },

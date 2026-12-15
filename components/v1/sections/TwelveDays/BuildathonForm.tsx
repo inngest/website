@@ -194,7 +194,9 @@ export default function BuildathonForm() {
         aria-hidden="true"
         className="absolute -left-[9999px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="buildathon-website">Website</label>
+        <label htmlFor="buildathon-website">
+          Leave this empty (spam check)
+        </label>
         <input
           id="buildathon-website"
           tabIndex={-1}
@@ -266,9 +268,14 @@ export default function BuildathonForm() {
         </Field>
       </div>
 
-      <Field id="buildathon-vercel" label={FIELDS.vercel}>
+      <Field
+        id="buildathon-vercel"
+        label={FIELDS.vercel}
+        hint={FIELDS.vercelHint}
+      >
         <input
           id="buildathon-vercel"
+          aria-describedby="buildathon-vercel-hint"
           type="url"
           required
           pattern="https:\/\/.+"
