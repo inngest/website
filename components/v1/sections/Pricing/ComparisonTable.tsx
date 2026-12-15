@@ -7,6 +7,7 @@ import Section from "@/components/v1/sections/shared/Section";
 import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
 import { cn } from "@/utils/v1/cn";
 import { reveals } from "@/utils/v1/reveals";
+import ComputePricing from "./ComputePricing";
 import {
   FEATURES,
   FEATURE_SECTIONS,
@@ -21,15 +22,12 @@ import {
 // halved so the gap from the calculator matches other section
 // rhythms (the calculator already provides a full bottom pad).
 
-const SECTIONS = [
-  { key: "all", label: "Platform" },
-  ...FEATURE_SECTIONS.map((s) => ({ key: s.key, label: s.name })),
-];
+const SECTIONS = FEATURE_SECTIONS.map((s) => ({ key: s.key, label: s.name }));
 
 export default function ComparisonTable() {
   // Set of expanded section keys — sections expand/collapse independently
   // rather than accordion-style (one at a time).
-  const [open, setOpen] = useState<Set<string>>(() => new Set(["all"]));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(["platform"]));
   const toggle = (key: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -65,11 +63,7 @@ export default function ComparisonTable() {
           {/* Sections */}
           <div className="flex flex-col">
             {SECTIONS.map((sec) => {
-              const rows = FEATURES.filter((f) =>
-                sec.key === "all"
-                  ? f.section === "comparison"
-                  : f.section === sec.key,
-              );
+              const rows = FEATURES.filter((f) => f.section === sec.key);
               const isOpen = open.has(sec.key);
               return (
                 <div key={sec.key} className="flex flex-col">
@@ -102,7 +96,12 @@ export default function ComparisonTable() {
                     <div className={isOpen ? "overflow-visible" : "overflow-hidden"}>
                       <div className="flex flex-col">
                         {rows.map((row) => (
-                          <FeatureRow key={row.name} feature={row} />
+                          <div key={row.name} className="flex flex-col">
+                            <FeatureRow feature={row} />
+                            {row.name === "Sandbox compute" ? (
+                              <ComputePricing />
+                            ) : null}
+                          </div>
                         ))}
                       </div>
                     </div>

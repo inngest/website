@@ -1,8 +1,6 @@
-import type { ReactNode } from "react";
-
-// v1 Pricing plans + comparison-table feature rows. Copy/values
-// follow the redesign. The calculator math matches the legacy
-// /pricing tier model — see PricingCalculator.tsx.
+// v1 Pricing plans + comparison-table feature rows.
+// Paid plans are a monthly usage commitment. Executions and sandbox
+// compute spend it; add-ons are billed separately. See PricingCalculator.tsx.
 
 export const PLAN_NAMES = {
   hobby: "Free",
@@ -38,19 +36,18 @@ export interface Plan {
   };
   /** Caption beneath the price (e.g. "No credit card required"). */
   priceCaption: string;
+  /**
+   * Rate strip under the card CTA. `emphasis` is the dollar amount.
+   * `lead` sits before it, `tail` after.
+   */
+  rateBand?: { lead?: string; emphasis: string; tail?: string };
   cta: { href: string; text: string };
   /** Feature bullets below the CTA, grouped by `category` on the card.
    *  `value`, when set, renders bold before the label — e.g. **50k**
    *  executions. `note`, when set, renders below in a smaller, lighter
    *  weight. */
   features: {
-    category:
-      | "Platform"
-      | "Events"
-      | "Observability"
-      | "Security"
-      | "Support"
-      | "Sandboxes";
+    category: "Usage" | "Included" | "Add-ons";
     value?: string;
     text: string;
     note?: string;
@@ -65,8 +62,7 @@ const SIGNUP =
 export const PLANS: Plan[] = [
   {
     name: PLAN_NAMES.hobby,
-    description:
-      "Generous monthly limits to prove it before production. No credit card required.",
+    description: "Start free and prove it before production.",
     cost: {
       basePrice: 0,
       period: "mo",
@@ -87,30 +83,22 @@ export const PLANS: Plan[] = [
       additionalWorkersRate: null,
     },
     priceCaption: "No credit card required",
+    rateBand: { emphasis: "50k", tail: "executions per month" },
     cta: {
       href: `${SIGNUP}?ref=pricing-card-hobby`,
       text: "Start Free",
     },
     features: [
-      { category: "Platform", value: "5", text: "seats" },
-      { category: "Platform", value: "50k", text: "executions" },
-      { category: "Platform", value: "5", text: "concurrent steps" },
-      { category: "Platform", value: "3", text: "workers" },
-      { category: "Platform", value: "Unlimited", text: "serverless workers" },
-      { category: "Events", value: "500k", text: "events ingested" },
-      { category: "Events", value: "100k", text: "queue depth" },
-      { category: "Events", value: "50", text: "realtime connections" },
-      { category: "Events", value: "256 KiB", text: "event size" },
-      { category: "Observability", value: "500 MB", text: "span data ingested" },
-      { category: "Observability", value: "10K", text: "scores" },
-      { category: "Observability", value: "24 hour", text: "trace history" },
-      { category: "Observability", value: "30 minute", text: "metrics granularity" },
+      { category: "Included", value: "5", text: "seats" },
+      { category: "Included", value: "5", text: "concurrent steps" },
+      { category: "Included", value: "Free", text: "Outcome-Based Scoring" },
+      { category: "Included", value: "50", text: "realtime connections" },
+      { category: "Included", value: "24 hour", text: "trace history" },
     ],
   },
   {
     name: PLAN_NAMES.pro,
-    description:
-      "Production-ready features for teams that are scaling fast, but still need flexibility.",
+    description: "Everything you need for your first production project.",
     cost: {
       startsAt: true,
       basePrice: 99,
@@ -132,40 +120,31 @@ export const PLANS: Plan[] = [
       additionalWorkersRate: 1,
     },
     priceCaption: "",
+    rateBand: { emphasis: "$50/M", tail: "executions from 2M+" },
     cta: {
       href: `${SIGNUP}?ref=pricing-card-pro`,
-      text: "Start Free",
+      text: "Get Started",
     },
     features: [
-      { category: "Platform", value: "15", text: "seats" },
-      { category: "Platform", value: "1M", text: "executions + add-on" },
-      { category: "Platform", value: "100+", text: "concurrent steps" },
-      { category: "Platform", value: "20", text: "workers + add-on" },
-      { category: "Platform", value: "Unlimited", text: "serverless workers" },
-      { category: "Events", value: "5M+", text: "events ingested" },
-      { category: "Events", value: "1M+", text: "queue depth" },
-      { category: "Events", value: "1000", text: "realtime connections" },
-      { category: "Events", value: "3 MiB", text: "event size" },
-      { category: "Observability", value: "5GB", text: "span data + overages" },
-      { category: "Observability", value: "50K", text: "scores" },
-      { category: "Observability", value: "7 day", text: "trace history" },
-      { category: "Observability", value: "15 minute", text: "metrics granularity" },
-      { category: "Observability", text: "Datadog / advanced observability add-on" },
-      { category: "Security", text: "HIPAA add-on" },
-      { category: "Sandboxes", value: "100", text: "concurrent sandboxes" },
-      { category: "Sandboxes", value: "24 hour", text: "max duration" },
+      { category: "Included", value: "15", text: "seats" },
+      { category: "Included", value: "100", text: "concurrent steps" },
+      { category: "Included", value: "Free", text: "Outcome-Based Scoring" },
+      { category: "Included", value: "1000", text: "realtime connections" },
+      { category: "Included", value: "7 day", text: "trace history" },
+      { category: "Included", value: "100", text: "concurrent sandboxes" },
+      { category: "Add-ons", text: "Concurrency, workers, seats, spans" },
     ],
     badge: "POPULAR",
   },
   {
     name: PLAN_NAMES.business,
-    description: "For growing teams that need higher limits, and greater cost efficiency as they scale.",
+    description: "For growing teams that want greater cost efficiency.",
     cost: {
       startsAt: true,
       basePrice: 499,
       period: "mo",
       includedRuns: 10_000_000,
-      additionalRunsPrice: 50,
+      additionalRunsPrice: 35,
       additionalRunsRate: 1_000_000,
       includedSteps: 5,
       additionalStepsPrice: 4,
@@ -181,34 +160,26 @@ export const PLANS: Plan[] = [
       additionalWorkersRate: 1,
     },
     priceCaption: "",
+    rateBand: { emphasis: "$35/M", tail: "executions" },
     cta: {
       href: `${SIGNUP}?ref=pricing-card-business`,
-      text: "Start Free",
+      text: "Get Started",
     },
     features: [
-      { category: "Platform", value: "30", text: "seats" },
-      { category: "Platform", value: "10M", text: "executions + add-on" },
-      { category: "Platform", value: "500", text: "concurrent steps" },
-      { category: "Platform", value: "100", text: "workers + add-on" },
-      { category: "Platform", value: "Unlimited", text: "serverless workers" },
-      { category: "Events", value: "50M+", text: "events ingested" },
-      { category: "Events", value: "10M+", text: "queue depth" },
-      { category: "Events", value: "5000", text: "realtime connections" },
-      { category: "Events", value: "3 MiB", text: "event size" },
-      { category: "Observability", value: "25GB", text: "span data + overages" },
-      { category: "Observability", value: "250K", text: "scores" },
-      { category: "Observability", value: "14 day", text: "trace history" },
-      { category: "Observability", value: "1 minute", text: "metrics granularity" },
-      { category: "Observability", text: "Datadog / advanced observability add-on" },
-      { category: "Security", text: "HIPAA add-on" },
-      { category: "Sandboxes", value: "1,000", text: "concurrent sandboxes" },
-      { category: "Sandboxes", value: "24 hour", text: "max duration" },
+      { category: "Included", value: "30", text: "seats" },
+      { category: "Included", value: "500", text: "concurrent steps" },
+      { category: "Included", value: "Free", text: "Outcome-Based Scoring" },
+      { category: "Included", value: "5000", text: "realtime connections" },
+      { category: "Included", value: "14 day", text: "trace history" },
+      { category: "Included", value: "1,000", text: "concurrent sandboxes" },
+      { category: "Included", value: "5", text: "key queues" },
+      { category: "Add-ons", text: "Concurrency, workers, seats, spans, HIPAA" },
+      { category: "Add-ons", text: "Datadog / advanced observability" },
     ],
   },
   {
     name: PLAN_NAMES.enterprise,
-    description:
-      "For established teams that need additional security, support, and observability.",
+    description: "Additional security and support with greatest savings.",
     cost: {
       basePrice: "Custom",
       includedRuns: "Custom",
@@ -228,32 +199,28 @@ export const PLANS: Plan[] = [
       additionalWorkersRate: null,
     },
     priceCaption: "Contact us to learn more",
+    rateBand: {
+      lead: "discounts to",
+      emphasis: "$15/M",
+      tail: "executions",
+    },
     cta: {
       href: "/contact?ref=pricing-card-enterprise",
       text: "Contact Us",
     },
     features: [
-      { category: "Platform", value: "Custom", text: "seats" },
-      { category: "Platform", value: "Custom", text: "executions" },
-      { category: "Platform", value: "Custom", text: "concurrent steps" },
-      { category: "Platform", value: "Custom", text: "workers" },
-      { category: "Platform", value: "Unlimited", text: "serverless workers" },
-      { category: "Events", value: "Custom", text: "events ingested" },
-      { category: "Events", value: "Custom", text: "queue depth" },
-      { category: "Events", value: "1000", text: "realtime connections" },
-      { category: "Events", value: "Custom", text: "event size" },
-      { category: "Observability", value: "Custom", text: "span data ingested" },
-      { category: "Observability", value: "Custom", text: "scores" },
-      { category: "Observability", value: "90 day", text: "trace history" },
-      { category: "Observability", value: "1 minute", text: "metrics granularity" },
-      { category: "Observability", text: "Trace and log exports" },
-      { category: "Observability", text: "Datadog and advanced observability" },
-      { category: "Security", text: "SAML, RBAC, audit trails" },
-      { category: "Security", text: "HIPAA included" },
-      { category: "Support", text: "Dedicated Slack channel" },
-      { category: "Support", text: "Dedicated account management" },
-      { category: "Sandboxes", value: "Custom", text: "concurrent sandboxes" },
-      { category: "Sandboxes", value: "Custom", text: "max duration" },
+      { category: "Included", value: "Custom", text: "seats" },
+      { category: "Included", value: "Custom", text: "concurrent steps" },
+      { category: "Included", value: "Free", text: "Outcome-Based Scoring" },
+      { category: "Included", value: "Custom", text: "realtime connections" },
+      { category: "Included", value: "90 day", text: "trace history" },
+      { category: "Included", value: "Custom", text: "concurrent sandboxes" },
+      { category: "Included", value: "Custom", text: "key queues" },
+      { category: "Included", text: "Datadog and advanced observability" },
+      { category: "Included", text: "SAML, RBAC, audit trails" },
+      { category: "Included", text: "HIPAA included" },
+      { category: "Included", text: "Dedicated Slack channel" },
+      { category: "Included", text: "Dedicated account management" },
     ],
   },
 ];
@@ -286,6 +253,7 @@ export interface Feature {
 }
 
 export const FEATURE_SECTIONS: FeatureSection[] = [
+  { key: "platform", name: "Platform" },
   { key: "events", name: "Events" },
   { key: "realtime", name: "Realtime" },
   { key: "observability", name: "Observability" },
@@ -294,50 +262,166 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
 
 export const FEATURES: Feature[] = [
   {
-    name: "Base price",
-    section: "comparison",
+    name: "Monthly commitment",
+    description: "Minimum monthly spend. Executions and sandbox compute draw it down.",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: "$0",
       [PLAN_NAMES.pro]: "$99 /mo",
       [PLAN_NAMES.business]: "$499 /mo",
-      [PLAN_NAMES.enterprise]: "Contact us",
+      [PLAN_NAMES.enterprise]: "Custom",
     },
   },
   {
     name: "Executions",
-    description: "A single durable function run or step execution",
-    section: "comparison",
+    description: "A run or a step.",
+    section: "platform",
     plans: {
-      [PLAN_NAMES.hobby]: "50k /mo included",
+      [PLAN_NAMES.hobby]: "50k / month",
       [PLAN_NAMES.pro]: {
-        value: "1m/mo included",
-        description: "then $50 per 1m",
+        value: "$99 per million",
+        description: "then $50 per million",
+      },
+      [PLAN_NAMES.business]: "$35 per million",
+      [PLAN_NAMES.enterprise]: {
+        value: "From $25 per million",
+        description: "down to $15 per million",
+      },
+    },
+  },
+  {
+    name: "Sandbox compute",
+    description: "vCPU and memory. Same rate on Pro and Business, spent from the commitment.",
+    section: "sandboxes",
+    plans: {
+      [PLAN_NAMES.hobby]: false,
+      [PLAN_NAMES.pro]: {
+        value: "$0.000011 / vCPU-sec",
+        description: "$0.000003 / GB-sec",
       },
       [PLAN_NAMES.business]: {
-        value: "10m/mo included",
-        description: "then $25 per 1m",
+        value: "$0.000011 / vCPU-sec",
+        description: "$0.000003 / GB-sec",
       },
+      [PLAN_NAMES.enterprise]: {
+        value: "Same rates",
+        description: "volume discounts available",
+      },
+    },
+  },
+  {
+    name: "Events",
+    description: "Received and processed with each execution",
+    section: "events",
+    plans: {
+      [PLAN_NAMES.hobby]: "Free, up to 10 per execution.",
+      [PLAN_NAMES.pro]: "Free, up to 10 per execution.",
+      [PLAN_NAMES.business]: "Free, up to 10 per execution.",
+      [PLAN_NAMES.enterprise]: "Free, up to 10 per execution.",
+    },
+  },
+  {
+    name: "Outcome-based scoring",
+    section: "observability",
+    plans: {
+      [PLAN_NAMES.hobby]: "Free, up to 10 per run.",
+      [PLAN_NAMES.pro]: "Free, up to 10 per run.",
+      [PLAN_NAMES.business]: "Free, up to 10 per run.",
+      [PLAN_NAMES.enterprise]: "Free, up to 10 per run.",
+    },
+  },
+  {
+    name: "Seats",
+    description: "Develop with your entire team",
+    section: "platform",
+    plans: {
+      [PLAN_NAMES.hobby]: "5 included",
+      [PLAN_NAMES.pro]: { value: "15 included", description: "then $10/seat" },
+      [PLAN_NAMES.business]: { value: "30 included", description: "then $10/seat" },
+      [PLAN_NAMES.enterprise]: "Custom",
+    },
+  },
+  {
+    name: "Extra concurrency",
+    description: "Concurrent steps above the amount included on the plan",
+    section: "platform",
+    plans: {
+      [PLAN_NAMES.hobby]: false,
+      [PLAN_NAMES.pro]: "$25 per 25",
+      [PLAN_NAMES.business]: "$25 per 25",
+      [PLAN_NAMES.enterprise]: "Custom",
+    },
+  },
+  {
+    name: "Workers",
+    description: "Low latency always-connected workers",
+    section: "platform",
+    plans: {
+      [PLAN_NAMES.hobby]: "3 included",
+      [PLAN_NAMES.pro]: { value: "20 included", description: "then $10 each" },
+      [PLAN_NAMES.business]: { value: "100 included", description: "then $10 each" },
+      [PLAN_NAMES.enterprise]: "Custom",
+    },
+  },
+  {
+    name: "Span data",
+    description: "Included trace data, then an add-on",
+    section: "observability",
+    plans: {
+      [PLAN_NAMES.hobby]: "500 MB included",
+      [PLAN_NAMES.pro]: { value: "5 GB included", description: "then add-on" },
+      [PLAN_NAMES.business]: { value: "25 GB included", description: "then add-on" },
+      [PLAN_NAMES.enterprise]: "Custom",
+    },
+  },
+  {
+    name: "Advanced observability",
+    description: "Integration with Datadog, etc",
+    section: "observability",
+    plans: {
+      [PLAN_NAMES.hobby]: false,
+      [PLAN_NAMES.pro]: false,
+      [PLAN_NAMES.business]: "$300",
+      [PLAN_NAMES.enterprise]: true,
+    },
+  },
+  {
+    name: "HIPAA",
+    description: "BAAs for healthcare compliance",
+    section: "platform",
+    plans: {
+      [PLAN_NAMES.hobby]: false,
+      [PLAN_NAMES.pro]: false,
+      [PLAN_NAMES.business]: "Add-on",
+      [PLAN_NAMES.enterprise]: true,
+    },
+  },
+  {
+    name: "Key queues",
+    description: "Separate scheduling per concurrency key",
+    section: "platform",
+    plans: {
+      [PLAN_NAMES.hobby]: false,
+      [PLAN_NAMES.pro]: false,
+      [PLAN_NAMES.business]: "5",
       [PLAN_NAMES.enterprise]: "Custom",
     },
   },
   {
     name: "Concurrent steps",
-    description: "Process steps in parallel while smoothing load",
-    section: "comparison",
+    description: "Steps running at the same time. Pro and Business can add more.",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: "5 included",
-      [PLAN_NAMES.pro]: {
-        value: "100 included",
-        description: "then $25 per 25",
-      },
+      [PLAN_NAMES.pro]: "100 included",
       [PLAN_NAMES.business]: "500 included",
-      [PLAN_NAMES.enterprise]: "500 included",
+      [PLAN_NAMES.enterprise]: "Custom",
     },
   },
   {
     name: "Maximum run length",
     description: "Total lifetime of a function run, including sleeps and waits",
-    section: "comparison",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: "30 days",
       [PLAN_NAMES.pro]: "90 days",
@@ -346,31 +430,9 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Seats",
-    description: "Develop with your entire team",
-    section: "comparison",
-    plans: {
-      [PLAN_NAMES.hobby]: "5",
-      [PLAN_NAMES.pro]: { value: "15", description: "then $10/seat" },
-      [PLAN_NAMES.business]: { value: "30", description: "then $10/seat" },
-      [PLAN_NAMES.enterprise]: "Custom",
-    },
-  },
-  {
-    name: "Workers",
-    description: "Low latency always-connected workers",
-    section: "comparison",
-    plans: {
-      [PLAN_NAMES.hobby]: "3",
-      [PLAN_NAMES.pro]: "20 workers + add-on",
-      [PLAN_NAMES.business]: "100 workers + add-on",
-      [PLAN_NAMES.enterprise]: "Custom",
-    },
-  },
-  {
     name: "Serverless workers",
     description: "Serverless endpoints for your apps",
-    section: "comparison",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: "Unlimited",
       [PLAN_NAMES.pro]: "Unlimited",
@@ -379,9 +441,8 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Dedicated slack channel",
-    description: "Direct P0 support from our team",
-    section: "comparison",
+    name: "SAML, RBAC, and audit trails",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: false,
       [PLAN_NAMES.pro]: false,
@@ -390,28 +451,14 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "HIPAA",
-    description: "BAAs for healthcare compliance",
-    section: "comparison",
+    name: "Dedicated slack channel",
+    description: "Direct P0 support from our team",
+    section: "platform",
     plans: {
       [PLAN_NAMES.hobby]: false,
-      [PLAN_NAMES.pro]: "Add-on",
-      [PLAN_NAMES.business]: "Add-on",
+      [PLAN_NAMES.pro]: false,
+      [PLAN_NAMES.business]: false,
       [PLAN_NAMES.enterprise]: true,
-    },
-  },
-  {
-    name: "Events",
-    description: "Received/processed",
-    section: "events",
-    plans: {
-      [PLAN_NAMES.hobby]: "500k/mo included",
-      [PLAN_NAMES.pro]: {
-        value: "5m/mo included",
-        description: "then $0.5 per 1m",
-      },
-      [PLAN_NAMES.business]: "50m/mo included",
-      [PLAN_NAMES.enterprise]: "Custom",
     },
   },
   {
@@ -426,7 +473,7 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Size",
+    name: "Event size",
     description: "Size of a single event",
     section: "events",
     plans: {
@@ -459,7 +506,7 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Connections",
+    name: "Realtime connections",
     section: "realtime",
     plans: {
       [PLAN_NAMES.hobby]: "50",
@@ -469,7 +516,7 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Messages",
+    name: "Realtime messages",
     section: "realtime",
     plans: {
       [PLAN_NAMES.hobby]: "250k per day",
@@ -501,31 +548,6 @@ export const FEATURES: Feature[] = [
     },
   },
   {
-    name: "Span data ingested",
-    description: "Trace span data ingested for observability",
-    section: "observability",
-    plans: {
-      [PLAN_NAMES.hobby]: "500 MB included",
-      [PLAN_NAMES.pro]: "5GB span data + overages",
-      [PLAN_NAMES.business]: "25GB span data + overages",
-      [PLAN_NAMES.enterprise]: "Custom",
-    },
-  },
-  {
-    name: "Scores",
-    description: "Evaluation scores ingested for observability",
-    section: "observability",
-    plans: {
-      [PLAN_NAMES.hobby]: "10K included",
-      [PLAN_NAMES.pro]: {
-        value: "50K included",
-        description: "then $1.50 per 1K",
-      },
-      [PLAN_NAMES.business]: "250K included",
-      [PLAN_NAMES.enterprise]: "Custom",
-    },
-  },
-  {
     name: "Trace and log exports",
     description: "Push traces and logs to other systems",
     section: "observability",
@@ -533,17 +555,6 @@ export const FEATURES: Feature[] = [
       [PLAN_NAMES.hobby]: false,
       [PLAN_NAMES.pro]: false,
       [PLAN_NAMES.business]: false,
-      [PLAN_NAMES.enterprise]: true,
-    },
-  },
-  {
-    name: "Advanced observability",
-    description: "Integration with Datadog, etc",
-    section: "observability",
-    plans: {
-      [PLAN_NAMES.hobby]: false,
-      [PLAN_NAMES.pro]: "$300",
-      [PLAN_NAMES.business]: "$300",
       [PLAN_NAMES.enterprise]: true,
     },
   },
