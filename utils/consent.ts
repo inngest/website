@@ -15,9 +15,15 @@ import { useEffect, useSyncExternalStore } from "react";
  * because an ad blocker stopped GTM or DataGrail), we look up the visitor's
  * country and treat opt-out regions as allowed, matching DataGrail's own
  * defaults there. Visitors in opt-out regions who send Global Privacy
- * Control get everything except Marketing, matching the GPC setting on
- * DataGrail's US policies. Opt-in regions, visitors with a saved DataGrail
- * choice, and unknown locations stay off.
+ * Control or Do Not Track get everything except Marketing, matching the
+ * GPC/DNT setting on DataGrail's US policies. Opt-in regions, visitors with
+ * a saved DataGrail choice, and unknown locations stay off.
+ *
+ * Browser signals: on a first visit with GPC or DNT, DataGrail's page-load
+ * callback reports the policy defaults (Marketing on) and then sends a second
+ * callback with action "GPC"/"DNT" that turns Marketing off. We turn Marketing
+ * off from the start in that case, so nothing gated on Marketing runs for a
+ * moment first, and we never reload for a signal-driven change.
  */
 
 export type ConsentCategory = "functional" | "performance" | "marketing";
@@ -76,7 +82,11 @@ const CATEGORIES: ConsentCategory[] = ["functional", "performance", "marketing"]
  */
 const WITHDRAWAL_RELOAD_DELAY_MS = 250;
 
-function setState(next: ConsentState, source: "datagrail" | "fallback") {
+function setState(
+  next: ConsentState,
+  source: "datagrail" | "fallback",
+  fromBrowserSignal = false
+) {
   // DataGrail always wins; the fallback only fills in when nothing has
   // answered yet.
   if (source === "fallback" && (fromDataGrail || state)) return;
@@ -92,8 +102,12 @@ function setState(next: ConsentState, source: "datagrail" | "fallback") {
   // allowed, reload: the page comes back with only what they now allow.
   // Only for a change DataGrail reports after an earlier DataGrail answer,
   // so a late DataGrail answer that overrides the fallback can't loop.
+  // Not for a change DataGrail makes because of a GPC/DNT signal: the visitor
+  // didn't choose anything, and reloading there made the browser-signal notice
+  // disappear (DataGrail QA, Dec 2026).
   const withdrew =
     source === "datagrail" &&
+    !fromBrowserSignal &&
     previousFromDataGrail &&
     previous !== null &&
     CATEGORIES.some((category) => previous[category] && !next[category]);
@@ -131,11 +145,16 @@ function hasSavedDataGrailChoice(): boolean {
     );
 }
 
-function sendsGlobalPrivacyControl(): boolean {
-  return (
-    (navigator as Navigator & { globalPrivacyControl?: boolean })
-      .globalPrivacyControl === true
-  );
+/** Whether the browser sends Global Privacy Control or Do Not Track. */
+function sendsPrivacySignal(): boolean {
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return nav.globalPrivacyControl === true || nav.doNotTrack === "1";
+}
+
+/** Whether DataGrail sent these preferences because of a GPC/DNT signal. */
+function isBrowserSignalAction(preferences: DataGrailPreferences): boolean {
+  const action = preferences?.action?.toLowerCase();
+  return action === "gpc" || action === "dnt";
 }
 
 async function applyFallback() {
@@ -155,7 +174,7 @@ async function applyFallback() {
       OPT_IN_COUNTRIES.has(country) ||
       OPT_IN_SUBDIVISIONS.has(`${country}-${region ?? ""}`);
     if (optIn) return;
-    setState(sendsGlobalPrivacyControl() ? { ...GPC } : { ...ALL }, "fallback");
+    setState(sendsPrivacySignal() ? { ...GPC } : { ...ALL }, "fallback");
   } catch {
     // Network error: stay off.
   }
@@ -165,13 +184,27 @@ async function applyFallback() {
 export function startConsent() {
   if (typeof window === "undefined" || started) return;
   started = true;
-  const handle = (preferences: DataGrailPreferences) => {
+  const handleInitial = (preferences: DataGrailPreferences) => {
     const next = fromPreferences(preferences);
-    if (next) setState(next, "datagrail");
+    if (!next) return;
+    // First visit with GPC/DNT: DataGrail reports the policy defaults here and
+    // applies the signal right after. Apply it now so Marketing never starts on.
+    const policyDefaults =
+      preferences?.action === "page_load" &&
+      preferences?.consentPreferences?.isCustomised !== true;
+    if (policyDefaults && sendsPrivacySignal()) next.marketing = false;
+    setState(next, "datagrail");
+  };
+  const handleUpdate = (preferences: DataGrailPreferences) => {
+    const next = fromPreferences(preferences);
+    if (next) setState(next, "datagrail", isBrowserSignalAction(preferences));
   };
   window.dgEvent = window.dgEvent || [];
-  window.dgEvent.push({ event: "initial_preference_callback", params: handle });
-  window.dgEvent.push({ event: "preference_callback", params: handle });
+  window.dgEvent.push({
+    event: "initial_preference_callback",
+    params: handleInitial,
+  });
+  window.dgEvent.push({ event: "preference_callback", params: handleUpdate });
   window.setTimeout(() => void applyFallback(), FALLBACK_AFTER_MS);
 }
 
