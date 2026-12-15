@@ -93,7 +93,10 @@ export default function ComparisonTable() {
                       isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                     )}
                   >
-                    <div className={isOpen ? "overflow-visible" : "overflow-hidden"}>
+                    <div
+                      className={isOpen ? "overflow-visible" : "overflow-hidden"}
+                      inert={isOpen ? undefined : true}
+                    >
                       <div className="flex flex-col">
                         {rows.map((row) => (
                           <div key={row.name} className="flex flex-col">

@@ -122,13 +122,18 @@ function priceBusiness(
 ): Priced {
   const metered = (executions / 1_000_000) * 35 + compute;
   const usage = Math.max(BIZ_COMMITMENT, metered);
+  const concCost = blocks(
+    Math.max(0, inputs.concurrency - BIZ_CONCURRENCY),
+    25,
+    25,
+  );
   const seatCost = blocks(Math.max(0, inputs.users - 30), 1, 10);
   const workerCost = blocks(Math.max(0, inputs.workers - 100), 1, 10);
-  const capacityCost = seatCost + workerCost;
+  const capacityCost = concCost + seatCost + workerCost;
   return {
     usage,
     capacityCost,
-    concCost: 0,
+    concCost,
     seatCost,
     workerCost,
     total: usage + capacityCost,
@@ -148,13 +153,12 @@ function freeFits(inputs: Inputs, executions: number): boolean {
 function capacityDriver(
   pro: Priced,
 ): "concurrency" | "seats" | "workers" | null {
-  const ranked = (
-    [
-      ["concurrency", pro.concCost],
-      ["seats", pro.seatCost],
-      ["workers", pro.workerCost],
-    ] as const
-  ).sort((a, b) => b[1] - a[1]);
+  const ranked: ["concurrency" | "seats" | "workers", number][] = [
+    ["concurrency", pro.concCost],
+    ["seats", pro.seatCost],
+    ["workers", pro.workerCost],
+  ];
+  ranked.sort((a, b) => b[1] - a[1]);
   if (ranked[0][1] <= 0) return null;
   return ranked[0][0];
 }
@@ -165,22 +169,39 @@ function workloadPhrase(executions: number, hours: number): string {
   return `${exec} and ${hours.toLocaleString()} sandbox hours`;
 }
 
+function concurrencyReason(
+  concurrency: number,
+  proPrice: string,
+  bizPrice: string,
+  same: boolean,
+  winner: "pro" | "business",
+): string {
+  const steps = concurrency.toLocaleString();
+  if (concurrency > BIZ_CONCURRENCY) {
+    const addon = `Business includes ${BIZ_CONCURRENCY}, then $25 per 25`;
+    if (same) {
+      return `${steps} concurrent steps. ${addon}. That add-on brings both plans to ${bizPrice}.`;
+    }
+    if (winner === "business") {
+      return `${steps} concurrent steps. ${addon}, about ${bizPrice}. On Pro, the add-on brings the bill to about ${proPrice}.`;
+    }
+    return `${steps} concurrent steps. Pro's add-on is about ${proPrice}. ${addon}, about ${bizPrice}.`;
+  }
+  if (same) {
+    return `${steps} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}, the same as Business, which also prices executions at $35 per million.`;
+  }
+  if (winner === "business") {
+    return `${steps} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}. Business is ${bizPrice} and includes ${BIZ_CONCURRENCY} concurrent steps.`;
+  }
+  return `${steps} concurrent steps is a Pro add-on. About ${proPrice} at this usage. Business includes ${BIZ_CONCURRENCY} concurrent steps at ${bizPrice}.`;
+}
+
 function recommend(inputs: Inputs): Recommendation {
   const executions = executionCount(inputs);
   const compute = computeCost(inputs.sandboxHours);
   const pro = pricePro(executions, compute, inputs);
   const biz = priceBusiness(executions, compute, inputs);
   const work = workloadPhrase(executions, inputs.sandboxHours);
-
-  if (inputs.concurrency > BIZ_CONCURRENCY) {
-    return {
-      plan: PLAN_NAMES.enterprise,
-      priceText: "Custom",
-      priceCaption: "from $25 per million",
-      showPeriod: false,
-      reason: `More than ${BIZ_CONCURRENCY} concurrent steps is an Enterprise plan. Executions there start at $25 per million, with volume discounts down to $15.`,
-    };
-  }
 
   if (executions >= ENTERPRISE_EXECUTIONS) {
     return {
@@ -215,9 +236,7 @@ function recommend(inputs: Inputs): Recommendation {
     if (!rateDecides && driver) {
       const reason =
         driver === "concurrency"
-          ? same
-            ? `${inputs.concurrency.toLocaleString()} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}, the same as Business, which also prices executions at $35 per million.`
-            : `${inputs.concurrency.toLocaleString()} concurrent steps is included on Business. On Pro, the add-on brings the bill to about ${proPrice}. Business is ${bizPrice} and includes ${BIZ_CONCURRENCY} concurrent steps.`
+          ? concurrencyReason(inputs.concurrency, proPrice, bizPrice, same, "business")
           : driver === "seats"
             ? `${inputs.users} seats. Pro includes 15, then $10 per seat, about ${proPrice} at this usage. Business includes 30 and is ${bizPrice}.`
             : `${inputs.workers} workers. Pro includes 20, then $10 each, about ${proPrice} at this usage. Business includes 100 and is ${bizPrice}.`;
@@ -250,7 +269,7 @@ function recommend(inputs: Inputs): Recommendation {
       priceText: proPrice,
       priceCaption: "at this usage",
       showPeriod: true,
-      reason: `${inputs.concurrency.toLocaleString()} concurrent steps is a Pro add-on. About ${proPrice} at this usage. Business includes ${BIZ_CONCURRENCY} concurrent steps at ${bizPrice}.`,
+      reason: concurrencyReason(inputs.concurrency, proPrice, bizPrice, false, "pro"),
     };
   }
   if (driver === "seats") {
