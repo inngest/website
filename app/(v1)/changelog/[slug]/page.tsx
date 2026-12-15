@@ -13,6 +13,12 @@ import {
   CLOUD,
   mdxComponents,
 } from "@/components/v1/sections/Changelog/mdxConfig";
+import {
+  JsonLdScript,
+  articleSchema,
+  pageSchemas,
+  schemaGraph,
+} from "@/utils/v1/structuredData";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -39,6 +45,26 @@ export async function generateMetadata(
 export default async function Page({ params }: Props) {
   const slug = (await params).slug;
   const { Post, metadata } = await loadPost(slug);
+
+  // Unreleased entries are noindex, so they carry no structured data.
+  const path = `/changelog/${slug}`;
+  const structuredData = metadata.unreleased
+    ? null
+    : schemaGraph(
+        pageSchemas({
+          path,
+          title: metadata.title,
+          description: metadata.description,
+          crumb: metadata.title,
+          parents: [{ name: "Changelog", path: "/changelog" }],
+        }),
+        articleSchema({
+          path,
+          headline: metadata.title,
+          description: metadata.description,
+          datePublished: metadata.date,
+        })
+      );
 
   const article = (
     <article className="mx-auto w-full max-w-[820px] px-6 pb-20 pt-24 text-v1-frost sm:px-9 sm:pt-[120px] lg:px-[70px] lg:pb-32 lg:pt-[172px]">
@@ -68,6 +94,7 @@ export default async function Page({ params }: Props) {
 
   return (
     <PageShell>
+      {structuredData ? <JsonLdScript data={structuredData} /> : null}
       <div className="overflow-x-clip">
         {metadata.unreleased ? (
           <Unreleased
