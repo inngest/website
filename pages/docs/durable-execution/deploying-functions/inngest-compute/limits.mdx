@@ -52,7 +52,7 @@ When an account uses 100 vCPU-hours or 100 GiB-hours in a month, everything on I
 - New deploys and new Sandboxes are refused with this error:
 
 ```text
-This account has used its free compute allowance for the month: 100 vCPU-hours and 100 GB-hours, shared by apps, sandboxes and builds. It resets on January 1 at 00:00 UTC.
+This account has used its free compute allowance for the month: 100 vCPU-hours and 100 GiB-hours, shared by apps, sandboxes and builds. It resets on January 1 at 00:00 UTC.
 ```
 
 Inngest checks usage every few minutes, so an account can go a few minutes past the limit before it stops. On the 1st, serve apps start again on their next step, and Inngest starts connect workers again within a few minutes. You don't need to deploy again.

@@ -24,7 +24,7 @@ You need:
 - **An Inngest account with early access.** [Sign up](/sign-up?ref=docs-inngest-compute-quick-start) if you don't have one. Only select new accounts have it during early access. The CLI only checks access after it builds your image, so if you're not sure your account has it, ask [Inngest support](https://app.inngest.com/support) first.
 - **An account admin who can verify the account once.** Verification takes a few minutes and needs an email address, a US mobile number, and a US credit or debit card. Verifying doesn't charge the card.
 - **Docker**, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/), installed and running. The CLI builds your app's image on your machine.
-- **Node.js 20 or newer**, so you can run `npx`.
+- **Node.js 20 or newer**, so you can run `npx`. `npx inngest-cli@latest` runs the newest Inngest CLI. If you use an `inngest` you installed another way, it must be 1.57.0 or newer; check with `inngest version`.
 
 ## 1. Create an app
 
@@ -114,7 +114,7 @@ From the `hello-compute` folder, run:
 npx inngest-cli@latest deploy
 ```
 
-The first time you deploy, the CLI logs you in. It opens your browser, where you choose your account and select **Approve access** on the **Inngest Compute** card. That gives the CLI access to your **Production** environment, for deploys and for other CLI commands such as `inngest api`. To grant less, select **Customize permissions** instead. If the browser doesn't open, the CLI prints a link and a code for you to open yourself. Later deploys reuse the login until it expires.
+The first time you deploy, the CLI prints `Log in to deploy to Inngest Compute.` and logs you in. It opens your browser, where you choose your account and select **Approve access** on the **Inngest Compute** card. That gives the CLI access to your **Production** environment, for deploys and for other CLI commands such as `inngest api`. To grant less, select **Customize permissions** instead. If the browser doesn't open, the CLI prints a link and a code for you to open yourself. Once you approve, it prints a line like `Logged in to My Company with access to Production. Session expires ...` and continues the deploy. Later deploys reuse the login until it expires.
 
 The CLI then builds the image with Docker, uploads it, waits while Inngest builds it, and then waits until Inngest has started your app and synced its functions. The output looks like this:
 
