@@ -53,6 +53,7 @@ const COLUMN_USE_CASES: FooterColumnDef = {
     { label: "Webhooks & Events", href: "/uses/webhooks" },
     { label: "Background Jobs", href: "/uses/serverless-node-background-jobs" },
     { label: "Crons & Scheduled Jobs", href: "/uses/scheduled-jobs" },
+    { label: "Workflow Engine", href: "/uses/workflow-engine" },
   ],
 };
 

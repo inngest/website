@@ -110,7 +110,6 @@ module.exports = {
     // next-sitemap finds the underlying page files and would include these URLs
     // without this exclusion list.
     "/uses/durable-workflows",
-    "/uses/workflow-engine",
     "/uses/serverless-cron-jobs",
     "/compare-to-legacy-queues",
     "/durable-endpoints",
