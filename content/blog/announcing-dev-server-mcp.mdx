@@ -7,7 +7,7 @@ dateUpdated: "2026-12-13"
 author: Jakob Evangelista
 ---
 
-> **Updated December 2026:** Inngest MCP now includes Inngest Cloud MCP, a Claude Code plugin, and agent skills, and the setup below reflects the current commands. For the latest, see the [Inngest MCP docs](/docs/ai-dev-tools/mcp).
+> **Updated December 2026:** Inngest MCP now includes Inngest Cloud MCP, a Claude Code plugin, and agent skills, and the setup below reflects the current commands. For the latest, see the [Inngest MCP docs](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp).
 
 We're excited to announce the release of **Model Context Protocol (MCP)** for the Inngest dev server, bringing AI-assisted development workflows directly to your local function testing and debugging experience.
 
@@ -103,7 +103,7 @@ The AI sends all events, monitors all resulting function runs, and verifies the 
 
 ## MCP Tools at Launch
 
-At launch, the Dev Server MCP shipped eight tools in three categories. It has more today: see the [current tool list](/docs/ai-dev-tools/mcp#available-mcp-tools).
+At launch, the Dev Server MCP shipped eight tools in three categories. It has more today: see the [current tool list](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp#available-mcp-tools).
 
 ### Event Management
 - **`send_event`** - Trigger functions with test events and get immediate run IDs
@@ -146,11 +146,11 @@ Run this to connect Claude Code to your local dev server:
 claude mcp add --transport http inngest-dev http://127.0.0.1:8288/mcp
 ```
 
-To also connect Inngest Cloud, install the [Claude Code plugin](/docs/ai-dev-tools/agent-skills#claude-code-plugin).
+To also connect Inngest Cloud, install the [Claude Code plugin](/docs/ai-dev-tools/agent-skills?ref=blog-announcing-dev-server-mcp#claude-code-plugin).
 
 ### With Cursor
 
-Configure Cursor's MCP settings to connect to your local Inngest dev server at `http://127.0.0.1:8288/mcp`. See the [MCP docs](/docs/ai-dev-tools/mcp#connect-to-the-dev-server) for the exact configuration.
+Configure Cursor's MCP settings to connect to your local Inngest dev server at `http://127.0.0.1:8288/mcp`. See the [MCP docs](/docs/ai-dev-tools/mcp?ref=blog-announcing-dev-server-mcp#connect-to-the-dev-server) for the exact configuration.
 
 ### With Other AI Tools
 

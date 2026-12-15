@@ -36,19 +36,20 @@ export const DOCS_AGENT_CTA_REF = "docs-agent-cta";
 export function agentConnectMarkdown(docsUrl: (path: string) => string): string {
   const s = AGENT_SETUP;
   return [
-    `- Inngest Cloud MCP: ${s.cloudMcpUrl} (OAuth or an API key). Setup: [Inngest MCP](${docsUrl(AGENT_DOCS.mcp)})`,
-    `- Local Dev Server MCP: ${s.devServerMcpUrl} (no credentials). Start the Dev Server with \`${s.devServerCommand}\``,
-    `- Claude Code plugin (skills and Cloud MCP): \`${s.claudePluginInstall}\`. See [Agent plugins and skills](${docsUrl(AGENT_DOCS.skills)})`,
-    `- Skills for Cursor, Windsurf and other agents: \`${s.skillsInstall}\``,
-    `- REST API v2 OpenAPI spec: ${s.openApiSpecUrl}`,
+    `- [Inngest Cloud MCP](${docsUrl(AGENT_DOCS.mcp)}): \`${s.cloudMcpUrl}\` (OAuth or an API key)`,
+    `- [Local Dev Server MCP](${docsUrl(`${AGENT_DOCS.mcp}#connect-to-the-dev-server`)}): \`${s.devServerMcpUrl}\` (no credentials). Start the Dev Server with \`${s.devServerCommand}\``,
+    `- [Claude Code plugin](${docsUrl(`${AGENT_DOCS.skills}#claude-code-plugin`)}): \`${s.claudePluginInstall}\` (skills and Cloud MCP)`,
+    `- [Skills for Cursor, Windsurf and other agents](${docsUrl(`${AGENT_DOCS.skills}#portable-skills`)}): \`${s.skillsInstall}\``,
+    `- [REST API v2 OpenAPI spec](${s.openApiSpecUrl})`,
   ].join("\n");
 }
 
 /** The docs agent line (shared/Docs/AgentCta.tsx) for the Markdown mirror. `docsUrl` maps a /docs path. */
 export function docsAgentCtaMarkdown(docsUrl: (path: string) => string): string {
+  const ref = `?ref=${DOCS_AGENT_CTA_REF}`;
   return `**Using a coding agent?** Install the Inngest [plugin or skills](${docsUrl(
     AGENT_DOCS.skills
-  )}), or connect [Inngest MCP](${docsUrl(
+  )}${ref}), or connect [Inngest MCP](${docsUrl(
     AGENT_DOCS.mcp
-  )}), so your agent can write, run, and debug Inngest functions.`;
+  )}${ref}), so your agent can write, run, and debug Inngest functions.`;
 }

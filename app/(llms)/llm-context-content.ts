@@ -247,7 +247,7 @@ Access your Inngest dashboard using the \`dashboard_url\` from your \`access_con
 
 Give your coding agent (Claude Code, Cursor, Codex and others) direct access to Inngest:
 
-${agentConnectMarkdown((path) => `https://www.inngest.com${path}`)}
+${agentConnectMarkdown((path) => `${process.env.NEXT_PUBLIC_HOST}${path}`)}
 
 ## Further Documentation
 
