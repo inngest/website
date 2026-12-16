@@ -255,7 +255,7 @@ You can attach an optional JavaScript `respond` function (up to 2 KB) to any web
 
 <Properties>
   <Property name="body" type="string" attribute>
-    The raw HTTP request body as a string (empty for typical `GET` requests, capped at 4 MB on `POST`).
+    The raw HTTP request body as a string (empty for typical `GET` requests; capped by your account's event size limit and the 5 MiB response body capture limit).
   </Property>
   <Property name="headers" type="object" attribute>
     A map of canonicalized HTTP request headers as key-value pairs (same format as `transform`).
