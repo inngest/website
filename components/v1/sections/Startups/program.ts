@@ -55,7 +55,7 @@ export const TOTAL_RAISED_OPTIONS: SelectOption[] = [
   { value: "under-100k", label: "Under $100K" },
   { value: "100k-1m", label: "$100K–$1M" },
   { value: "1m-5m", label: "$1M–$5M" },
-  { value: "5m-plus", label: "$5M or more" },
+  { value: "5m-plus", label: "More than $5M" },
 ];
 
 export interface EligibilityAnswers {
@@ -79,11 +79,7 @@ export function ineligibilityReasons(a: EligibilityAnswers): string[] {
       `The program is for teams of ${PROGRAM_RULES.minEmployees} to ${PROGRAM_RULES.maxEmployees} employees.`
     );
   }
-  if (
-    a.fundingStage === "series-b-plus" ||
-    a.totalRaised === "under-100k" ||
-    a.totalRaised === "5m-plus"
-  ) {
+  if (a.totalRaised === "under-100k" || a.totalRaised === "5m-plus") {
     reasons.push(
       `The program is for bootstrapped companies or those that have raised between ${PROGRAM_RULES.minRaisedLabel} and ${PROGRAM_RULES.maxRaisedLabel} in total.`
     );

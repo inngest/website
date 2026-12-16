@@ -6,7 +6,7 @@ import { planOffers } from "@/components/v1/sections/Pricing/planOffers";
 import { PRICING_FAQS } from "@/components/v1/sections/Pricing/Faq";
 import {
   JsonLdScript,
-  faqPageSchema,
+  faqSchema,
   pageSchemas,
   schemaGraph,
   softwareApplicationSchema,
@@ -23,7 +23,7 @@ export const metadata: Metadata = generateMetadata({ title, description });
 const structuredData = schemaGraph(
   pageSchemas({ path: "/pricing", title, description, crumb: "Pricing" }),
   softwareApplicationSchema(planOffers()),
-  faqPageSchema({ path: "/pricing", faqs: PRICING_FAQS })
+  faqSchema("/pricing", PRICING_FAQS)
 );
 
 // Replaces the legacy /pricing route with the v1 redesigned page.

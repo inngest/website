@@ -5,7 +5,7 @@ import { STARTUP_FAQS } from "@/components/v1/sections/Startups/Faq";
 import { PROGRAM_SUMMARY } from "@/components/v1/sections/Startups/program";
 import {
   JsonLdScript,
-  faqPageSchema,
+  faqSchema,
   pageSchemas,
   schemaGraph,
 } from "@/utils/v1/structuredData";
@@ -19,7 +19,7 @@ export const metadata: Metadata = generateMetadata({ title, description });
 // answer engines.
 const structuredData = schemaGraph(
   pageSchemas({ path: "/startups", title, description, crumb: title }),
-  faqPageSchema({ path: "/startups", faqs: STARTUP_FAQS })
+  faqSchema("/startups", STARTUP_FAQS)
 );
 
 export default function Page() {
