@@ -102,6 +102,43 @@ function browserContext(): Record<string, unknown> | undefined {
   return context;
 }
 
+const INNGEST_UTM_KEYS = [
+  "utm_source",
+  "utm_campaign",
+  "utm_content",
+  "utm_medium",
+  "utm_term",
+] as const;
+
+/**
+ * The `data.context` object the browser Inngest tracker used to add to
+ * every event (public/inngest-sdk.js). Downstream functions read it (the
+ * "Sales: Contact form" function reads `context.referrer`), so it is
+ * always sent, as `{}` at least: page details with Performance consent,
+ * UTM params with Marketing consent.
+ */
+function inngestContext(): Record<string, unknown> {
+  const context: Record<string, unknown> = {};
+  if (typeof window === "undefined") return context;
+  if (hasConsent("performance")) {
+    Object.assign(context, {
+      path: window.location.pathname,
+      url: window.location.href,
+      title: document.title,
+      search: window.location.search,
+      referrer: document.referrer,
+      user_agent: navigator.userAgent,
+    });
+  }
+  if (hasConsent("marketing")) {
+    const params = new URLSearchParams(window.location.search);
+    for (const key of INNGEST_UTM_KEYS) {
+      context[key] = params.get(key);
+    }
+  }
+  return context;
+}
+
 /** True when the submission was delivered. Never throws. */
 export async function submitForm(submission: FormSubmission): Promise<boolean> {
   const { anonymousId, userId } = await segmentIds();
@@ -111,6 +148,10 @@ export async function submitForm(submission: FormSubmission): Promise<boolean> {
     ...submission,
     inngest: {
       ...submission.inngest,
+      data: {
+        context: inngestContext(),
+        ...submission.inngest.data,
+      },
       user: {
         ...submission.inngest.user,
         ...(inngestAnon ? { anonymous_id: inngestAnon } : {}),
