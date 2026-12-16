@@ -204,7 +204,7 @@ export default function StartupForm() {
         <TextField
           id="startup-email"
           type="email"
-          label="Company email"
+          label="Work email"
           required
           value={email}
           onChange={setEmail}
