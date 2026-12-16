@@ -1,4 +1,5 @@
 import { llmContextPlansSection } from "./pricing-content";
+import { agentConnectMarkdown } from "shared/agentSetup";
 
 export const llmContextContent = `# Inngest Integration Guide
 
@@ -244,6 +245,12 @@ X-Inngest-Env: <environment-id>
 Access your Inngest dashboard using the \`dashboard_url\` from your \`access_configuration\` to view function runs, manage environments, and monitor your workflows.
 
 ${llmContextPlansSection()}
+
+## Connect a Coding Agent
+
+Give your coding agent (Claude Code, Cursor, Codex and others) direct access to Inngest:
+
+${agentConnectMarkdown((path) => `${process.env.NEXT_PUBLIC_HOST}${path}`)}
 
 ## Further Documentation
 

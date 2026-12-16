@@ -110,7 +110,7 @@ const COOKIE_CATEGORIES: CookieCategory[] = [
     name: "Marketing",
     purpose:
       "Measure our ads, show you relevant ads on other sites, understand which companies and business contacts visit our site, and connect website activity to our marketing tools.",
-    examples: "Google Ads, LinkedIn, and Meta",
+    examples: "Google Ads, LinkedIn, Meta, and Vector",
   },
 ];
 
@@ -259,6 +259,11 @@ export default function Privacy() {
                   &ldquo;sharing&rdquo; personal information, or &ldquo;targeted
                   advertising.&rdquo; We don&rsquo;t sell personal information
                   for money.
+                </p>
+                <p className="text-v1-body-lg pl-9 text-v1-frost/50">
+                  This includes visitor-identification partners, which may
+                  match your IP address and browser identifiers to the company
+                  you work for or to a business contact profile.
                 </p>
               </li>
               <li className="flex flex-col gap-4">
