@@ -3,6 +3,7 @@ import {
   BAD_DOMAIN,
   domainTakesMail,
   firstTouch,
+  notifySlack,
   str,
   trackSegment,
 } from "@/app/api/12-days/shared";
@@ -153,6 +154,9 @@ export async function POST(req: Request) {
       prize,
       process.env.VERCEL_ENV ?? "development",
     ])
+  );
+  after(() =>
+    notifySlack(`🎁 New Day ${day} raffle entry`, { name, email, ref })
   );
 
   return NextResponse.json({ ok: true }, { status: 201 });
