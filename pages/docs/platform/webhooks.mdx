@@ -246,16 +246,16 @@ Some webhook providers do not provide example payloads in their documentation. I
 
 Some webhook providers require a specific HTTP response before they start sending events—for example, Meta (WhatsApp Business, Instagram, Messenger), Dropbox, or Strava send a `GET` verification request with a challenge in the query string, while providers like Slack send a `POST` payload containing a challenge field.
 
-You can attach an optional JavaScript `respond` function to any webhook from the **Custom Response** section of the webhook page in the Inngest dashboard, or via the v2 REST API (`POST /v2/webhooks` and `POST /v2/webhooks/{id}`).
+You can attach an optional JavaScript `respond` function (up to 2 KB) to any webhook from the **Custom Response** section of the webhook page in the Inngest dashboard, or via the v2 REST API (`POST /v2/webhooks` and `POST /v2/webhooks/{id}` with the `X-Inngest-Env` header).
 
 * **`GET` requests** run `respond` directly without running `transform` or ingesting an event.
-* **`POST` requests** run `transform` and ingest the event as usual, then run `respond` to produce the HTTP response returned to the provider.
+* **`POST` requests** run `transform` and ingest the event as usual, then run `respond` to produce the HTTP response returned to the provider. Because `respond` runs after event ingestion, throwing an error or returning an invalid status in `respond` returns a `404` even though the event was already published—set an event `id` in `transform` if your provider retries on non-`2xx` responses.
 
 `respond` receives four arguments:
 
 <Properties>
   <Property name="body" type="string" attribute>
-    The raw HTTP request body as a string (empty for typical `GET` requests).
+    The raw HTTP request body as a string (empty for typical `GET` requests, capped at 4 MB on `POST`).
   </Property>
   <Property name="headers" type="object" attribute>
     A map of canonicalized HTTP request headers as key-value pairs (same format as `transform`).
@@ -270,9 +270,21 @@ You can attach an optional JavaScript `respond` function to any webhook from the
 
 Return an object with `{ status, headers, body }`:
 
-* `status` (`number`, optional): HTTP status code between `100` and `599` (defaults to `200`).
-* `headers` (`Record<string, string>`, optional): HTTP response headers. If `Content-Type` is omitted on a `GET` response, Inngest defaults to `text/plain; charset=utf-8` with `X-Content-Type-Options: nosniff`.
+* `status` (`number`, optional): Final HTTP status code between `200` and `599` (omit to default to `200`; `204` and `304` responses suppress the body).
+* `headers` (`Record<string, string>`, optional): HTTP response headers. `X-Content-Type-Options: nosniff` is always enforced, security/transport headers (such as `Set-Cookie`, `Location`, and `Access-Control-*`) are ignored, and `Content-Type` is restricted to safe non-HTML types (`text/plain`, `application/json`, `application/*+json`, `application/octet-stream`, `application/x-www-form-urlencoded`). If `Content-Type` is omitted, `GET` responses default to `text/plain; charset=utf-8` and `POST` responses default to `application/json`.
 * `body` (`string`, optional): Raw response body string written directly to the HTTP response.
+
+### Managing custom responses via API v2
+
+To add or update a custom response on an existing webhook, send `response` to `POST /v2/webhooks/{id}`. Pass an empty string (`""`) to remove it:
+
+```sh
+curl -X POST "https://api.inngest.com/v2/webhooks/<webhook-id>" \
+  -H "Authorization: Bearer <api-key>" \
+  -H "X-Inngest-Env: production" \
+  -H "Content-Type: application/json" \
+  -d '{"response": ""}'
+```
 
 ### Example: Meta / WhatsApp webhook verification
 
