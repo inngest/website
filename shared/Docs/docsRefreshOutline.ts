@@ -903,10 +903,6 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
             title: "Concepts",
             children: [
               {
-                title: "Agents",
-                href: "/docs/labs/agents/agents",
-              },
-              {
                 title: "Threads",
                 href: "/docs/labs/agents/threads",
               },
@@ -935,10 +931,6 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
                 href: "/docs/labs/agents/agent-teams",
               },
               {
-                title: "Agent discovery",
-                href: "/docs/labs/agents/agent-discovery",
-              },
-              {
                 title: "Reliability",
                 href: "/docs/labs/agents/reliability",
               },
@@ -951,10 +943,6 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
           {
             title: "Guides",
             children: [
-              {
-                title: "Project structure",
-                href: "/docs/labs/agents/structure",
-              },
               {
                 title: "Call your tools from a sandbox",
                 href: "/docs/labs/agents/call-tools-from-sandboxes",
@@ -988,10 +976,6 @@ export const docsRefreshOutline: DocsRefreshPage[] = [
               {
                 title: "Coding agent",
                 href: "/docs/labs/agents/recipes/coding-agent",
-              },
-              {
-                title: "Scheduled watcher",
-                href: "/docs/labs/agents/recipes/scheduled-watcher",
               },
               {
                 title: "Lead and specialists",

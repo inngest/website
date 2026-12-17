@@ -43,13 +43,12 @@ export const researcher = agents.agent({
     "Answer in five sentences or fewer, and say what you are unsure of.",
   card: {
     description: "Answers a factual question",
-    capabilities: ["general research", "fact-checking"],
   },
 });
 ```
 
-<Annotation id="card" lines="10-11" tease="found by capabilities" title="Card" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card" linkText="Publish a card">
-The lead's model reads `capabilities` to decide when to pick this agent. Agents in the lead's own app are visible as soon as they're defined.
+<Annotation id="card" lines="9-11" tease="found by description" title="Card" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card" linkText="Publish a card">
+The lead's model reads `description` to decide when to pick this agent. Agents in the lead's own app are visible to a lead with `discovery` set as soon as they're defined.
 </Annotation>
 
 </AnnotatedCode>
@@ -72,7 +71,6 @@ export const coder = agents.agent({
   sandboxes: { work },
   card: {
     description: "Writes and tests code in a sandbox",
-    capabilities: ["writing code", "running tests"],
   },
 });
 ```
@@ -87,7 +85,6 @@ import { claude } from "../models/claude";
 
 export const teamRequest = z.object({
   request: z.string(),
-  requestedBy: z.string().optional(),
 });
 
 export const lead = agents.agent({
@@ -95,24 +92,16 @@ export const lead = agents.agent({
   triggers: [invoke(teamRequest)],
   model: claude,
   system: "Find specialists, start them, then combine their results.",
-  discovery: {
-    prepare: ({ input, event }) => {
-      return { ...input, requestedBy: event.data.requestedBy };
-    },
-  },
+  discovery: true,
 });
 ```
 
-<Annotation id="invoke" lines="7-10" tease="a typed request" title="invoke()" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#start-an-agent-from-code" linkText="Take a typed input">
+<Annotation id="invoke" lines="6-8" tease="a typed request" title="invoke()" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#start-an-agent-from-code" linkText="Take a typed input">
 Types what callers send, and appears on the agent's card.
 </Annotation>
 
-<Annotation id="system" lines="15" tease="no names in code" title="Discovery" href="/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#how-a-model-finds-agents" linkText="Find agents">
-The lead has `list_agents` and `start_agent` by default. Each result comes back as an `agent/finished` message.
-</Annotation>
-
-<Annotation id="prepare" lines="16-20" tease="fills in requestedBy for every start" title="discovery.prepare" href="/docs/labs/agents/reference?ref=docs-labs-agents-recipes-agent-teams#turn-discovery-off" linkText="Reference: discovery.prepare">
-Your code fills in `requestedBy` on every `start_agent` call the lead's model makes, from whoever called the lead. The model never sees or sets it, so the specialists don't depend on the model to pass the caller's identity.
+<Annotation id="system" lines="15" tease="no names in code" title="Discovery" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#find-agents-with-discovery" linkText="Find agents">
+Setting `discovery` gives the lead `list_agents`, `start_agent`, `message_agent` and `stop_agent`. Without it an agent has none of them. Each result comes back as an `agent/finished` message.
 </Annotation>
 
 </AnnotatedCode>
@@ -133,7 +122,7 @@ export const askTeam = inngest.createFunction(
 ```
 
 <Annotation id="result" lines="8" tease="wait for the answer" title="Start and wait" href="/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#start-an-agent-from-code" linkText="Wait for the result">
-`result()` returns the lead's answer, after the specialists it started have finished.
+`result()` returns the lead's answer, after the specialists it started have finished. It throws `AgentNeedsInputError` if the lead ended by asking a question.
 </Annotation>
 
 </AnnotatedCode>
@@ -154,12 +143,12 @@ createServer({
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "agent-teams",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -169,10 +158,8 @@ The [model](/docs/labs/agents/quick-start?ref=docs-labs-agents-recipes-agent-tea
 
 ## How it works
 
-- [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#how-a-model-finds-agents) lets the lead find specialists by `capabilities`, with no imports between them.
+- [Agent discovery](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#find-agents-with-discovery) lets the lead find specialists by their card `description`, with no imports between them.
 - [Start and wait](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#start-an-agent-from-code) lets a plain function wait for the lead's answer.
-- [`discovery.prepare`](/docs/labs/agents/reference?ref=docs-labs-agents-recipes-agent-teams#cards-and-discovery) adds the caller's identity to every start, without relying on the model.
-- [`limits.depth`](/docs/labs/agents/reliability?ref=docs-labs-agents-recipes-agent-teams#cap-delegation-depth) limits how many levels of agents the specialists can start below them.
 - [A sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-recipes-agent-teams) gives the coder a machine to run its code.
 
 ## Run it
@@ -188,16 +175,14 @@ npx tsx inngest/serve.ts
 npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
 ```
 
-At [localhost:8288](http://localhost:8288), open `ask-team`, choose **Invoke** and send `{ "request": "What does HTTP 429 mean? Then write a retrying fetch.", "requestedBy": "maya" }`. `ask-team` returns the combined answer. Open the lead's run to see its `list_agents` and `start_agent` calls. Open a specialist's run to see `requestedBy: "maya"` in its input, which your code added.
+At [localhost:8288](http://localhost:8288), open `ask-team`, choose **Invoke** and send `{ "request": "What does HTTP 429 mean? Then write a retrying fetch." }`. `ask-team` returns the combined answer. Open the lead's run to see its `list_agents` and `start_agent` calls.
 
 ## Variations
 
-- [`discovery.agents`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#limit-who-it-may-start) limits who the lead may find and start Use it once there are agents the lead shouldn't start.
-- [Reports](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#receive-reports-while-an-agent-works) let the lead ask each specialist for typed updates while it works, instead of waiting for one `agent/finished` at the end.
-- [`share: "team"`](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams#choose-who-can-find-it) lets other apps find the researcher once its card refreshes.
+- [`discovery.agents`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#filter-what-a-model-may-start) limits who the lead may find and start. Use it once there are agents the lead shouldn't start.
+- [`share: "team"`](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams#give-an-agent-a-card) with `effects: "read"` on its card lets other apps find the researcher once the card refreshes. Other apps find only read agents by default.
 
 ## Next steps
 
 - [Agent teams](/docs/labs/agents/agent-teams?ref=docs-labs-agents-recipes-agent-teams)
-- [Agent discovery](/docs/labs/agents/agent-discovery?ref=docs-labs-agents-recipes-agent-teams)
 - Next recipe: [MCP assistant](/docs/labs/agents/recipes/mcp-assistant?ref=docs-labs-agents-recipes-agent-teams)

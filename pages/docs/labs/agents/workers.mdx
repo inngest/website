@@ -45,6 +45,7 @@ Pass `model` as a function. It runs once when each run starts, so it can read th
 <AnnotatedCode>
 
 ```typescript {{ title: "inngest/agents/triage.ts" }}
+import Anthropic from "@anthropic-ai/sdk";
 import { anthropic } from "inngest/experimental/agents";
 import { agents } from "../client";
 import { getEnv } from "../env";
@@ -54,11 +55,11 @@ import { work } from "../sandboxes/work";
 export const triage = agents.agent({
   id: "triage",
   triggers: [ticketOpened],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: () => {
     return anthropic({
+      client: new Anthropic({ apiKey: getEnv().ANTHROPIC_API_KEY }),
       model: "claude-sonnet-5-5",
-      apiKey: getEnv().ANTHROPIC_API_KEY,
     });
   },
   system: "You triage support tickets.",
@@ -66,7 +67,7 @@ export const triage = agents.agent({
 });
 ```
 
-<Annotation id="model" lines="11-16" tease="runs per run" title="model as a function" href="/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition" linkText="The definition">
+<Annotation id="model" lines="12-17" tease="runs per run" title="model as a function" href="/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition" linkText="The definition">
 `getEnv()` is safe here, because a run only starts inside a request.
 </Annotation>
 
@@ -90,7 +91,7 @@ export const work = sandbox({
 });
 ```
 
-`system`, `tools`, `sandboxes`, and `skills` can also be functions of the run. `id`, `triggers`, `thread`, `inbox`, `card`, and `discovery` must be plain values, because Inngest reads them when your app syncs. See [The definition](/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition).
+`system`, `tools`, `sandboxes`, and `skills` can also be functions of the run. `id`, `triggers`, `thread`, `card`, and `discovery` must be plain values, because Inngest reads them when your app syncs. See [The definition](/docs/labs/agents/reference?ref=docs-labs-agents-workers#the-definition).
 
 ## Serve from `fetch`
 
@@ -121,12 +122,12 @@ The client is the same as on any host:
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "support",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -139,9 +140,9 @@ Turn on the `nodejs_compat` compatibility flag, as [Serve functions](/docs/durab
 - **Nothing is read at import time.** Read bindings inside a function, never at the top of a module.
 - **Keep field functions free of side effects.** They run again when a run resumes.
 - **Other entry points need `setEnv()` too.** A `scheduled` handler that sends events calls `setEnv(env)` first.
-- **No storage to bind.** Threads, history, and `kv.thread` are held by Inngest, so there's nothing to set up in D1 or KV.
+- **No storage to bind.** Threads and history are held by Inngest, so there's nothing to set up in D1 or KV.
 
 ## Next steps
 
-- [Project structure](/docs/labs/agents/structure?ref=docs-labs-agents-workers) shows the files of an agents app.
+- [Quick start](/docs/labs/agents/quick-start?ref=docs-labs-agents-workers#project-layout) shows the files of an agents app.
 - [Serve functions](/docs/durable-execution/deploying-functions/serve?ref=docs-labs-agents-workers) covers every framework Inngest serves from.
