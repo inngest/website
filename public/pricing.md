@@ -117,7 +117,6 @@ Start free and prove it before production. No credit card required.
 - No sandboxes
 - 50 realtime connections
 - 24 hour trace history
-- 2 key queues
 - Free outcome-based scoring
 - 500 MB span data included
 
@@ -133,7 +132,6 @@ Everything you need for your first production project.
 - 1,000 realtime connections
 - 7 day trace history
 - 100 concurrent sandboxes, 24 hour max duration
-- 8 key queues
 - 5 GB span data included, then an add-on
 - Free outcome-based scoring
 - Add-ons: concurrency, workers, seats, spans
@@ -152,7 +150,6 @@ For growing teams that want greater cost efficiency.
 - 5,000 realtime connections
 - 14 day trace history
 - 1,000 concurrent sandboxes, 24 hour max duration
-- 16 key queues
 - 25 GB span data included, then an add-on
 - Free outcome-based scoring
 - Add-ons: concurrency, workers, seats, spans, HIPAA
@@ -167,7 +164,6 @@ Additional security and support, with the greatest savings. Contact us.
 - Sandbox compute at the same rates, with volume discounts
 - Custom seats, concurrent steps, workers, realtime connections, and sandboxes
 - 90 day trace history
-- Custom key queues
 - Datadog and advanced observability included
 - SAML, RBAC, and audit trails
 - HIPAA included
@@ -230,13 +226,10 @@ Events are free, up to 10 per execution, on every plan. Outcome-based scores are
 | | Free | Pro | Business | Enterprise |
 | --- | --- | --- | --- | --- |
 | Concurrent steps | 5 | 100 included, up to 1,000 | 500 included, up to 1,000 | Custom |
-| Key queues | 2 | 8 | 16 | Custom |
 | Maximum run length | 30 days | 90 days | 366 days | Custom |
 | Serverless workers | Unlimited | Unlimited | Unlimited | Unlimited |
 | SAML, RBAC, audit trails | No | No | No | Yes |
 | Dedicated Slack channel | No | No | No | Yes |
-
-Key queues are separate scheduling per concurrency key, so one key's backlog does not block the others.
 
 ---
 
