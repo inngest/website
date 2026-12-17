@@ -357,7 +357,7 @@ function respond(body, headers, queryParams, method) {
 }
 ```
 
-Because `POST` runs `transform` and ingests an event before `respond`, your webhook's `transform` must return an event with a non-empty `name` for `url_verification` payloads (for example, `name: \`slack/${evt.type}\``). Without a transform that produces an event name, Inngest returns `406` before `respond` runs.
+Because `POST` runs `transform` and ingests an event before `respond`, your webhook's `transform` must return an event with a non-empty `name` for `url_verification` payloads (for example, `name: "slack/" + evt.type`). Without a transform that produces an event name, Inngest returns `406` before `respond` runs.
 ## Filter requests
 Set allow and deny lists for event names and IP addresses to control which events a webhook accepts.
 ## Route webhooks to branch environments
