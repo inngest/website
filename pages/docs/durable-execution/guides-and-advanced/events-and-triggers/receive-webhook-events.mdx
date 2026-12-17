@@ -292,7 +292,7 @@ Some webhook providers require a specific HTTP response before they start sendin
 Attach an optional JavaScript `respond` function (up to 2 KB) to any webhook from the **Custom Response** section of the webhook page in the dashboard, or via [the API, CLI, or MCP](#manage-webhooks-with-the-api-cli-or-mcp).
 
 - **`GET` requests** run `respond` directly without running `transform` or ingesting an event.
-- **`POST` requests** run `transform` and ingest the event first, then run `respond` to produce the HTTP response returned to the provider (replacing the default `{ "ids": [...], "status": 200 }` JSON body). Because `respond` runs after ingestion, throwing an error or returning an invalid status returns `404` even though the event was already published. Set an event `id` in `transform` if your provider retries on non-`2xx` responses.
+- **`POST` requests** run `transform` and ingest the event first, then run `respond` to produce the HTTP response returned to the provider (replacing the default `{ "ids": [...], "status": 200 }` JSON body). Because `respond` runs after ingestion, throwing an error, exceeding the 100ms execution timeout, or returning an invalid status or non-string `body`/header value returns `404` even though the event was already published. Set an event `id` in `transform` if your provider retries on non-`2xx` responses.
 
 `respond` takes four arguments:
 
@@ -306,8 +306,8 @@ Attach an optional JavaScript `respond` function (up to 2 KB) to any webhook fro
 Return an object with `{ status, headers, body }`:
 
 - `status` (optional number): final HTTP status code from `200` to `599`. Omit `status` to default to `200`; explicit `0`, `null`, or out-of-range values fail with `404`, and `204`/`304` responses suppress the body.
-- `headers` (optional object): HTTP response headers. `X-Content-Type-Options: nosniff` is always enforced, security/transport headers (such as `Set-Cookie`, `Location`, `Content-Encoding`, `Nel`, `Report-To`, and `Access-Control-*`) are ignored, and `Content-Type` is restricted to safe non-HTML types (`text/plain`, `application/json`, `application/*+json`, `application/octet-stream`, `application/x-www-form-urlencoded`). If `Content-Type` is omitted or disallowed, `GET` responses default to `text/plain; charset=utf-8` and `POST` responses default to `application/json`.
-- `body` (optional string): raw response body written directly to the HTTP response.
+- `headers` (optional object): HTTP response headers (values must be strings). `X-Content-Type-Options: nosniff` is always enforced, security/transport headers (such as `Set-Cookie`, `Location`, `Content-Encoding`, `Nel`, `Report-To`, and `Access-Control-*`) are ignored, and `Content-Type` is restricted to safe non-HTML types (`text/plain`, `application/json`, `application/*+json`, `application/octet-stream`, `application/x-www-form-urlencoded`). If `Content-Type` is omitted or disallowed, `GET` responses default to `text/plain; charset=utf-8` and `POST` responses default to `application/json`.
+- `body` (optional string): raw response body written directly to the HTTP response. Must be a string (use `JSON.stringify(...)` when returning JSON); non-string values fail with `404`.
 
 **Meta / WhatsApp verification.** Meta verifies a webhook URL by sending a `GET` request with `hub.mode=subscribe`, `hub.verify_token`, and `hub.challenge`, and expects the raw `hub.challenge` value back in a `200` response:
 
@@ -356,6 +356,8 @@ function respond(body, headers, queryParams, method) {
   return { status: 200, body: "OK" };
 }
 ```
+
+Because `POST` runs `transform` and ingests an event before `respond`, your webhook's `transform` must return an event with a non-empty `name` for `url_verification` payloads (for example, `name: \`slack/${evt.type}\``). Without a transform that produces an event name, Inngest returns `406` before `respond` runs.
 ## Filter requests
 Set allow and deny lists for event names and IP addresses to control which events a webhook accepts.
 ## Route webhooks to branch environments
