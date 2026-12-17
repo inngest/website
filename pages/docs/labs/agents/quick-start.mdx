@@ -19,14 +19,15 @@ You need:
 
 - Node.js 20 or newer.
 - An [Anthropic API key](https://console.anthropic.com/).
+- The Inngest Dev Server 1.56.0 or newer. `npx inngest-cli@latest` is always new enough.
 
 ## 1. Install the packages
 
 ```bash
-npm install inngest@agents zod @anthropic-ai/sdk
+npm install inngest@latest zod @anthropic-ai/sdk
 ```
 
-The agent APIs ship on the `agents` tag of the `inngest` package. `inngest@latest` doesn't include `inngest/experimental/agents`. Tool schemas need Zod 4, which is what `npm install zod` installs today.
+The agent APIs are in `inngest/experimental/agents`, from `inngest` 4.28.0. Tool schemas need Zod 4, which is what `npm install zod` installs today.
 
 Set your API key:
 
@@ -132,7 +133,7 @@ createServer({
 }).listen(3000);
 ```
 
-`agents.functions()` returns every agent you defined, plus the function that holds its threads. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see two functions per agent in the Dev Server: `support` and `support-thread`. Serve all of them. An app that hosts shared tools gets one more function, which announces its agents' cards.
+`agents.functions()` returns every agent you defined, plus the functions that support them. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see four functions in the Dev Server. `support` runs the agent, `support-thread` holds its threads, and `support-route` sends each event to its thread. `agents-announce` publishes the cards of every agent in the app. Serve all of them.
 
 Start your app and the Dev Server in two terminals:
 

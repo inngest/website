@@ -1,7 +1,7 @@
 import { Info, AnnotatedCode, Annotation, Callout } from "shared/Docs/mdx";
 
 export const metaTitle = "Inboxes | Inngest Agents";
-export const description = "Read an Inngest agent's inbox: handle the messages that arrive while a run works, one at a time or in batches, receive events that never start a run, wait with a timeout, and open more inboxes.";
+export const description = "Read an Inngest agent's inbox: handle the messages that arrive while a run works, one at a time or in batches, receive events that never open a thread, and open more inboxes that can wait.";
 
 # Inboxes
 
@@ -81,13 +81,15 @@ async ({ inbox, step, thread }) => {
 
 ## When a run ends
 
-Both forms of `for await` end as soon as nothing is unread. They don't wait for more messages to arrive. The run then ends, and its sandboxes pause.
+Both forms of `for await` end as soon as nothing is unread. They don't wait for more messages to arrive. The run then ends.
 
-The thread stays. The next message on the thread starts a new run, which reads the model's history and state from the thread and carries on. A run started from code with `start()` or a handle's `message()` works the same way. See [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-inboxes#what-a-thread-keeps).
+The thread stays. The next message on the thread starts a new run, which reads the model's history from the thread and carries on. A run started from code with `start()` or a handle's `message()` works the same way. See [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-inboxes#what-a-thread-keeps).
 
-## Receive events that don't start a run
+## Receive events without opening a thread
 
-List an event in `inbox` to deliver it to a working run without letting it start one. Here, CI passing is useful context while the agent works on a pull request, but isn't a reason to start.
+List an event in `inbox` to deliver it only to threads that already exist. Here, CI passing matters on a pull request the agent is already working on, but isn't a reason to start a conversation about a new one.
+
+If a run is working on the thread, the event joins its inbox. If the thread is quiet, the event starts a run on it. If there's no such thread, the event is ignored.
 
 ```typescript {{ title: "inngest/agents/prHelper.ts" }}
 import { agents } from "../client";
@@ -153,7 +155,7 @@ Closes the inbox when the handler returns, even if it throws. Call `builds.close
 An inbox receives only events that arrive after it opens, so open it before the step that causes them.
 
 <Callout variant="warning">
-  Only subscribe to events the thread doesn't already receive. If an event is one of the agent's triggers or `inbox` sources and also matches an inbox you open, whichever inbox reads it first takes it, and the other never sees it.
+  Only subscribe to events the thread doesn't already receive. If an event is one of the agent's triggers or `inbox` sources and also matches an inbox you open, it arrives in both, and you handle it twice.
 </Callout>
 
 To receive an event on the thread, in this run and later ones, use [`thread.listen()`](/docs/labs/agents/threads?ref=docs-labs-agents-inboxes#watch-more-events) instead.

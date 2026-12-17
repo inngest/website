@@ -8,7 +8,7 @@ export const description = "Signatures, options and defaults for inngest/experim
 > Signatures, options and defaults for `inngest/experimental/agents`.
 
 <Info>
-  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@agents`, and import it from `inngest/experimental/agents`. [What's Labs?](/docs/labs?ref=docs-labs-agents-reference)
+  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@latest` (4.28.0 or newer), and import it from `inngest/experimental/agents`. [What's Labs?](/docs/labs?ref=docs-labs-agents-reference)
 </Info>
 
 Everything here is a named export of `inngest/experimental/agents`, except `eventType` and `invoke` from `inngest`, and `secret`, `sandboxMiddleware`, `InboxMessageOf` and `UntypedInboxMessage` from `inngest/experimental`. Sandboxes, code tools, repos, tool constructors, MCP, secrets and skills are in the [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference).
@@ -46,7 +46,7 @@ agents.functions(): InngestFunction[]
 
 - `tools`: Experimental. The shared tools (`tool.shared()`) this app hosts. Each becomes a function, and its card is announced with the app's agents. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference)
 - `agents.agent()`: defines an agent and registers it when its module is imported. [The definition](#the-definition), [The handler](#the-handler)
-- `agents.functions()`: every function to serve. Each agent brings two: the one that runs the handler, and the loop that is its thread ([The thread](#the-thread)). Each shared tool in `tools` brings one too, and an app that hosts any also gets one that announces its cards. Import each agent module before calling it.
+- `agents.functions()`: every function to serve. Each agent brings the function that runs the handler, the object that holds its threads, and, when it has event or cron triggers or placed `inbox` sources, a routing function ([The thread](#the-thread)). Each shared tool in `tools` brings one too. The app also gets one function, `agents-announce`, that announces its cards. Import each agent module before calling it.
 
 `createAgents()` adds `inboxMiddleware()` to the client. An app whose agents list sandboxes adds `middleware: [sandboxMiddleware()]`, from `inngest/experimental`, to its client.
 
@@ -72,7 +72,7 @@ export const agents = createAgents(inngest);
 | `id` | value | The agent's id. Its address is `app/id`. |
 | `triggers` | value | What starts a run: what a function's `triggers` take (event types, event names, `{ cron }`, `invoke(schema)`). With none, `start()` and `start_agent` start the agent. |
 | `thread` | function | A function of the event that returns the key of the thread it belongs to, such as `(event) => event.data.customer`. It returns a string, or `{ key, tenant }`. [Thread keys](#thread-keys-and-inbox-sources) |
-| `inbox` | value or function | Event sources a live run receives, written like triggers. A bare event type is placed by the agent's `thread`. A function of `{ thread, event }`, the thread's key and the first event on it, returns `{ event, if }` lines, with `if` over `async`. Each event is checked against its type's schema before the handler reads it. [Inbox sources](#thread-keys-and-inbox-sources) |
+| `inbox` | value or function | Event sources that reach threads that already exist, written like triggers. One never opens a thread, but it starts a run on a thread with no live run. A bare event type is placed by the agent's `thread`. A function of `{ thread, event }`, the thread's key and the first event on it, returns `{ event, if }` lines, with `if` over `async`. Each event is checked against its type's schema before the handler reads it. [Inbox sources](#thread-keys-and-inbox-sources) |
 | `listen` | value | Experimental. The events the model may ask its thread to watch, each with a `scope` you write. With none, the model has no `listen` tool. [What the model may watch](#what-the-model-may-watch) |
 | `model` | value or function | What the loop calls each turn, such as `anthropic({ client, model })`. A model function of your own is wrapped in `agentModel()`; any other function is read as the per-run form. Without one the handler has no `loop`. [Models](#models), [Custom models](#custom-models) |
 | `system` | value or function | The system prompt. |
@@ -178,26 +178,26 @@ listen: [
 An agent run ends as soon as its inbox is empty. `for await (const batch of inbox.batches())` and `for await (const message of inbox)` both end when they would otherwise have to wait. The thread keeps the history, so the next message on the thread starts a new run that picks up where the last one stopped.
 
 - A run started through a handle (`start()`, `message()`, `start_agent`, or `message_agent`) ends once it has answered and nothing is unread, so `result()` returns promptly.
-- A run does not wait for agents it started with `start_agent`. It ends with the outcome `waiting`, and the thread keeps them as open work. Each `agent/finished` starts a new run that reads it. The thread gives up on open work after 24 hours.
+- A run does not wait for agents it started with `start_agent`. It ends with the outcome `waiting`, and the thread keeps them as open work. An `agent/finished` that arrives starts a new run that reads it. The thread gives up on open work after 24 hours.
 - You wait for agents your code started with `start()` yourself, with `result()`.
 - To wait for something in a handler, open another inbox with `step.subscribe()`. The run stays open while it waits.
 
 ## The thread
 
-A thread is one loop function per agent, `<id>-thread`, keyed by the thread key. `agents.functions()` returns it beside the function that runs the handler and, for an agent with triggers or placed `inbox` sources, a routing function, `<id>-route`. None is configurable.
+Each agent has one thread function, `<id>-thread`. It's an object: a function that keeps one state record per key, here the thread key. `agents.functions()` returns it beside the function that runs the handler and, for an agent with event or cron triggers or placed `inbox` sources, a routing function, `<id>-route`. None is configurable.
 
 | Function | What it does |
 | --- | --- |
 | The agent run | Runs your handler, or the loop. There are many over a thread's life. Each reads the thread's log while it works, and ends when nothing is unread. |
 | The routing function | Receives the agent's triggers and placed `inbox` sources, runs `thread` on each event and sends it on to the thread the key names. |
-| The thread loop | One per thread. It receives what the routing function sends and keeps the thread's message log, subscriptions, timers, sandboxes, open work, last run and the threads it started. It starts a run when something in the log is unread. |
+| The thread object | One instance per thread. It receives what the routing function sends and keeps the thread's message log, subscriptions, timers, sandboxes, open work, last run and the threads it started. It starts a run when something in the log is unread. |
 
-- **Triggers reach the routing function, then the thread loop, which starts the run.** While a thread is active, new events reach it through its subscriptions.
+- **Triggers reach the routing function, then the thread object, which starts the run.** An `inbox` source with only an `if`, and anything the thread listens for, reaches the thread through its own subscriptions.
 - **The log is the source of truth.** If a run misses a message, it finds it on its next read of the log. A message is late in that case, not lost.
 - **Messages the last run didn't take are delivered first.** When a run ends or fails, anything in the log it didn't take up leads the next run's inbox.
 - **The thread holds open work.** A run that ended `waiting` for agents it started or an answer, or `needs_input` after `request_input`, leaves it open on the thread. A result or answer that arrives starts a new run. The thread gives up on open work after 24 hours, and the run it then starts is told which agents never answered.
 - **The thread holds timers.** `wake` timers live on the thread, at most 50, and each goes off after 1 second to 30 days. A `wake` for one more is refused, and the model is told to cancel one first.
-- **The thread ends** when nobody has touched it, and none of the threads it started is left, for `limits.idle` (default 7 days), when a handler calls `thread.end()`, or when `dismiss()` is called on its handle. Its history, state and sandboxes go with it, and so do the threads it started.
+- **The thread ends** when nobody has touched it, and none of the threads it started is left, for `limits.idle` (default 7 days), when a handler calls `thread.end()`, or when `dismiss()` is called on its handle. A thread with a timer still set isn't idle. Its history, state and sandboxes go with it. `thread.end()` and `dismiss()` also end the threads it started.
 
 ## The handler
 
@@ -212,7 +212,7 @@ The second argument of `agents.agent()`. It gets one argument: the function's us
 | `sandboxes` | A handle per listed sandbox, such as `sandboxes.work`. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference) |
 | `score` | `score(name, value)` or `score({ name: value })`. [Scores](#scores) |
 | `restarts` | How many times this run continued in another process. |
-| `depth` | How many agents deep this chain of starts is. `0` when an event, a cron tick or a thread message started the run. |
+| `depth` | How many agents deep this chain of starts is. `0` when an event, a cron tick or a thread message started the run, and `1` for an agent that a plain function started. |
 | `previousRun` | `{ runId, status, at, error?, fingerprint? }`: how the thread's last run ended, if there was one. `status` is `"completed"`, `"failed"` or `"cancelled"`; `at` is milliseconds since the epoch; `fingerprint` hashes a failure's error so the same failure matches. Every run after the first gets it. |
 | `step` | Core's step tools, such as `step.run()`. |
 
@@ -280,7 +280,7 @@ type StartOptions = {
 - `start(input)` opens a fresh thread with a generated key, starts a run on it and returns at once. The promise also has the methods of [`StartedThread`](#thread-handles), so `start(input).result()` needs one `await`.
 - With an `invoke()` trigger, `input` is typed from the schema and sent as that trigger's data. Without one, `start(content)` takes text or JSON and sends an `agent/message` with that `content`.
 - `thread(key)` rebuilds a [`ThreadHandle`](#thread-handles) from a key.
-- `start()` and a handle's methods need a function's step context and throw outside one. A route or an API handler starts an agent by sending its trigger event.
+- `start()` and a handle's `message()` and `ask()` need a function's step context and throw outside one. `stop()` and `dismiss()` work anywhere. A route or an API handler starts an agent by sending its trigger event.
 - A run opened by `start()` ends once it has answered, and that answer is the run's output. [Short-lived runs](#short-lived-runs)
 
 {/* not type-checked: invoke() trigger and start().result() on an agent */}
@@ -340,15 +340,15 @@ What each method does:
 
 - `message(content)`: text or JSON. Sends the message and returns at once. A message to a thread with a live run lands in that run's inbox; a message to a quiet thread starts a run.
 - `ask(question, { timeout })`: waits for the answer, a string. On a thread whose last run ended it starts a run there, and the answer goes to the waiting `ask()`. Gives `null` after `timeout` (default one hour) or when the question is refused.
-- `result({ timeout })`: waits for a run to end and gives its output, with no default timeout. It returns when the run ends, including a run that ended `waiting` for agents it started. It throws with the reason when the run failed, and throws `AgentStoppedError` when it was stopped, `AgentNeedsInputError` when it ended by asking for input with `request_input`, and `AgentTimeoutError` when the `timeout` passes.
-- After `start()`, `result()` waits for the run `start()` opened. After `message()`, it waits for the run that took the message: the live run it folded into, or the run it started on a quiet thread.
+- `result({ timeout })`: waits for a run to end and gives its output, with no default timeout. A run that ends `waiting` for agents it started isn't an answer: `result()` keeps waiting for the later run that finishes the work. It throws with the reason when the run failed, and throws `AgentStoppedError` when it was stopped, `AgentNeedsInputError` when it ended by asking for input with `request_input`, and `AgentTimeoutError` when the `timeout` passes.
+- After `start()`, `result()` waits for the run `start()` opened. After `message()`, it waits for the run that took the message: the live run it folded into, or the run it started on a quiet thread. Either way, if that run ends `waiting`, it waits for the run that finishes the work.
 - A `timeout` that passes throws `AgentTimeoutError`, and the run keeps going.
 - `stop()`: cancels the thread's live run. The thread and its history are kept, so a later message starts a new run. It takes no options.
 - `dismiss()`: Experimental. Ends the thread for good: its live run is stopped, its sandboxes destroyed, the threads it started end, and its history and state are deleted. A thread nobody dismisses ends after `limits.idle`.
 - Answers to `ask()` and outputs for `result()` go to the waiting call and never land in an inbox.
 - A question from a run you are waiting on with `result()` is refused at once, so the asker's `ask()` gives `null` and `result()` keeps waiting. Each question is answered once; a late or second answer is dropped.
 - `Sender` is what `msg.from` holds. A plain function's sender cannot be messaged back.
-- **`message()` and `ask()` need a function's step context** and throw outside one, because each is a step. From a route or an API handler, send the agent's trigger event instead.
+- **`message()` and `ask()` need a function's step context** and throw outside one, because each is a step. From a route or an API handler, send the agent's trigger event instead. `stop()` and `dismiss()` work there too.
 
 ```typescript
 const coding = await coder.start({ task });
@@ -411,7 +411,7 @@ Agents talk through these event types. Each message says who sent it with `msg.f
 - `agent/message`: `content` is text or JSON, the value passed to `message()` or `start()`. In the thread of an agent another agent started, a message with no sender, such as a person's, reads to the model as "Message from outside the agent team (not from an agent)".
 - `agent/question`: answer it with `msg.reply(answer)` or the model's `reply` tool. The answer is a string.
 - `agent/answer`: `re` is the id of the question it answers. `refused` and `timed_out` mean no answer is coming.
-- `agent/finished`: how a run the agent started ended, with its output or error. `waiting` means the run ended with an answer or agents still open (`on`), and `needs_input` that it asked its starter a question with `request_input`.
+- `agent/finished`: how a run the agent started ended, with its output or error. `needs_input` means it asked its starter a question with `request_input`. `waiting` means a run ended with an answer or agents still open (`on`). A starter isn't sent `waiting`: it hears once the work is done.
 - How the model sees each type: `formatEvent` is the default wording. [The loop](#the-loop)
 
 {/* not type-checked: agentQuestion and agentFinished narrowing, msg.reply() and a gh client */}
@@ -706,7 +706,7 @@ limits: { depth?: number; idle?: number | string }
 ```
 
 - `depth`: Experimental. How many levels of started agents may sit below this one (A starts B, B starts C). Default `3`. The lowest `depth` in the chain applies.
-- `idle`: Experimental. How long a thread is kept with nothing happening on it and no thread it started left, as seconds or a duration string such as `"30m"` or `"7d"`. Default 7 days. After it the thread ends: its history, state and sandboxes go, and so do the threads it started. A started agent's threads get this or its starter's, whichever is shorter.
+- `idle`: Experimental. How long a thread is kept with nothing happening on it and no thread it started left, as seconds or a duration string such as `"30m"` or `"7d"`. Default 7 days. After it the thread ends, and its history, state and sandboxes go. A thread with a timer still set is kept. A started agent's threads get this or its starter's, whichever is shorter.
 - Which agents the model may start is set by [`discovery.agents`](#who-the-model-may-find-and-start), not by `limits`.
 - A start that a limit refuses throws in code. The model gets an error result it can read.
 
@@ -788,10 +788,10 @@ list_agents(): AgentRoster
 - The first discovery call in a run reads the current cards once, as a durable step, and the rest of the run reuses that read.
 - The current cards are the newest card of each agent from the last 24 hours. A rolling deploy cannot hide agents.
 - A card whose function is paused is marked `paused`, and `start_agent` refuses it with a reason. A card whose function is gone is dropped.
-- A cron the SDK registers announces the cards every 6 hours. There is nothing to call.
+- An app announces its cards when it syncs, if they changed, and every 6 hours from a cron the SDK registers. There is nothing to call. The announcement on sync needs an event key.
 - Agents of the caller's own app are found at once, from their definitions in the running process.
 - Another app's agents appear after that app's next announce, plus the few minutes Insights takes. A refresh finds them only once they have landed.
-- On the Dev Server, invoke the app's announce function by hand to announce at once.
+- On the Dev Server, invoke `agents-announce` by hand to announce at once.
 - `share` is a discovery rule, not access control. Code in your app can import and start any of its agents, and anyone with an event key can send an agent's trigger.
 
 ### Who the model may find and start
@@ -817,7 +817,7 @@ type DiscoveryEntry =
 
 - An entry matches when any one does. Every field of a filter object must match, and a filter object never matches a card with `explicit: true`.
 - Default: `[{ app: "self" }, { effects: "read" }]`, the agent's own app plus read-only agents of other apps, still subject to `share`. A card without `effects` counts as `"write"`, and `{ effects: "write" }` never matches a `"destructive"` card. To allow destructive agents, name `effects: "destructive"` or import the agent.
-- A started agent never sees more than its starter allowed: each level of the chain keeps its own list, and all of them must match.
+- Each agent uses its own list, or the default, whoever started it. Limiting a starter doesn't limit the agents it starts.
 - Code that calls `agent.start()` directly is not filtered.
 - `matchesDiscovery(card, entries, { appId })` runs the same test in your code.
 
@@ -867,8 +867,9 @@ message_agent({ thread: string; content: Json }): { ok: true }
 stop_agent({ thread: string }): { ok: true }
 ```
 
-- `start_agent` returns the thread's key at once. When the work ends, an `agent/finished` message arrives. A run that started agents ends `waiting`, and the thread keeps them open and starts a new run for each result. [Short-lived runs](#short-lived-runs)
+- `start_agent` returns the thread's key at once. When the work ends, an `agent/finished` message arrives. A run that started agents ends `waiting`, and the thread keeps them open and starts a new run when a result arrives. [Short-lived runs](#short-lived-runs)
 - It refuses a paused or archived agent, or one [`discovery.agents`](#who-the-model-may-find-and-start) doesn't allow, with a reason the model can read, and checks `input` against the card's `input` before it starts anything. An agent without an `invoke()` trigger gets `input` as the content of an `agent/message`.
+- `stop_agent` ends the thread for good, as `dismiss()` does: its run is stopped, and its history, sandboxes and the threads it started are deleted.
 - `message_agent` and `stop_agent` reach only threads this agent started. A thread key from any other source is refused, so a guessed or forged key reaches nothing.
 - `message_agent` sends the message and returns at once. A run it opens on a quiet thread ends once it has answered.
 

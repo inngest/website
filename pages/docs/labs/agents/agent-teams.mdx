@@ -141,7 +141,7 @@ When an agent sets [`discovery`](#find-agents-with-discovery), its model gets to
 | `list_agents` | Find agents and read their cards. |
 | `start_agent` | Starts an agent by its address, such as `acme/reviewer`, with input that matches its card. |
 | `message_agent` | Sends a message to an agent it started. |
-| `stop_agent` | Stops an agent it started. |
+| `stop_agent` | Ends an agent it started for good. Its run is stopped, and its thread, history, and sandboxes are deleted. |
 | `reply` | Answers a question it was asked, by the question's ID. It appears once a question reaches the run. |
 
 Every model agent also has `stay_quiet`, which ends its turn until the next message arrives, `request_input`, which asks whoever it works for a question and ends the run with a `needs_input` outcome, and `wake` and `cancel_wake`, which set and remove timers on the thread.
@@ -173,7 +173,7 @@ card: {
 - **`description`** is the only text a model matches on. It can be `{ does, use, avoid }`.
 - **`tags`** are labels that filters match exactly. A model never sees them.
 - **`effects`** is `"read"`, `"write"` (the default) or `"destructive"`. Filters match it exactly. It adds no approval step.
-- **`share`** is `"private"` (the default, visible to agents in its own app) or `"team"` (every app in the environment). Other apps see a card after the app announces it, which needs an event key. `share` isn't access control: code in your app can start any agent it imports.
+- **`share`** is `"private"` (the default, visible to agents in its own app) or `"team"` (every app in the environment). Other apps see a card after the app announces it, which happens when the app syncs and every six hours. The announcement on sync needs an event key. `share` isn't access control: code in your app can start any agent it imports.
 
 `list_agents` takes no input and returns every agent the caller can see, with its address, description, input, skills, `effects` and whether it's paused. There's no search: the model reads the list and picks. An agent never lists itself. The [reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#cards-and-discovery) lists every card field.
 
@@ -189,14 +189,14 @@ discovery: {
 
 An entry is an imported agent, an address, or a filter over `app` (`"self"` is the agent's own app), `tags`, `owner` and `effects`. An agent is allowed if any entry matches. `list_agents` shows only allowed agents, and `start_agent` refuses the rest. Without `discovery.agents`, a model may use every agent in its own app and read-only agents in other apps.
 
-- **Started agents inherit the limit.** An agent a model started never sees more than its starter was allowed.
+- **Each agent has its own settings.** An agent uses its own `discovery`, whoever started it. Limiting the starter doesn't limit the agents it starts.
 - **Shared tools work the same way.** `discovery.tools` limits the [shared tools](/docs/labs/agents/tools?ref=docs-labs-agents-agent-teams#share-a-tool-between-apps) a model can use.
 - **Your code sets identity.** `discovery.prepare` fills parts of a start's input from your code, so the model can't change them.
 - **Your code isn't limited.** `agent.start()` starts any agent it imports.
 
 ## Handle an agent that fails
 
-A run started with `start_agent` reports back with an `agent/finished` message. Its `outcome` is `completed`, `failed`, `stopped`, `waiting`, or `needs_input`. To handle a failure:
+A run started with `start_agent` reports back with an `agent/finished` message. Its `outcome` is `completed`, `failed`, `stopped`, or `needs_input`. An agent that ends a run only to wait for agents of its own doesn't report until its work is done. To handle a failure:
 
 ```typescript
 import { agentFinished } from "inngest/experimental/agents";

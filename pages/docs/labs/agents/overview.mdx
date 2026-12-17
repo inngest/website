@@ -9,7 +9,7 @@ export const description = "Inngest Agents overview: the concepts behind an agen
 > Learn how an agent is put together, then see three complete agents: a support assistant, a pull request reviewer, and a lead that hands work to specialists.
 
 <Info>
-  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@agents`. The API can change between releases. [What's Labs?](/docs/labs?ref=docs-labs-agents-overview)
+  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@latest` (4.28.0 or newer). The API can change between releases. [What's Labs?](/docs/labs?ref=docs-labs-agents-overview)
 </Info>
 
 An Inngest agent is a durable function that calls a model in a loop. You give it a model, a system prompt, and tools. Inngest starts it from your events, keeps each conversation on its own thread, and delivers new messages to it while it works. Every model call and tool call is a [durable step](/docs/durable-execution/primitives/step-run?ref=docs-labs-agents-overview), so a crash, a retry, or a deploy never repeats work that already finished.
@@ -27,7 +27,7 @@ You define an agent once. Inngest runs it on many threads, one for each conversa
 
 ### What you define
 
-- **Agent.** An Inngest function you define with `agents.agent()`. It starts from the triggers a function takes: events, a cron schedule, or `invoke()`. It either runs the model loop for you or runs a handler you write. Inngest serves two functions for each agent: the run, and `<id>-thread`, which holds its threads. See the [Agents reference](/docs/labs/agents/reference?ref=docs-labs-agents-overview#the-definition).
+- **Agent.** An Inngest function you define with `agents.agent()`. It starts from the triggers a function takes: events, a cron schedule, or `invoke()`. It either runs the model loop for you or runs a handler you write. Inngest serves up to three functions for each agent: the run, `<id>-thread`, which holds its threads, and `<id>-route`, which sends each trigger's event to its thread. See the [Agents reference](/docs/labs/agents/reference?ref=docs-labs-agents-overview#the-definition).
 - **Model and loop.** The loop sends the thread's history to the model, runs the tools the model asks for, and repeats until the model answers. Each model call and each tool call is its own step. See [Models and the loop](/docs/labs/agents/models?ref=docs-labs-agents-overview).
 - **Tools.** Functions the model can call. A tool runs in your app as a durable step, with your code and your credentials. See [Tools](/docs/labs/agents/tools?ref=docs-labs-agents-overview).
 - **Skills.** Instructions in `SKILL.md` files that the model opens when a task needs them, such as your team's review checklist. See [Skills](/docs/labs/agents/skills?ref=docs-labs-agents-overview).
@@ -37,7 +37,7 @@ You define an agent once. Inngest runs it on many threads, one for each conversa
 - **Thread.** The conversation an event belongs to, such as a customer, a support ticket, or a pull request. You name it with a function of your event, such as `(event) => event.data.ticket`. A thread keeps the model's history between runs. See [Threads](/docs/labs/agents/threads?ref=docs-labs-agents-overview).
 - **Inbox.** The queue of messages on a thread. Messages that arrive while a run works wait in its inbox and reach the model on its next call, so a correction lands mid-task instead of starting a second run. See [Inboxes](/docs/labs/agents/inboxes?ref=docs-labs-agents-overview).
 - **Run.** One execution of the agent on a thread. A run handles the messages in its inbox and ends. The next message on the thread starts a new run that picks up the same history. `agent.start()` starts a run from code, and works only inside an Inngest function.
-- **Sandbox.** An isolated machine for the thread, where the model can run commands, read and edit files, and work in a checked-out repository. It pauses between runs and keeps its files. See [Sandboxes](/docs/labs/agents/sandboxes?ref=docs-labs-agents-overview).
+- **Sandbox.** An isolated machine for the thread, where the model can run commands, read and edit files, and work in a checked-out repository. It pauses when it hasn't been used for a few minutes, and keeps its files. See [Sandboxes](/docs/labs/agents/sandboxes?ref=docs-labs-agents-overview).
 
 ### How agents work together
 
@@ -372,7 +372,7 @@ A comment on the pull request lands on the same thread as the review, so "can yo
 </Annotation>
 
 <Annotation id="sandbox" lines="15" tease="a machine per thread" title="Sandbox" href="/docs/labs/agents/sandboxes?ref=docs-labs-agents-overview" linkText="Sandboxes">
-The model gets `checkout_run`, `checkout_read`, and `checkout_search` to work on the thread's own machine. The machine pauses when the run ends and resumes, files intact, on the next comment.
+The model gets `checkout_run`, `checkout_read`, and `checkout_search` to work on the thread's own machine. The machine pauses a few minutes after the run ends and resumes, files intact, on the next comment.
 </Annotation>
 
 <Annotation id="skills" lines="16" tease="read when needed" title="Skills" href="/docs/labs/agents/skills?ref=docs-labs-agents-overview" linkText="Skills">

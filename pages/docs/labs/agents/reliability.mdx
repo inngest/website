@@ -45,7 +45,7 @@ The lowest `depth` in a chain applies to the whole chain, so one agent near the 
 
 ## End idle threads
 
-A thread with nothing happening on it ends after `limits.idle`, which is 7 days by default. Its history and sandboxes go, and so do the threads it started. A thread also gives up on open work, such as agents it's waiting for, after 24 hours.
+A thread with nothing happening on it ends after `limits.idle`, which is 7 days by default. Its history and sandboxes go with it. A thread is kept while it has a timer set, or while a thread it started still exists. A thread also gives up on open work, such as agents it's waiting for, after 24 hours.
 
 ```typescript
 limits: { idle: "1d" },

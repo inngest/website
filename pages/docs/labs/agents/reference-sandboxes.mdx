@@ -8,7 +8,7 @@ export const description = "Reference for Inngest Agents sandboxes, code tools, 
 > Signatures, options and defaults for sandboxes, code tools, repos, tools, MCP servers, secrets and skills.
 
 <Info>
-  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@agents`, and import it from `inngest/experimental/agents`. [What's Labs?](/docs/labs?ref=docs-labs-agents-reference-sandboxes)
+  Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. Install it with `npm install inngest@latest` (4.28.0 or newer), and import it from `inngest/experimental/agents`. [What's Labs?](/docs/labs?ref=docs-labs-agents-reference-sandboxes)
 </Info>
 
 The agent definition, handler and loop are in the [Agents reference](/docs/labs/agents/reference?ref=docs-labs-agents-reference-sandboxes). The sandbox platform itself is in the [Sandboxes reference](/docs/sandboxes/reference?ref=docs-labs-agents-reference-sandboxes).
@@ -123,13 +123,13 @@ A value in the record is a definition, or a binding:
 | `sandbox` | required | The definition. |
 | `model` | `true` | `false` keeps the sandbox for code only: the model gets none of its tools. |
 | `start` | `"lazy"` | `"lazy"` creates the sandbox on first use. `"eager"` begins creating it when the run opens its sandboxes. May be a function of `{ event }`. |
-| `idle` | `"pause"` | How the sandbox is set aside when the run ends or on `recycle()`. `"pause"` keeps it, disk and all. `"snapshot"` saves a snapshot and destroys it. |
+| `idle` | `"pause"` | How the sandbox is set aside after the run ends or on `recycle()`. `"pause"` keeps it, disk and all. `"snapshot"` saves a snapshot and destroys it. |
 
 - Every listed sandbox adds its tools to the model's, named `<key>_<tool>`: `work_run`, `work_push`. The agent's own `tools` lists only the extras.
 - A loop result knows those tools by name and type: checking `run.name === "work_finish" && !run.isError` narrows `run.output` to that tool's return type.
 - Listing a sandbox starts nothing. With `start: "lazy"` it starts the first time the model calls one of its tools, or code first uses it.
 - A sandbox belongs to its thread. Another thread gets its own.
-- A thread's sandbox is paused when the run ends, and the next use brings it back with its disk as it was. Nothing pauses it while a run waits.
+- With `idle: "pause"`, a thread's sandbox is left running when the run ends and paused once nothing has used it for about five minutes. The next use brings it back with its disk as it was. Nothing pauses it while a run waits.
 - A sandbox that cannot be paused is snapshotted and destroyed. One that is gone, or cannot resume, falls back to the newest snapshot, then to a fresh sandbox. Only files survive a snapshot, not processes.
 - The thread keeps the [shell's place](#the-shell) with its sandbox.
 - The client needs [`sandboxMiddleware()`](#sandbox-middleware).

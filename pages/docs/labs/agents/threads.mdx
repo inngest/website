@@ -74,7 +74,7 @@ async ({ thread }) => {
 },
 ```
 
-If an event has nothing at the `thread` path, it starts a fresh thread of its own, and the run's trace shows a warning.
+If `thread` returns nothing for an event, the event starts a fresh thread of its own. A key must be a string: a number throws.
 
 ## What a thread keeps
 
@@ -82,14 +82,14 @@ A thread keeps these between runs, with nothing for you to configure:
 
 - **The model's history.** The [loop](/docs/labs/agents/models?ref=docs-labs-agents-threads) saves it after each batch, so the next run's model sees the whole conversation. Long histories are summarized automatically.
 - **Unhandled messages.** A message that a run didn't get to, for example because the run failed, is delivered first to the next run on the thread.
-- **Sandboxes.** Each [sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-threads) belongs to its thread. It pauses when a run ends and resumes with its files on the next run.
+- **Sandboxes.** Each [sandbox](/docs/labs/agents/sandboxes?ref=docs-labs-agents-threads) belongs to its thread. It pauses when no run has used it for about five minutes, and resumes with its files on the next run.
 - **Timers.** A timer the model sets with its `wake` tool stays on the thread, so no run waits for it. `cancel_wake` removes it.
 - **Open work.** Agents a run started, and a question it asked with `request_input`, stay on the thread when the run ends. A new run starts when an answer or a result arrives. The thread gives up on open work after 24 hours.
 - **How the last run ended.** A handler's `previousRun` is `undefined` on a thread's first run. After that it's `{ runId, status, at, error? }`, where `status` is `"completed"`, `"failed"`, or `"cancelled"`.
 
 Inngest holds all of this, not your app. You don't set up a database, and restarting or redeploying your app loses nothing.
 
-A thread with nothing happening on it ends after `limits.idle`, which is 7 days by default. Its history and sandboxes go with it. To end a thread sooner, call `thread.end()` in a handler. It ends the thread once the run ends.
+A thread with nothing happening on it ends after `limits.idle`, which is 7 days by default. Its history and sandboxes go with it. A thread is kept while it has a timer set, or while a thread it started still exists. To end a thread sooner, call `thread.end()` in a handler. It ends the thread once the run ends.
 
 ## Start a thread for each event
 
