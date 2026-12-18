@@ -5,6 +5,7 @@ import {
   domainTakesMail,
   isBlockedDomain,
   firstTouch,
+  rejectBots,
   str,
   trackSegment,
 } from "@/app/api/12-days/shared";
@@ -52,6 +53,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GRACE_MS = 10 * 60 * 1000;
 
 export async function POST(req: Request) {
+  const botResponse = await rejectBots();
+  if (botResponse) return botResponse;
+
   let body: unknown;
   try {
     body = await req.json();

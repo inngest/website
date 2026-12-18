@@ -1,4 +1,5 @@
 import createMDX from "@next/mdx";
+import { withBotId } from "botid/next/config";
 import { remarkPlugins } from "./mdx/remark.mjs";
 import { rehypePlugins } from "./mdx/rehype.mjs";
 import { recmaPlugins } from "./mdx/recma.mjs";
@@ -455,4 +456,5 @@ if (process.env.TURBOPACK) {
   };
 }
 
-export default config;
+// Vercel BotID: protects the routes listed in instrumentation-client.ts.
+export default withBotId(config);

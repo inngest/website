@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { promises as dns } from "node:dns";
+import { checkBotId } from "botid/server";
 
 /**
  * Shared by the 12 Days form routes (build-a-thon entries, livestream
@@ -158,6 +159,25 @@ export async function sendToSegment(
   return (await trackSegment(req, event, properties, raw))
     ? NextResponse.json({ ok: true }, { status: 201 })
     : NextResponse.json({ error: "Couldn't send" }, { status: 502 });
+}
+
+/**
+ * Vercel BotID check for the 12 Days form routes. The browser side
+ * (instrumentation-client.ts) attaches a token to POSTs to
+ * /api/12-days/*, so a script that posts to these routes without
+ * loading the page is flagged. Returns a 403 to send back when the
+ * request is from a bot, or null to carry on. BotID only runs on
+ * Vercel deployments; in local development every request passes.
+ *
+ * Added after a bot sent ~1,600 fake raffle entries on Dec 18, 2026.
+ */
+export async function rejectBots(): Promise<NextResponse | null> {
+  const verification = await checkBotId();
+  if (!verification.isBot) return null;
+  return NextResponse.json(
+    { error: "Couldn't verify your browser. Refresh the page and try again." },
+    { status: 403 }
+  );
 }
 
 /**

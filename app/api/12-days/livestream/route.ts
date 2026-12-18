@@ -5,6 +5,7 @@ import {
   domainTakesMail,
   isBlockedDomain,
   firstTouch,
+  rejectBots,
   sendToSegment,
   str,
 } from "@/app/api/12-days/shared";
@@ -27,6 +28,9 @@ const EVENT = "12 Days Livestream Registered";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
+  const botResponse = await rejectBots();
+  if (botResponse) return botResponse;
+
   let body: unknown;
   try {
     body = await req.json();

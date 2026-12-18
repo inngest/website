@@ -139,7 +139,7 @@ export default function BuildathonForm() {
           anonymousId,
         }),
       });
-      if (res.status === 400) {
+      if (res.status === 400 || res.status === 403) {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
