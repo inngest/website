@@ -39,7 +39,7 @@
     "env:add": "vercel env add",
     "env:rm": "vercel env rm",
     "github:stars": "pnpm dlx ts-node ./scripts/updateGithubStars.ts",
-    "test": "pnpm test:redirects && pnpm test:docs-markdown && pnpm test:ref-handoff && pnpm test:docs-canonical && pnpm test:middleware && pnpm test:sitemap-lastmod && pnpm test:ref-links",
+    "test": "pnpm test:redirects && pnpm test:docs-markdown && pnpm test:ref-handoff && pnpm test:docs-canonical && pnpm test:middleware && pnpm test:sitemap-lastmod && pnpm test:ref-links && pnpm test:consent",
     "test:middleware": "pnpm dlx tsx --test ./middleware.test.ts",
     "test:ref-handoff": "pnpm dlx ts-node ./utils/v1/refHandoff.test.ts",
     "test:docs-canonical": "node --test ./utils/docsCanonical.test.mjs",
@@ -47,7 +47,8 @@
     "test:ref-links": "node --test ./utils/v1/refLinks.test.mjs",
     "test:docs-markdown": "pnpm dlx ts-node ./mdx/utils/docs.test.ts",
     "test:redirects": "node --test ./redirects.test.mjs",
-    "preinstall": "npx only-allow pnpm"
+    "preinstall": "npx only-allow pnpm",
+    "test:consent": "pnpm dlx tsx --test ./utils/consent.test.ts"
   },
   "dependencies": {
     "@algolia/autocomplete-core": "1.7.4",
@@ -72,6 +73,7 @@
     "@segment/analytics-next": "1.81.1",
     "@sindresorhus/slugify": "2.1.1",
     "@types/mdx": "2.0.13",
+    "@vercel/analytics": "2.0.1",
     "@vercel/og": "0.6.5",
     "@visx/axis": "3.12.0",
     "@visx/grid": "3.12.0",
@@ -83,6 +85,7 @@
     "@xyflow/react": "12.6.4",
     "acorn": "8.14.0",
     "algoliasearch": "4.14.3",
+    "botid": "^1.5.15",
     "chokidar": "4.0.3",
     "class-variance-authority": "0.7.1",
     "clsx": "1.2.1",

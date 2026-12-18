@@ -1,6 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import Image, { ImageProps } from "next/image";
 import Zoom from "react-medium-image-zoom";
+import { LoopVideo } from "@/components/LoopVideo";
 import "react-medium-image-zoom/dist/styles.css";
 
 import {
@@ -32,6 +33,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
           {...(props as ImageProps)}
         />
       </Zoom>
+    ),
+    // Former animated GIFs, converted to MP4.
+    LoopVideo: (props: Parameters<typeof LoopVideo>[0]) => (
+      <LoopVideo className="rounded" {...props} />
     ),
     code,
     pre,

@@ -20,12 +20,17 @@ import {
   BlogYouTube,
 } from "./MdxComponents";
 import { MdxImage } from "./MdxImage";
+import { LoopVideo } from "@/components/LoopVideo";
 import { MDX_OPTIONS } from "./mdxOptions";
 
 const components: MDXComponents = {
   // MDX posts inline <Button href=...>; keep it server-rendered.
   Button: BlogButton as unknown as MDXComponents["Button"],
   img: MdxImage,
+  // Former animated GIFs, converted to MP4.
+  LoopVideo: ((props: Parameters<typeof LoopVideo>[0]) => (
+    <LoopVideo className="rounded-[8px]" {...props} />
+  )) as unknown as MDXComponents["LoopVideo"],
   DiscordCTA,
   CTACallout,
   Blockquote,

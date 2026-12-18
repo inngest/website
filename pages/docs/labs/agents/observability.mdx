@@ -11,17 +11,16 @@ export const description = "See what an Inngest agent did and what it cost: read
   Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. [What's Labs?](/docs/labs?ref=docs-labs-agents-observability)
 </Info>
 
-Every agent run has a trace in the Inngest dashboard and the Dev Server. Each model call, tool call, and inbox read is a row, and scores add numbers you can chart and compare across runs.
+Every agent run has a trace in the Inngest dashboard and the Dev Server. Each model call and tool call is a row, and scores add numbers you can chart and compare across runs.
 
 ## Read a run's trace
 
 - **Model calls and tool calls** are each a row. Open one to see what went in and what came back. A retried call shows each attempt.
-- **The inbox** has one row for its whole life, with a mark for each message that arrived, read or not.
 - **Your own steps**, such as `step.run()`, appear in order with the rest.
 
 ## Use the scores every agent records
 
-Every agent records these scores without any code: model time, tokens, tool calls, tool time, tool errors, and messages added mid-task. They appear on the trace and in function dashboards, and [Agent Evals](/docs/agent-evals/overview?ref=docs-labs-agents-observability) can compare them across variants. See [Where scores appear](/docs/agent-evals/scores?ref=docs-labs-agents-observability#where-scores-appear).
+Every agent records these scores without any code: model time, input, output, cache read, and cache write tokens, tool calls, tool time, tool errors, and messages added mid-task. They appear on the trace and in function dashboards, and [Agent Evals](/docs/agent-evals/overview?ref=docs-labs-agents-observability) can compare them across variants. See [Where scores appear](/docs/agent-evals/scores?ref=docs-labs-agents-observability#where-scores-appear).
 
 ## Record your own scores
 
@@ -38,7 +37,7 @@ export const support = agents.agent(
   {
     id: "support",
     triggers: [ticketOpened],
-    thread: "event.data.ticket",
+    thread: (event) => event.data.ticket,
     model: claude,
     system: "You answer support questions.",
   },

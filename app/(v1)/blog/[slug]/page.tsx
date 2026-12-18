@@ -30,6 +30,12 @@ import {
   ReportMobileContentsBar,
 } from "@/components/Blog/Report";
 import { refLinkProps } from "@/utils/v1/ref";
+import {
+  JsonLdScript,
+  articleSchema,
+  pageSchemas,
+  schemaGraph,
+} from "@/utils/v1/structuredData";
 
 const ARTICLE_BODY_ID = "blog-article-body";
 
@@ -343,25 +349,28 @@ export default async function BlogPostPage({
   const dateStr = scope.humanDate ?? scope.date ?? "MM/DD/YYYY";
   const readingText = scope.reading?.text ?? "";
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: scope.heading,
-    description: scope.subtitle,
-    image: scope.image ? [getFullURL(scope.image)] : undefined,
-    datePublished: scope.date,
-    dateModified: scope.dateUpdated ?? scope.date,
-    author:
-      authors.length > 0
-        ? authors.map((name) => ({ "@type": "Person", name }))
-        : [
-          {
-            "@type": "Organization",
-            name: "Inngest",
-            url: process.env.NEXT_PUBLIC_HOST,
-          },
-        ],
-  };
+  // BlogPosting linked by @id to the page, the blog and the Inngest
+  // Organization, so answer engines tie the post to the company.
+  const postPath = `/blog/${slug}`;
+  const structuredData = schemaGraph(
+    pageSchemas({
+      path: postPath,
+      title: scope.heading,
+      description: scope.subtitle,
+      crumb: scope.heading,
+      parents: [{ name: "Blog", path: "/blog" }],
+    }),
+    articleSchema({
+      type: "BlogPosting",
+      path: postPath,
+      headline: scope.heading,
+      description: scope.subtitle,
+      image: scope.image ? getFullURL(scope.image) : undefined,
+      datePublished: scope.date,
+      dateModified: scope.dateUpdated,
+      authors,
+    })
+  );
 
   const faqStructuredData =
     Array.isArray(scope.faq) && scope.faq.length > 0
@@ -381,10 +390,7 @@ export default async function BlogPostPage({
 
   const body = (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
+      <JsonLdScript data={structuredData} />
       {faqStructuredData ? (
         <script
           type="application/ld+json"

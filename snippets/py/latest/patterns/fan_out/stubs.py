@@ -17,3 +17,17 @@ async def send_welcome_email(email: str) -> None:
 
 async def create_trial(user_id: str) -> None:
     pass
+
+
+async def create_workspace(user_id: object) -> str:
+    return "workspace"
+
+
+async def lookup_company(email: object) -> str:
+    return "company"
+
+
+async def send_onboarding_email(
+    email: object, workspace: object, company: object
+) -> None:
+    return None

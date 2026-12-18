@@ -259,7 +259,7 @@ Let’s now see our Dinner generator in action.
 The above code and setup instructions are available in our recipes repository and can be run locally using the Inngest Dev Server.  
 You’ll be able to generate multiple menu variations by trying different food preferences or cuisine types:
 
-![Weaviate Inngest Demo](/assets/blog/weaviate-ai-workflows/demo-fab1a2172c3762f025c4281879971446.gif)
+<LoopVideo src="/assets/blog/weaviate-ai-workflows/demo-fab1a2172c3762f025c4281879971446.mp4" poster="/assets/blog/weaviate-ai-workflows/demo-fab1a2172c3762f025c4281879971446.webp" width={800} height={450} alt="Weaviate Inngest Demo" />
 
 This article covered how Weaviate’s rich embedding and query APIs make indexing and querying large vectorized datasets easy. It also demonstrated how Inngest’s composable API enables writing robust and dynamic workflows with simple APIs.
 

@@ -16,8 +16,8 @@ primaryCTA: signUp
 floatingCTA: true
 sidebarCta:
   text: Want a deeper look at queues vs durable execution?
-  buttonLabel: Compare to legacy queues
-  href: /compare-to-legacy-queues?ref=blog-best-job-queue-alternatives
+  buttonLabel: See flow control
+  href: /platform/flow-control?ref=blog-best-job-queue-alternatives
 ---
 
 import Blockquote from "src/shared/Blog/Blockquote";
@@ -367,6 +367,8 @@ Inngest sits in the same post-queue generation as Trigger.dev, Temporal, and Res
 - **Serverless-native invocation.** Functions run as HTTP handlers on the deploy you already have. No separate worker fleet required for most teams on Vercel or similar platforms.
 
 That's a different shape entirely than Trigger.dev's managed compute, Temporal's workflow workers, or Restate's handler-and-object model. Inngest is strongest when the job is "add durable, observable background work to the app I'm already shipping."
+
+To try it with a coding agent, install the Inngest [plugin or skills, or connect Inngest MCP](/docs/ai-dev-tools?ref=blog-best-job-queue-alternatives), and your agent can set up and test functions in your app.
 
 **Where we're honest about the gaps:**
 

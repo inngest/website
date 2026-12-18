@@ -142,7 +142,7 @@ export default function LivestreamForm() {
           anonymousId,
         }),
       });
-      if (res.status === 400) {
+      if (res.status === 400 || res.status === 403) {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
@@ -213,7 +213,9 @@ export default function LivestreamForm() {
         aria-hidden="true"
         className="absolute -left-[9999px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="livestream-website">Website</label>
+        <label htmlFor="livestream-website">
+          Leave this empty (spam check)
+        </label>
         <input
           id="livestream-website"
           tabIndex={-1}

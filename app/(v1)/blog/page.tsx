@@ -4,13 +4,28 @@ import { generateMetadata as generateOgMetadata } from "src/utils/social";
 import { loadMarkdownFilesMetadata } from "src/utils/markdown";
 import { type MDXBlogPost } from "src/components/Blog";
 import Learn, { type PostCard } from "@/components/v1/pages/Learn";
+import {
+  JsonLdScript,
+  pageSchemas,
+  schemaGraph,
+} from "@/utils/v1/structuredData";
+
+const title = "Developer Guides, Videos & Learning Hub";
+const description =
+  "Explore Inngest's learning resources: white papers, demos, video walkthroughs, and guides for building durable workflows, agents, and background jobs.";
+
+const structuredData = schemaGraph(
+  pageSchemas({
+    path: "/blog",
+    title,
+    description,
+    crumb: "Blog",
+    type: "CollectionPage",
+  })
+);
 
 export function generateMetadata(): Metadata {
-  return generateOgMetadata({
-    title: "Developer Guides, Videos & Learning Hub",
-    description:
-      "Explore Inngest's learning resources: white papers, demos, video walkthroughs, and guides for building durable workflows, agents, and background jobs.",
-  });
+  return generateOgMetadata({ title, description });
 }
 
 function formatMDY(date: string | Date | undefined): string {
@@ -66,5 +81,10 @@ export default async function BlogIndex() {
       const bT = b.date ? new Date(b.date).getTime() : 0;
       return bT - aT;
     });
-  return <Learn posts={cards} />;
+  return (
+    <>
+      <JsonLdScript data={structuredData} />
+      <Learn posts={cards} />
+    </>
+  );
 }

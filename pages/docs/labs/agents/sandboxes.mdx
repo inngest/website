@@ -11,7 +11,7 @@ export const description = "Give an Inngest agent a sandbox for each thread: a s
   Inngest Agents is an Inngest Labs project: early, moving fast, and shaped by your feedback. [What's Labs?](/docs/labs?ref=docs-labs-agents-sandboxes)
 </Info>
 
-A sandbox is an isolated [Inngest Sandbox](/docs/sandboxes/overview?ref=docs-labs-agents-sandboxes) microVM that belongs to one [thread](/docs/labs/agents/threads?ref=docs-labs-agents-sandboxes). List a sandbox on an agent, and the model gets tools to run commands and work with files on it. The sandbox starts the first time it's used, pauses when the run ends, and resumes with its files on the thread's next run.
+A sandbox is an isolated [Inngest Sandbox](/docs/sandboxes/overview?ref=docs-labs-agents-sandboxes) microVM that belongs to one [thread](/docs/labs/agents/threads?ref=docs-labs-agents-sandboxes). List a sandbox on an agent, and the model gets tools to run commands and work with files on it. The sandbox starts the first time it's used. When a run ends, the sandbox stays up for about five minutes in case another run needs it, then pauses. The thread's next run resumes it with its files.
 
 ## Give an agent a sandbox
 
@@ -35,7 +35,7 @@ import { comment } from "../tools/comment";
 export const prHelper = agents.agent({
   id: "pr-helper",
   triggers: [prOpened, prComment, ciFailed],
-  thread: "event.data.pr",
+  thread: (event) => String(event.data.pr),
   model: claude,
   system: "You help with pull requests on acme/web. Run the failing test before you explain it.",
   tools: { comment },
@@ -49,16 +49,16 @@ The model gets `work_run`, a shell on the thread's machine. The key, `work`, pre
 
 </AnnotatedCode>
 
-An app whose agents use sandboxes adds `sandboxMiddleware()` to its client, next to `inboxMiddleware()`:
+An app whose agents use sandboxes adds `sandboxMiddleware()` to its client:
 
 ```typescript {{ title: "inngest/client.ts" }}
 import { Inngest } from "inngest";
-import { inboxMiddleware, sandboxMiddleware } from "inngest/experimental";
+import { sandboxMiddleware } from "inngest/experimental";
 import { createAgents } from "inngest/experimental/agents";
 
 export const inngest = new Inngest({
   id: "acme-web",
-  middleware: [inboxMiddleware(), sandboxMiddleware()],
+  middleware: [sandboxMiddleware()],
 });
 
 export const agents = createAgents(inngest);
@@ -70,7 +70,8 @@ Each thread has its own sandbox, and each run on the thread uses the same one. F
 
 ```text {{ title: "Two runs on one thread" }}
 09:00  ci/run.failed   work_run: npm install    the sandbox starts
-09:04  the run ends                             the sandbox pauses
+09:04  the run ends                             the sandbox stays up
+09:09  nothing has used the sandbox             the sandbox pauses
 11:30  ci/run.failed   work_run: npm test       the sandbox resumes, node_modules is still there
 ```
 

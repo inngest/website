@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "src/components/utils/classNames";
-import { analytics } from "@/utils/segment";
+import { attributionAllowed, submitForm } from "@/utils/v1/formSubmit";
 import { readFirstTouch } from "src/shared/firstTouch";
 import { getPageRef } from "@/utils/v1/refHandoff";
 import { FORM_TYPE } from "src/components/ContactForm.constants";
@@ -13,8 +13,6 @@ import { FORM_TYPE } from "src/components/ContactForm.constants";
 // resolution bug (where importing constants from a "use client" module can
 // resolve to undefined at render time).
 export { FORM_TYPE } from "src/components/ContactForm.constants";
-
-const CONTACT_KEY = process.env.NEXT_PUBLIC_INNGEST_KEY;
 
 const DEBUG = process.env.NEXT_PUBLIC_HOST?.match(/localhost/) ? true : false;
 
@@ -127,12 +125,14 @@ export default function ContactForm({
     }
 
     // URL `?ref=` first, then a ref handed off by a tracked link click.
-    const ref = getPageRef()?.ref ?? "";
+    // Attribution (ref, first touch) only with Marketing consent.
+    const tracking = attributionAllowed();
+    const ref = tracking ? getPageRef()?.ref ?? "" : "";
 
     // Pull first-touch attribution from the cookie (set on the visitor's
     // first landing). Used to recover UTMs on submissions that came in via
     // static CTAs which strip query params.
-    const firstTouch = readFirstTouch();
+    const firstTouch = tracking ? readFirstTouch() : null;
 
     if (DEBUG) {
       console.log("Debug mode enabled");
@@ -143,8 +143,13 @@ export default function ContactForm({
     }
 
     try {
-      await window.Inngest.event(
-        {
+      // Delivered from the server (app/api/forms/submit), so the lead
+      // arrives whatever the visitor chose in the cookie banner.
+      // NOTE - We don't identify in Segment as the visitor isn't
+      // authenticated, so we shouldn't over-write existing user attributes.
+      const segmentEventName = SEGMENT_EVENT_NAMES[formType] || 'Form Submitted';
+      const delivered = await submitForm({
+        inngest: {
           name: eventName,
           data: {
             email,
@@ -158,38 +163,43 @@ export default function ContactForm({
             // Extra fields — present for content_download and sales_lead.
             ...((isContentDownload || isSalesLead) ? { company, job_title: jobTitle } : {}),
             // First-touch attribution (lifted to top-level for easy querying).
-            // Null when the cookie wasn't set or couldn't be read.
+            // Null when the cookie wasn't set, couldn't be read, or there's
+            // no Marketing consent.
             ...(firstTouch || {}),
           },
           user: { email, name },
           v: eventVersion,
         },
-        { key: CONTACT_KEY }
-      );
-      // Segment
-      // NOTE - We don't yet identify as it isn't authenticated so we shouldn't over-write any existing user attributes
-      const segmentEventName = SEGMENT_EVENT_NAMES[formType] || 'Form Submitted';
-      analytics.track(segmentEventName, {
-        email,
-        form_type: formType,
-        name,
-        how_did_you_hear_about_us: survey,
-        what_can_we_help_you_with: message,
-        form_source: 'website',
-        // Sales lead: use document.referrer (HTTP referrer of the page that
-        // brought the visitor here). Other forms keep the URL ?ref= param.
-        ref: isSalesLead ? (typeof document !== 'undefined' ? document.referrer : '') : ref,
-        // Sales-lead-only fields for CIO / Attio destination mappings.
-        ...(isSalesLead ? {
-          lead_source: 'contact_form',
-          submitted_company_name: company,
-        } : {}),
-        ...(asset ? { asset } : {}),
-        // company + job_title: collected by the form for content_download and
-        // sales_lead. Empty strings for other form types (state is never set).
-        ...((isContentDownload || isSalesLead) ? { company, job_title: jobTitle } : {}),
-        ...(firstTouch || {}),
+        segment: {
+          event: segmentEventName,
+          properties: {
+            email,
+            form_type: formType,
+            name,
+            how_did_you_hear_about_us: survey,
+            what_can_we_help_you_with: message,
+            form_source: 'website',
+            // Sales lead: use document.referrer (HTTP referrer of the page that
+            // brought the visitor here). Other forms keep the URL ?ref= param.
+            ref: isSalesLead
+              ? (tracking && typeof document !== 'undefined' ? document.referrer : '')
+              : ref,
+            // Sales-lead-only fields for CIO / Attio destination mappings.
+            ...(isSalesLead ? {
+              lead_source: 'contact_form',
+              submitted_company_name: company,
+            } : {}),
+            ...(asset ? { asset } : {}),
+            // company + job_title: collected by the form for content_download and
+            // sales_lead. Empty strings for other form types (state is never set).
+            ...((isContentDownload || isSalesLead) ? { company, job_title: jobTitle } : {}),
+            ...(firstTouch || {}),
+          },
+        },
       });
+      if (!delivered) {
+        throw new Error("Form submission not delivered");
+      }
       // This will happen async, so we don't want them to leave the website
       // GTM
       window.dataLayer?.push({

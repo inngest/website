@@ -10,6 +10,7 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { serialize } from "next-mdx-remote/serialize";
 import { rehypeRefLinks } from "@/mdx/rehypeRefLinks.mjs";
+import { getLocalImageDimensions } from "@/app/(v1)/blog/[slug]/MdxImage";
 
 import CustomerStory, {
   type CustomerStoryData,
@@ -80,11 +81,58 @@ const readStudy = cache(
   }
 );
 
+// Adds each local image's width and height, read from the file, so the case
+// study body can send it through next/image (CustomerStory/Article runs on
+// the client and can't read files). Covers markdown images and <Img> tags.
+type ImageNode = {
+  type: string;
+  tagName?: string;
+  name?: string;
+  properties?: Record<string, unknown>;
+  attributes?: { type: string; name: string; value?: unknown }[];
+  children?: ImageNode[];
+};
+function rehypeLocalImageSize() {
+  const visit = (node: ImageNode) => {
+    if (node.type === "element" && node.tagName === "img" && node.properties) {
+      const src = node.properties.src;
+      const size =
+        typeof src === "string" ? getLocalImageDimensions(src) : null;
+      if (size && !node.properties.width && !node.properties.height) {
+        node.properties.width = size.width;
+        node.properties.height = size.height;
+      }
+    } else if (
+      node.type.startsWith("mdxJsx") &&
+      node.name === "Img" &&
+      node.attributes
+    ) {
+      const attrs = node.attributes;
+      const src = attrs.find((a) => a.name === "src")?.value;
+      const has = (name: string) => attrs.some((a) => a.name === name);
+      const size =
+        typeof src === "string" ? getLocalImageDimensions(src) : null;
+      if (size && !has("width") && !has("height")) {
+        attrs.push(
+          { type: "mdxJsxAttribute", name: "width", value: String(size.width) },
+          {
+            type: "mdxJsxAttribute",
+            name: "height",
+            value: String(size.height),
+          }
+        );
+      }
+    }
+    node.children?.forEach(visit);
+  };
+  return (tree: ImageNode) => visit(tree);
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MDX_OPTIONS = {
   mdxOptions: {
     remarkPlugins: [remarkGfm],
-    rehypePlugins: [rehypeSlug, rehypeRefLinks],
+    rehypePlugins: [rehypeSlug, rehypeRefLinks, rehypeLocalImageSize],
   },
 } as any;
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { promises as dns } from "node:dns";
+import { checkBotId } from "botid/server";
 
 /**
  * Shared by the 12 Days form routes (build-a-thon entries, livestream
@@ -80,7 +81,14 @@ export async function trackSegment(
   req: Request,
   event: string,
   properties: Record<string, unknown>,
-  raw: Record<string, unknown>
+  raw: Record<string, unknown>,
+  /**
+   * Optional browser context, passed by /api/forms/submit only when the
+   * visitor's consent allows it: the Segment user ID of a signed-in
+   * visitor, and the campaign/page/locale details Segment's browser
+   * library would have added itself.
+   */
+  browser?: { userId?: string; context?: Record<string, unknown> }
 ): Promise<boolean> {
   const writeKey = process.env.NEXT_PUBLIC_SEGMENT_WRITE_KEY;
   if (!writeKey) {
@@ -109,11 +117,19 @@ export async function trackSegment(
       body: JSON.stringify({
         event,
         anonymousId,
+        ...(browser?.userId ? { userId: browser.userId } : {}),
         properties,
         context: {
+          // The 12 Days routes fall back to the referer for the page URL.
+          // /api/forms/submit passes `browser` and only includes page
+          // details when the visitor's consent allows them, so the referer
+          // (which carries the page's query string) is left out there.
+          ...(browser
+            ? {}
+            : { page: { url: req.headers.get("referer") ?? undefined } }),
+          ...(browser?.context ?? {}),
           ...(ip ? { ip } : {}),
           userAgent: req.headers.get("user-agent") ?? undefined,
-          page: { url: req.headers.get("referer") ?? undefined },
         },
         timestamp: new Date().toISOString(),
       }),
@@ -144,6 +160,44 @@ export async function sendToSegment(
     ? NextResponse.json({ ok: true }, { status: 201 })
     : NextResponse.json({ error: "Couldn't send" }, { status: 502 });
 }
+
+/**
+ * Vercel BotID check for the 12 Days form routes. The browser side
+ * (instrumentation-client.ts) attaches a token to POSTs to
+ * /api/12-days/*, so a script that posts to these routes without
+ * loading the page is flagged. Returns a 403 to send back when the
+ * request is from a bot, or null to carry on. BotID only runs on
+ * Vercel deployments; in local development every request passes.
+ *
+ * Added after a bot sent ~1,600 fake raffle entries on Dec 18, 2026.
+ */
+export async function rejectBots(): Promise<NextResponse | null> {
+  const verification = await checkBotId();
+  if (!verification.isBot) return null;
+  return NextResponse.json(
+    { error: "Couldn't verify your browser. Refresh the page and try again." },
+    { status: 403 }
+  );
+}
+
+/**
+ * Email providers the 12 Days forms don't accept, matched on the domain
+ * name with any TLD (`outlook` covers outlook.com, outlook.fr, ...).
+ * Added during a wave of spam sign-ups from Outlook addresses; add or
+ * remove names here to change it for every 12 Days form.
+ */
+const BLOCKED_PROVIDERS = ["outlook"];
+
+/** True when the email is at one of the blocked providers. */
+export function isBlockedDomain(email: string): boolean {
+  const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+  const name = domain.split(".")[0];
+  return BLOCKED_PROVIDERS.includes(name);
+}
+
+/** The answer when the email is at a blocked provider. */
+export const BLOCKED_DOMAIN =
+  "We can't accept that email provider. Please use a work or other email address.";
 
 /** The answer when the email's domain can't receive mail. */
 export const BAD_DOMAIN =
