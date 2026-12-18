@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   BAD_DOMAIN,
-  BLOCKED_DOMAIN,
   domainTakesMail,
-  isBlockedDomain,
   firstTouch,
+  rejectBots,
   sendToSegment,
   str,
 } from "@/app/api/12-days/shared";
@@ -67,6 +66,9 @@ function parse(body: unknown): Entry | string {
 }
 
 export async function POST(req: Request) {
+  const botResponse = await rejectBots();
+  if (botResponse) return botResponse;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -84,9 +86,6 @@ export async function POST(req: Request) {
   const entry = parse(body);
   if (typeof entry === "string") {
     return NextResponse.json({ error: entry }, { status: 400 });
-  }
-  if (isBlockedDomain(entry.email)) {
-    return NextResponse.json({ error: BLOCKED_DOMAIN }, { status: 400 });
   }
   if (!(await domainTakesMail(entry.email))) {
     return NextResponse.json({ error: BAD_DOMAIN }, { status: 400 });
