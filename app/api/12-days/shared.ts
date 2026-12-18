@@ -160,6 +160,25 @@ export async function sendToSegment(
     : NextResponse.json({ error: "Couldn't send" }, { status: 502 });
 }
 
+/**
+ * Email providers the 12 Days forms don't accept, matched on the domain
+ * name with any TLD (`outlook` covers outlook.com, outlook.fr, ...).
+ * Added during a wave of spam sign-ups from Outlook addresses; add or
+ * remove names here to change it for every 12 Days form.
+ */
+const BLOCKED_PROVIDERS = ["outlook"];
+
+/** True when the email is at one of the blocked providers. */
+export function isBlockedDomain(email: string): boolean {
+  const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+  const name = domain.split(".")[0];
+  return BLOCKED_PROVIDERS.includes(name);
+}
+
+/** The answer when the email is at a blocked provider. */
+export const BLOCKED_DOMAIN =
+  "We can't accept that email provider. Please use a work or other email address.";
+
 /** The answer when the email's domain can't receive mail. */
 export const BAD_DOMAIN =
   "That email domain doesn't take mail. Check for a typo?";
