@@ -146,7 +146,7 @@ When an agent sets [`discovery`](#find-agents-with-discovery), its model gets to
 
 Every model agent also has `stay_quiet`, which ends its turn until the next message arrives, `request_input`, which asks whoever it works for a question and ends the run with a `needs_input` outcome, and `wake` and `cancel_wake`, which set and remove timers on the thread.
 
-Replies arrive in the model's inbox as `agent/message`, `agent/question`, `agent/answer`, and `agent/finished` messages, and the loop adds them to the next model call. A run that started agents with `start_agent` ends with a `waiting` outcome, and the thread starts a new run when a reply arrives.
+Replies arrive in the model's inbox as `agent/message`, `agent/question`, `agent/answer`, and `agent/finished` messages, and the loop adds them to the next model call. A run that started agents with `start_agent` or messaged them with `message_agent` ends with a `waiting` outcome, and the thread starts a new run when a reply arrives.
 
 - **Who it can reach.** A model can message and stop only the agents it started with `start_agent`.
 - **What happens when the starter ends.** A started agent keeps running when the run that started it ends.
@@ -196,7 +196,7 @@ An entry is an imported agent, an address, or a filter over `app` (`"self"` is t
 
 ## Handle an agent that fails
 
-A run started with `start_agent` reports back with an `agent/finished` message. Its `outcome` is `completed`, `failed`, `stopped`, or `needs_input`. An agent that ends a run only to wait for agents of its own doesn't report until its work is done. To handle a failure:
+A run started with `start_agent` or opened with `message_agent` reports back with an `agent/finished` message. Its `outcome` is `completed`, `failed`, `stopped`, or `needs_input`. An agent that ends a run only to wait for agents of its own doesn't report until its work is done. A message to an agent whose thread has ended comes back `failed`. To handle a failure:
 
 ```typescript
 import { agentFinished } from "inngest/experimental/agents";
