@@ -904,7 +904,7 @@ export const LIVESTREAM = {
   start: "2026-12-29T10:00:00-08:00",
   minutes: 90,
   /** The YouTube video ID of the stream (the part after `v=`). */
-  youtubeId: "",
+  youtubeId: "qwk52zZd4a0",
   form: {
     title: "Save your spot",
     intro: "We'll email you the link and a reminder before we go live.",
