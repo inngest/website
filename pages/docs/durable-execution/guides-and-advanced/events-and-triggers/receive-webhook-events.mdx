@@ -427,7 +427,7 @@ inngest api --prod --env production update-webhook <webhook_id> \
   --transform 'function transform(evt) { return { name: `stripe/${evt.type}`, data: evt }; }'
 ```
 
-Use `--name` to rename the webhook and `--response` to set or clear (`--response ""`) a custom response. `update-webhook` requires CLI v1.54.0 or later (upgrade to the latest CLI release for `--response`).
+Use `--name` to rename the webhook and `--response` to set or clear (`--response ""`) a custom response. `update-webhook` requires CLI v1.54.0 or later (`--response` requires CLI v1.58.0 or later).
 
 Or update/remove a custom response directly via REST API v2:
 
