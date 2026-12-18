@@ -423,7 +423,7 @@ async function subscribe(
       anonymousId: await browserAnonymousId(),
     }),
   });
-  if (res.status === 400) {
+  if (res.status === 400 || res.status === 403) {
     const data = (await res.json().catch(() => null)) as {
       error?: string;
     } | null;
@@ -460,7 +460,7 @@ async function enterRaffle(
       anonymousId,
     }),
   });
-  if (res.status === 400) {
+  if (res.status === 400 || res.status === 403) {
     const data = (await res.json().catch(() => null)) as {
       error?: string;
     } | null;

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   BAD_DOMAIN,
+  BLOCKED_DOMAIN,
   domainTakesMail,
+  isBlockedDomain,
   firstTouch,
   rejectBots,
   sendToSegment,
@@ -55,6 +57,9 @@ export async function POST(req: Request) {
       { error: "email doesn't look right" },
       { status: 400 }
     );
+  }
+  if (isBlockedDomain(email)) {
+    return NextResponse.json({ error: BLOCKED_DOMAIN }, { status: 400 });
   }
   if (!(await domainTakesMail(email))) {
     return NextResponse.json({ error: BAD_DOMAIN }, { status: 400 });
