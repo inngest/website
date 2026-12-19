@@ -149,7 +149,13 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
               {CALENDAR.eyebrow}
             </p>
             <h2 id="twelve-days-calendar-heading" className={POSTER_TITLE}>
-              {CALENDAR.title}
+              {done
+                ? CALENDAR_JOIN.done.heading.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))
+                : CALENDAR.title}
             </h2>
             {/* In place of the old "How it works" section: the doors and
               the page's one sign-up form (while a day's raffle is open it
@@ -163,7 +169,7 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
               </h3>
               <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] text-white/80">
                 {done
-                  ? `${CALENDAR_JOIN.done.body} ${CALENDAR_JOIN.done.next}`
+                  ? CALENDAR_JOIN.done.body
                   : `${CALENDAR_JOIN.body} ${CALENDAR_JOIN.emails}`}
               </p>
               {done ? (

@@ -414,8 +414,9 @@ export const CALENDAR_JOIN = {
    */
   done: {
     title: "All twelve doors are now open",
-    body: "A five-minute lesson, the code, and examples behind each door.",
-    next: "Watch them in any order, then build your own weird workflow for a chance to win.",
+    /** Replaces CALENDAR.title ("No peeking."), one line per entry. */
+    heading: ["The elves", "clocked out."],
+    body: "Their work's done, now it's your turn: a five-minute lesson, the code, and examples behind each door. Watch them in any order, then build your own weird workflow for a chance to win.",
     link: { label: "Submit your workflow", href: "#build-a-thon" },
   },
 } as const;
