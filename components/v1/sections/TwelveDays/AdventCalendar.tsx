@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import {
+  BUILDATHON_CLOSES_AT,
   COURSE_REPO,
   dayRepoHref,
   CALENDAR,
@@ -15,6 +16,7 @@ import {
   DAYS,
   DOOR_ART,
   DOOR_FACES,
+  lessonsDone,
   NEW_TO_INNGEST,
   raffleDayAt,
   RAFFLE,
@@ -107,6 +109,9 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
 
   // The day whose raffle is open, and the days this browser has entered.
   const raffleDay = now ? raffleDayAt(now) : null;
+  // Once every lesson is out there's nothing to sign up for: the form
+  // gives way to a pointer at the build-a-thon.
+  const done = lessonsDone(now);
   const { days: entered } = useRaffleState();
 
   // Offer today's raffle once a day when the doors come into view. If
@@ -144,29 +149,59 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
               {CALENDAR.eyebrow}
             </p>
             <h2 id="twelve-days-calendar-heading" className={POSTER_TITLE}>
-              {CALENDAR.title}
+              {done
+                ? CALENDAR_JOIN.done.heading.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))
+                : CALENDAR.title}
             </h2>
             {/* In place of the old "How it works" section: the doors and
               the page's one sign-up form (while a day's raffle is open it
               also enters that day's raffle). Setting up is the Day 0 door. */}
             <div className="mt-3 flex flex-col">
-              <p className="font-v1Label text-[12px] uppercase tracking-[0.12em] text-[#0BDD48]">
-                {CALENDAR_JOIN.when}
-              </p>
+              {/* The dates eyebrow goes once every door is open. */}
+              {!done && (
+                <p className="font-v1Label text-[12px] uppercase tracking-[0.12em] text-[#0BDD48]">
+                  {CALENDAR_JOIN.when}
+                </p>
+              )}
               <h3 className="mt-1 font-sans text-[24px] font-black leading-[1.1] tracking-[-0.01em]">
-                {CALENDAR_JOIN.title}
+                {done ? CALENDAR_JOIN.done.title : CALENDAR_JOIN.title}
               </h3>
               <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] text-white/80">
-                {CALENDAR_JOIN.body} {CALENDAR_JOIN.emails}
+                {done
+                  ? CALENDAR_JOIN.done.body
+                  : `${CALENDAR_JOIN.body} ${CALENDAR_JOIN.emails}`}
               </p>
-              <div className="mt-4">
-                <JoinForm
-                  day={raffleDay}
-                  tone="dark"
-                  id="twelve-days"
-                  now={now}
-                />
-              </div>
+              {done ? (
+                // The button goes once submissions close; the build-a-thon
+                // section says so itself from then on.
+                now &&
+                now < BUILDATHON_CLOSES_AT && (
+                  <div className="mt-4">
+                    <a
+                      href={CALENDAR_JOIN.done.link.href}
+                      className={buttonClass("yellow")}
+                    >
+                      {CALENDAR_JOIN.done.link.label}
+                      <span aria-hidden="true" className="ml-2">
+                        →
+                      </span>
+                    </a>
+                  </div>
+                )
+              ) : (
+                <div className="mt-4">
+                  <JoinForm
+                    day={raffleDay}
+                    tone="dark"
+                    id="twelve-days"
+                    now={now}
+                  />
+                </div>
+              )}
               {/* How the raffle works, in the same words as the raffle
                   section, until the last raffle closes. While a raffle is
                   open the form adds the eligibility fine print itself;

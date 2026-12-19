@@ -341,8 +341,18 @@ export const HERO = {
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
   body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+  /** Replaces `body` once every lesson is out and the raffle is closed (LESSONS_DONE_AT). */
+  bodyDone:
+    "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
+  /** Replaces `signup` once every lesson is out (LESSONS_DONE_AT). */
+  lessons: { label: "Watch the lessons", href: "#calendar" },
+  /**
+   * Second button from LESSONS_DONE_AT until submissions close, while
+   * "Submit your workflow" moves to the first slot.
+   */
+  finale: { label: "Watch the finale", href: "#finale" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
   build: { label: "Submit your workflow", href: "#submit" },
   /**
@@ -400,6 +410,17 @@ export const CALENDAR_JOIN = {
     text: "open each door by 11:59 p.m. ET to enter that day's draw.",
     /** Before the first door, in place of the form's fine print. */
     eligibility: "US residents 18+ with a free Inngest account.",
+  },
+  /**
+   * Replaces the title, the sign-up line and the form once every lesson
+   * is out (LESSONS_DONE_AT): nothing left to sign up for.
+   */
+  done: {
+    title: "All twelve doors are now open",
+    /** Replaces CALENDAR.title ("No peeking."), one line per entry. */
+    heading: ["The elves", "clocked out."],
+    body: "Their work's done, now it's your turn: a five-minute lesson, the code, and examples behind each door. Watch them in any order, then build your own weird workflow for a chance to win.",
+    link: { label: "Submit your workflow", href: "#build-a-thon" },
   },
 } as const;
 
@@ -492,7 +513,7 @@ export const FINALE = {
   chips: ["Live on CodeTV"],
   title: ["Watch us pick the winners", "live on CodeTV."],
   body: [
-    "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors.",
+    "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
   ],
   /** The YouTube-style frame around the art. */
@@ -727,6 +748,20 @@ export function raffleDayAt(now: Date): number | null {
 }
 
 /**
+ * When the last raffle closes (midnight Eastern at the end of December
+ * 18). From here every lesson is out, so the page stops offering the
+ * email sign-up for daily lessons and points at the lessons instead.
+ */
+export const LESSONS_DONE_AT = new Date(
+  unlockAt(UNLOCK_DATES.length).getTime() + 24 * 60 * 60 * 1000
+);
+
+/** True once every lesson is out and the last raffle has closed. */
+export function lessonsDone(now: Date | null): boolean {
+  return now !== null && now.getTime() >= LESSONS_DONE_AT.getTime();
+}
+
+/**
  * One prize a day, each a pun on that day's lesson, drawn from that
  * day's entries. (The finale stream is for the build-a-thon winners;
  * the raffle has no grand prize.) `value` is the approximate retail
@@ -894,7 +929,7 @@ export const RAFFLE = {
 export const LIVESTREAM = {
   chips: ["Live on CodeTV", "Free"],
   title: ["Watch us pick the winners", "live on CodeTV."],
-  body: "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors, show the weirdest build-a-thon entries, and pick the winners on air.",
+  body: "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors, show the weirdest build-a-thon entries, and pick the winners on air.",
   when: "December 29 · 10am PT / 1pm ET",
   /**
    * When the stream starts, as an ISO time with its offset, and how long
@@ -904,7 +939,7 @@ export const LIVESTREAM = {
   start: "2026-12-29T10:00:00-08:00",
   minutes: 90,
   /** The YouTube video ID of the stream (the part after `v=`). */
-  youtubeId: "",
+  youtubeId: "qwk52zZd4a0",
   form: {
     title: "Save your spot",
     intro: "We'll email you the link and a reminder before we go live.",

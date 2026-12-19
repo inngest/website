@@ -8,6 +8,7 @@ import { tweens } from "@/utils/v1/springs";
 import { refLinkProps } from "@/utils/v1/ref";
 import {
   BUILDATHON_CLOSES_AT,
+  lessonsDone,
   COLORS,
   HERO,
   LIVESTREAM,
@@ -52,8 +53,23 @@ function secondButton(now: Date | null) {
   return null;
 }
 
+/**
+ * Both hero buttons, by the page clock:
+ * - Lessons still coming: the email sign-up, then secondButton.
+ * - Every lesson out, submissions still open: "Submit your workflow",
+ *   then "Watch the finale".
+ * - Submissions closed: "Watch the lessons", then secondButton
+ *   (the livestream sign-up, the stream, then nothing).
+ */
+function heroButtons(now: Date | null) {
+  if (!lessonsDone(now)) return [HERO.signup, secondButton(now)] as const;
+  if (now && now < BUILDATHON_CLOSES_AT)
+    return [HERO.build, HERO.finale] as const;
+  return [HERO.lessons, secondButton(now)] as const;
+}
+
 export default function Hero({ now }: { now: Date | null }) {
-  const second = secondButton(now);
+  const [first, second] = heroButtons(now);
   // Tell the fixed header it sits on salmon, so its nav-hover wipe goes
   // dark instead of vanishing (same signal SplitHero publishes).
   const heroToken = useRef<object>({});
@@ -117,15 +133,15 @@ export default function Hero({ now }: { now: Date | null }) {
             {...entry(440)}
             className="mt-8 max-w-[560px] text-[18px] leading-[28px] sm:text-[20px] sm:leading-[30px]"
           >
-            {HERO.body}
+            {lessonsDone(now) ? HERO.bodyDone : HERO.body}
           </motion.p>
 
           <motion.div
             {...entry(540)}
             className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center"
           >
-            <a href={HERO.signup.href} className={buttonClass("ink")}>
-              {HERO.signup.label}
+            <a href={first.href} className={buttonClass("ink")}>
+              {first.label}
             </a>
             {/* Second button: changes with the date (secondButton). */}
             {second && (
