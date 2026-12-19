@@ -133,7 +133,7 @@ export default function Hero({ now }: { now: Date | null }) {
             {...entry(440)}
             className="mt-8 max-w-[560px] text-[18px] leading-[28px] sm:text-[20px] sm:leading-[30px]"
           >
-            {HERO.body}
+            {lessonsDone(now) ? HERO.bodyDone : HERO.body}
           </motion.p>
 
           <motion.div

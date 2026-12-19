@@ -10,6 +10,7 @@ import Hero from "@/components/v1/sections/TwelveDays/Hero";
 import PreviewClock from "@/components/v1/sections/TwelveDays/PreviewClock";
 import RaffleDialog from "@/components/v1/sections/TwelveDays/RaffleDialog";
 import RaffleSection from "@/components/v1/sections/TwelveDays/RaffleSection";
+import { lessonsDone } from "@/components/v1/sections/TwelveDays/data";
 import { useCalendarClock } from "@/components/v1/sections/TwelveDays/useCalendarClock";
 
 /**
@@ -48,13 +49,15 @@ export default function TwelveDaysOfWorkflows({
       <div className="overflow-x-clip">
         <Hero now={now} />
         <BuildathonMarquee now={now} />
-        <HowToParticipate now={now} />
+        {/* Retired once every lesson is out and the raffle has closed. */}
+        {!lessonsDone(now) && <HowToParticipate />}
         <AdventCalendar now={now} />
         <BuildathonTeaser now={now} />
         <Finale />
         {/* Lower priority than the lessons and the build-a-thon. The
-            pop-up still opens from today's door. */}
-        <RaffleSection now={now} />
+            pop-up still opens from today's door. Retired once the last
+            raffle has closed. */}
+        {!lessonsDone(now) && <RaffleSection now={now} />}
       </div>
       <PreviewClock always={employeePreview} />
       <RaffleDialog now={now} />

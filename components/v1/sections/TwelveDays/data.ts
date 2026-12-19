@@ -341,6 +341,9 @@ export const HERO = {
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
   body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+  /** Replaces `body` once every lesson is out and the raffle is closed (LESSONS_DONE_AT). */
+  bodyDone:
+    "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
   /** Replaces `signup` once every lesson is out (LESSONS_DONE_AT). */
@@ -687,8 +690,6 @@ export const PARTICIPATE = {
       body: "A five-minute lesson behind each door.",
       cta: "Get the daily lessons",
       href: "#calendar",
-      /** Once every lesson is out (LESSONS_DONE_AT). */
-      done: { cta: "Watch the lessons" },
     },
     {
       name: "Daily prizes",
@@ -696,8 +697,6 @@ export const PARTICIPATE = {
       body: "Open each door by 11:59 p.m. ET to enter. US 18+.",
       cta: "See the prizes",
       href: "#raffle",
-      /** Once the last raffle closes (LESSONS_DONE_AT). */
-      done: { body: "Entries are closed. See you at the draw." },
     },
     {
       name: "Build-a-thon",
@@ -940,7 +939,7 @@ export const LIVESTREAM = {
   start: "2026-12-29T10:00:00-08:00",
   minutes: 90,
   /** The YouTube video ID of the stream (the part after `v=`). */
-  youtubeId: "",
+  youtubeId: "qwk52zZd4a0",
   form: {
     title: "Save your spot",
     intro: "We'll email you the link and a reminder before we go live.",
