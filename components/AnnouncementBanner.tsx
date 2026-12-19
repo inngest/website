@@ -56,17 +56,20 @@ const Banner: React.FC<Props> = ({ href, children, className, target, rel }) => 
   </a>
 );
 
-// 12 Days of Workflows banner (Dec 18) — BRAND-141
+// 12 Days of Workflows banner (Dec 19 – 22) — BRAND-142
 export default function AnnouncementBanner() {
   return (
-    <Banner href="/12-days-of-workflows?ref=site-banner#calendar">
+    <Banner href="/12-days-of-workflows?ref=site-banner#build-a-thon">
       <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
         <span className="font-semibold">
-          12 Days of Workflows: all twelve doors are open.
+          One simple task. Twelve workflow patterns.
+        </span>
+        <span className="font-normal">
+          Submit your weird workflow by December 23.
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="font-normal underline underline-offset-2">
-            Watch the lessons, then build something weird
+            See the challenge
           </span>
           <span aria-hidden="true">→</span>
         </span>
