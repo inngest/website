@@ -53,11 +53,23 @@ function secondButton(now: Date | null) {
   return null;
 }
 
+/**
+ * Both hero buttons, by the page clock:
+ * - Lessons still coming: the email sign-up, then secondButton.
+ * - Every lesson out, submissions still open: "Submit your workflow",
+ *   then "Watch the finale".
+ * - Submissions closed: "Watch the lessons", then secondButton
+ *   (the livestream sign-up, the stream, then nothing).
+ */
+function heroButtons(now: Date | null) {
+  if (!lessonsDone(now)) return [HERO.signup, secondButton(now)] as const;
+  if (now && now < BUILDATHON_CLOSES_AT)
+    return [HERO.build, HERO.finale] as const;
+  return [HERO.lessons, secondButton(now)] as const;
+}
+
 export default function Hero({ now }: { now: Date | null }) {
-  const second = secondButton(now);
-  // First button: the email sign-up while lessons are still coming,
-  // then straight to the lessons once they're all out.
-  const first = lessonsDone(now) ? HERO.lessons : HERO.signup;
+  const [first, second] = heroButtons(now);
   // Tell the fixed header it sits on salmon, so its nav-hover wipe goes
   // dark instead of vanishing (same signal SplitHero publishes).
   const heroToken = useRef<object>({});

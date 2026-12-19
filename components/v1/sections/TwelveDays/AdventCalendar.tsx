@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import {
+  BUILDATHON_CLOSES_AT,
   COURSE_REPO,
   dayRepoHref,
   CALENDAR,
@@ -166,14 +167,22 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                   : `${CALENDAR_JOIN.body} ${CALENDAR_JOIN.emails}`}
               </p>
               {done ? (
-                <div className="mt-4">
-                  <a
-                    href={CALENDAR_JOIN.done.link.href}
-                    className={buttonClass("yellow")}
-                  >
-                    {CALENDAR_JOIN.done.link.label}
-                  </a>
-                </div>
+                // The button goes once submissions close; the build-a-thon
+                // section says so itself from then on.
+                now &&
+                now < BUILDATHON_CLOSES_AT && (
+                  <div className="mt-4">
+                    <a
+                      href={CALENDAR_JOIN.done.link.href}
+                      className={buttonClass("yellow")}
+                    >
+                      {CALENDAR_JOIN.done.link.label}
+                      <span aria-hidden="true" className="ml-2">
+                        →
+                      </span>
+                    </a>
+                  </div>
+                )
               ) : (
                 <div className="mt-4">
                   <JoinForm

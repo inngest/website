@@ -345,6 +345,11 @@ export const HERO = {
   signup: { label: "Get the daily lessons", href: "#calendar" },
   /** Replaces `signup` once every lesson is out (LESSONS_DONE_AT). */
   lessons: { label: "Watch the lessons", href: "#calendar" },
+  /**
+   * Second button from LESSONS_DONE_AT until submissions close, while
+   * "Submit your workflow" moves to the first slot.
+   */
+  finale: { label: "Watch the finale", href: "#finale" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
   build: { label: "Submit your workflow", href: "#submit" },
   /**
