@@ -2,7 +2,11 @@
 
 import { motion } from "motion/react";
 import { reveals } from "@/utils/v1/reveals";
-import { COLORS, PARTICIPATE } from "@/components/v1/sections/TwelveDays/data";
+import {
+  COLORS,
+  lessonsDone,
+  PARTICIPATE,
+} from "@/components/v1/sections/TwelveDays/data";
 import { POSTER_EYEBROW } from "@/components/v1/sections/TwelveDays/poster";
 
 /**
@@ -10,7 +14,10 @@ import { POSTER_EYEBROW } from "@/components/v1/sections/TwelveDays/poster";
  * daily prizes, build-a-thon) side by side, so nobody has to scroll the
  * whole page to work out what's what. Each links to where it happens.
  */
-export default function HowToParticipate() {
+export default function HowToParticipate({ now }: { now: Date | null }) {
+  // Once every lesson is out, the Learn and Daily prizes cards stop
+  // asking people to sign up or enter.
+  const done = lessonsDone(now);
   return (
     <section
       id="how-to-participate"
@@ -33,12 +40,19 @@ export default function HowToParticipate() {
               <h3 className="font-sans text-[24px] font-black leading-[1.05] tracking-[-0.01em]">
                 {track.name}
               </h3>
-              <p className="text-[15px] leading-[22px]">{track.body}</p>
+              <p className="text-[15px] leading-[22px]">
+                {done && "done" in track && "body" in track.done
+                  ? track.done.body
+                  : track.body}
+              </p>
               <a
                 href={track.href}
                 className="mt-auto inline-flex items-center gap-2 pt-1 font-v1Label text-[13px] underline underline-offset-4 hover:no-underline"
               >
-                {track.cta} <span aria-hidden="true">↓</span>
+                {done && "done" in track && "cta" in track.done
+                  ? track.done.cta
+                  : track.cta}{" "}
+                <span aria-hidden="true">↓</span>
               </a>
             </motion.li>
           ))}

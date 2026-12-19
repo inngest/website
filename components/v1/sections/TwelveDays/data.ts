@@ -343,6 +343,8 @@ export const HERO = {
   body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
+  /** Replaces `signup` once every lesson is out (LESSONS_DONE_AT). */
+  lessons: { label: "Watch the lessons", href: "#calendar" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
   build: { label: "Submit your workflow", href: "#submit" },
   /**
@@ -400,6 +402,15 @@ export const CALENDAR_JOIN = {
     text: "open each door by 11:59 p.m. ET to enter that day's draw.",
     /** Before the first door, in place of the form's fine print. */
     eligibility: "US residents 18+ with a free Inngest account.",
+  },
+  /**
+   * Replaces the title, the sign-up line and the form once every lesson
+   * is out (LESSONS_DONE_AT): nothing left to sign up for.
+   */
+  done: {
+    title: "All twelve doors are open",
+    next: "Watch them in any order, then build your own weird workflow for the build-a-thon.",
+    link: { label: "See the build-a-thon", href: "#build-a-thon" },
   },
 } as const;
 
@@ -669,6 +680,8 @@ export const PARTICIPATE = {
       body: "A five-minute lesson behind each door.",
       cta: "Get the daily lessons",
       href: "#calendar",
+      /** Once every lesson is out (LESSONS_DONE_AT). */
+      done: { cta: "Watch the lessons" },
     },
     {
       name: "Daily prizes",
@@ -676,6 +689,8 @@ export const PARTICIPATE = {
       body: "Open each door by 11:59 p.m. ET to enter. US 18+.",
       cta: "See the prizes",
       href: "#raffle",
+      /** Once the last raffle closes (LESSONS_DONE_AT). */
+      done: { body: "Entries are closed. See you at the draw." },
     },
     {
       name: "Build-a-thon",
@@ -724,6 +739,20 @@ export function raffleDayAt(now: Date): number | null {
     return t < closes ? day : null;
   }
   return null;
+}
+
+/**
+ * When the last raffle closes (midnight Eastern at the end of December
+ * 18). From here every lesson is out, so the page stops offering the
+ * email sign-up for daily lessons and points at the lessons instead.
+ */
+export const LESSONS_DONE_AT = new Date(
+  unlockAt(UNLOCK_DATES.length).getTime() + 24 * 60 * 60 * 1000
+);
+
+/** True once every lesson is out and the last raffle has closed. */
+export function lessonsDone(now: Date | null): boolean {
+  return now !== null && now.getTime() >= LESSONS_DONE_AT.getTime();
 }
 
 /**

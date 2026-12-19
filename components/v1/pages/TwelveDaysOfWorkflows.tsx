@@ -48,7 +48,7 @@ export default function TwelveDaysOfWorkflows({
       <div className="overflow-x-clip">
         <Hero now={now} />
         <BuildathonMarquee now={now} />
-        <HowToParticipate />
+        <HowToParticipate now={now} />
         <AdventCalendar now={now} />
         <BuildathonTeaser now={now} />
         <Finale />

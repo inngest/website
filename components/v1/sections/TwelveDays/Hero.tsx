@@ -8,6 +8,7 @@ import { tweens } from "@/utils/v1/springs";
 import { refLinkProps } from "@/utils/v1/ref";
 import {
   BUILDATHON_CLOSES_AT,
+  lessonsDone,
   COLORS,
   HERO,
   LIVESTREAM,
@@ -54,6 +55,9 @@ function secondButton(now: Date | null) {
 
 export default function Hero({ now }: { now: Date | null }) {
   const second = secondButton(now);
+  // First button: the email sign-up while lessons are still coming,
+  // then straight to the lessons once they're all out.
+  const first = lessonsDone(now) ? HERO.lessons : HERO.signup;
   // Tell the fixed header it sits on salmon, so its nav-hover wipe goes
   // dark instead of vanishing (same signal SplitHero publishes).
   const heroToken = useRef<object>({});
@@ -124,8 +128,8 @@ export default function Hero({ now }: { now: Date | null }) {
             {...entry(540)}
             className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center"
           >
-            <a href={HERO.signup.href} className={buttonClass("ink")}>
-              {HERO.signup.label}
+            <a href={first.href} className={buttonClass("ink")}>
+              {first.label}
             </a>
             {/* Second button: changes with the date (secondButton). */}
             {second && (
