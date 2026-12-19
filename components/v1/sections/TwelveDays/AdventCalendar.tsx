@@ -161,14 +161,15 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
                 {done ? CALENDAR_JOIN.done.title : CALENDAR_JOIN.title}
               </h3>
               <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] text-white/80">
-                {CALENDAR_JOIN.body}{" "}
-                {done ? CALENDAR_JOIN.done.next : CALENDAR_JOIN.emails}
+                {done
+                  ? `${CALENDAR_JOIN.done.body} ${CALENDAR_JOIN.done.next}`
+                  : `${CALENDAR_JOIN.body} ${CALENDAR_JOIN.emails}`}
               </p>
               {done ? (
                 <div className="mt-4">
                   <a
                     href={CALENDAR_JOIN.done.link.href}
-                    className={buttonClass("green")}
+                    className={buttonClass("yellow")}
                   >
                     {CALENDAR_JOIN.done.link.label}
                   </a>

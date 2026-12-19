@@ -408,9 +408,10 @@ export const CALENDAR_JOIN = {
    * is out (LESSONS_DONE_AT): nothing left to sign up for.
    */
   done: {
-    title: "All twelve doors are open",
-    next: "Watch them in any order, then build your own weird workflow for the build-a-thon.",
-    link: { label: "See the build-a-thon", href: "#build-a-thon" },
+    title: "All twelve doors are now open",
+    body: "A five-minute lesson, the code, and examples behind each door.",
+    next: "Watch them in any order, then build your own weird workflow for a chance to win.",
+    link: { label: "Submit your workflow", href: "#build-a-thon" },
   },
 } as const;
 
