@@ -513,7 +513,7 @@ export const FINALE = {
   chips: ["Live on CodeTV"],
   title: ["Watch us pick the winners", "live on CodeTV."],
   body: [
-    "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors.",
+    "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
   ],
   /** The YouTube-style frame around the art. */
@@ -929,7 +929,7 @@ export const RAFFLE = {
 export const LIVESTREAM = {
   chips: ["Live on CodeTV", "Free"],
   title: ["Watch us pick the winners", "live on CodeTV."],
-  body: "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors, show the weirdest build-a-thon entries, and pick the winners on air.",
+  body: "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors, show the weirdest build-a-thon entries, and pick the winners on air.",
   when: "December 29 · 10am PT / 1pm ET",
   /**
    * When the stream starts, as an ISO time with its offset, and how long

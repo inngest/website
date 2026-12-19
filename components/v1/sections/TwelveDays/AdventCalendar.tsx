@@ -161,9 +161,12 @@ export default function AdventCalendar({ now }: { now: Date | null }) {
               the page's one sign-up form (while a day's raffle is open it
               also enters that day's raffle). Setting up is the Day 0 door. */}
             <div className="mt-3 flex flex-col">
-              <p className="font-v1Label text-[12px] uppercase tracking-[0.12em] text-[#0BDD48]">
-                {CALENDAR_JOIN.when}
-              </p>
+              {/* The dates eyebrow goes once every door is open. */}
+              {!done && (
+                <p className="font-v1Label text-[12px] uppercase tracking-[0.12em] text-[#0BDD48]">
+                  {CALENDAR_JOIN.when}
+                </p>
+              )}
               <h3 className="mt-1 font-sans text-[24px] font-black leading-[1.1] tracking-[-0.01em]">
                 {done ? CALENDAR_JOIN.done.title : CALENDAR_JOIN.title}
               </h3>
