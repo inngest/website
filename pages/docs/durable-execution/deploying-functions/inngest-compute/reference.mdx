@@ -1,7 +1,7 @@
 import { Callout } from "shared/Docs/mdx";
 
 export const metaTitle = "inngest deploy and inngest.toml | Inngest compute";
-export const description = "Reference for inngest deploy and inngest.toml: deploy one or several apps, pass docker build arguments, choose serve or connect, and set machine size and serve settings.";
+export const description = "Reference for inngest deploy and inngest.toml: deploy one or several apps, pass docker build arguments, choose serve or connect, set machine size and serve settings, and give your app secrets such as a database URL.";
 
 # inngest deploy and inngest.toml
 
@@ -11,7 +11,7 @@ export const description = "Reference for inngest deploy and inngest.toml: deplo
 **Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
 </Callout>
 
-This page describes Inngest CLI 1.57.0 or newer. With an older CLI, `inngest deploy` doesn't log you in, and fails with `authentication required` unless you ran `inngest login` first. `npx inngest-cli@latest` always runs the newest CLI. If you installed `inngest` another way, such as globally or with Homebrew, run `inngest version` to check yours. Run `npx inngest-cli@latest deploy --help` to see the options of the version you have.
+This page describes Inngest CLI 1.57.0 or newer. With an older CLI, `inngest deploy` doesn't log you in, and fails with `authentication required` unless you ran `inngest login` first. `npx inngest-cli@latest` always runs the newest CLI. If you installed `inngest` another way, such as globally or with Homebrew, run `inngest version` to check yours. Run `npx inngest-cli@latest deploy --help` to see the options of the version you have. [Secrets](#secrets) need CLI 1.59.0 or newer.
 
 ## inngest deploy
 
@@ -56,6 +56,7 @@ You name apps when the file has more than one.
 - **No credential store.** In a container or sandbox without a keychain, add `--insecure-storage` to the login command. The CLI then keeps the login in a plain-text file that only your user can read.
 - **A person verifies the account.** Verification needs a person's phone and card. If a deploy fails with `This account must be verified`, pass the link in the error to an account admin, then deploy again once they're done.
 - **Docker must be running** on the machine that runs `inngest deploy`.
+- **A person creates secrets.** An organization admin creates them in the dashboard. List their names in `secrets` in `inngest.toml`. Don't pass their values as build arguments, which end up in the image. See [Secrets](#secrets).
 - **No questions are asked.** Without a terminal, `inngest deploy` doesn't offer to write `inngest.toml`. Run `npx inngest-cli@latest deploy example-config > inngest.toml`, then set the app name to your SDK client's app ID and set `serve` or `connect` to match your app.
 - **Set the environment.** If the login has access to all environments, set `INNGEST_ENV=production`, or the environment you deploy to.
 - **Errors go to standard output.** The CLI prints errors to standard output, not standard error, and exits with status 1. Check the exit status, not standard error.
@@ -91,6 +92,7 @@ Each app sets exactly one of `serve` or `connect`.
 | `connect.replicas` | `1` | The number of connect workers. At least 1. |
 | `dockerfile` | `./Dockerfile` | The Dockerfile to build, relative to `inngest.toml`. |
 | `description` | None | A description of the app. |
+| `secrets` | None | Names of [secrets](#secrets) in the environment, such as `["DATABASE_URL"]`. Each one is set in the app as an environment variable with the same name. |
 | `spec.cpu` | 1 | vCPUs for each instance. |
 | `spec.memory` | 2048, or your plan's limit when it's lower | Memory for each instance, in MiB. |
 
@@ -116,6 +118,7 @@ Durations use Go syntax, such as `15s`, `15m`, or `1h`.
 serve = { port = 3000, path = "/api/inngest" }
 serve_config = { multiplex = 10, idle = "30s" }
 description = "Background jobs for my product"
+secrets = ["DATABASE_URL", "STRIPE_API_KEY"]
 
 [apps.worker]
 connect = { replicas = 1 }
@@ -123,7 +126,52 @@ dockerfile = "./worker/Dockerfile"
 spec = { cpu = 1, memory = 1024 }
 ```
 
-With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy jobs worker`.
+With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy jobs worker`. The `jobs` app only deploys once the environment has both [secrets](#secrets) it lists, so create them first or remove the `secrets` line.
+
+## Secrets
+
+Use secrets to give your app a database URL, an API key, or any other value you don't want in your image. You create a secret once in the dashboard and list its name in `inngest.toml`. Inngest then sets it in your app as an environment variable when each instance starts, so the value is never in the image.
+
+### Give your app a secret
+
+1. In the [Inngest dashboard](https://app.inngest.com/env/production/compute/secrets), switch to the environment you deploy to, which is Production unless you [chose another](#secrets-belong-to-one-environment). Open **Compute**, then the **Secrets** tab. Only organization admins can see and manage secrets.
+2. Select **Add Secrets**, enter a name that uses only letters, digits, and `_`, such as `DATABASE_URL`, and its value, and select **Save Secret**.
+3. List the secret in the app's section of `inngest.toml`:
+
+   ```toml
+   [apps.my-app]
+   serve = { port = 8080, path = "/api/inngest" }
+   secrets = ["DATABASE_URL"]
+   ```
+
+4. Deploy again with `npx inngest-cli@latest deploy`. Secrets need Inngest CLI 1.59.0 or newer.
+
+Your code reads the secret like any other environment variable, such as `process.env.DATABASE_URL`. An app only gets the secrets it lists.
+
+Values are encrypted, and nobody can read one back from the dashboard. To change a value, [replace it](#change-or-delete-a-secret).
+
+### Rules for secret names
+
+- A name listed in `secrets` must be an environment variable name: letters, digits, and `_`, not starting with a digit.
+- An app can list each name once, and at most 64 names.
+- Inngest sets some variables itself, so you can't use `INNGEST_SIGNING_KEY`, `INNGEST_SIGNING_KEY_FALLBACK`, `INNGEST_ENV`, `INNGEST_CONNECT_INSTANCE_ID`, or any name that starts with `SIMCITY_`.
+
+`inngest deploy` checks that every listed secret exists in the environment you deploy to. It checks after it builds the image and before it uploads it. If one is missing, the deploy fails and names it.
+
+### Secrets belong to one environment
+
+Each environment has its own secrets. A deploy only finds secrets in the environment it deploys to. With the default login, that's Production. If you gave the login another environment, or set `INNGEST_ENV` with an all-environments login, it's that environment instead; see [inngest deploy](#inngest-deploy). Create the secret in the same environment you deploy to.
+
+Branch environments don't get their parent environment's secrets, and you can't create secrets in one. Deploy apps that use secrets to Production or another environment that isn't a branch.
+
+### Change or delete a secret
+
+To change a value, select the pencil icon (**Replace Value**) next to the secret on the **Secrets** tab, enter the new value, and select **Replace Value**. Instances that start after that get the new value, and running instances keep the old one:
+
+- A **serve app** gets the new value as its instances stop and new ones start. To switch sooner, deploy again. Instances of the old version stop, usually within a minute.
+- A **connect app** keeps the old value until you deploy it again. During the rollout, old and new workers both run.
+
+Before you delete a secret, remove it from `secrets` in every app that lists it, and deploy those apps. Otherwise their new instances can't start. For a serve app, runs fail with `could not start a serve worker: invalid_argument: secret "<name>" not found in this environment`.
 
 ## What Inngest sets in your app
 
@@ -133,6 +181,8 @@ Inngest sets these environment variables in every instance of a hosted app:
 | --- | --- |
 | `INNGEST_SIGNING_KEY` | Your environment's signing key. During a key rotation, `INNGEST_SIGNING_KEY_FALLBACK` is set too. |
 | `INNGEST_CONNECT_INSTANCE_ID` | Connect apps only. The worker's ID, which Inngest uses to check the worker during a rollout. |
+
+Inngest also sets each [secret](#secrets) the app lists, under its own name.
 
 ## Events
 

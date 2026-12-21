@@ -81,6 +81,10 @@ connect = { replicas = 1 }
 npx inngest-cli@latest deploy
 ```
 
+## Secrets
+
+To give the workers a database URL or an API key, list it in `secrets` in `inngest.toml`, such as `secrets = ["DATABASE_URL"]`. Each worker gets it as an environment variable when it starts. When you replace a secret's value, running workers keep the old value until you deploy again. See [Secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-connect#secrets).
+
 ## How a deploy rolls out
 
 When the image is ready, Inngest rolls the app out to the new version:

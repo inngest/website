@@ -25,7 +25,7 @@ npx inngest-cli@latest deploy
 
 1. **Describe your app in `inngest.toml`.** One file in your project root names the app and says how Inngest runs it.
 2. **Run `inngest deploy`.** The CLI builds a `linux/amd64` image with Docker, uploads it, and waits until Inngest has built it. For a serve app, it also waits until the app's functions sync.
-3. **Inngest runs your app.** It starts the app on a private network, syncs its functions, and sets your environment's signing key in the app, so you don't set any keys yourself.
+3. **Inngest runs your app.** It starts the app on a private network, syncs its functions, and sets your environment's signing key in the app, so you don't set any keys yourself. It also sets the [secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute#secrets) you list, such as a database URL.
 4. **Deploy again to update it.** Each deploy replaces the app's previous version.
 
 Inngest compute runs an app in one of two ways. You pick one in `inngest.toml`:
@@ -53,7 +53,7 @@ Use serve unless you need a worker that runs all the time.
     Machine sizes, the monthly free compute, and what happens when you use it up.
   </Card>
   <Card title="inngest deploy and inngest.toml" href="/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute">
-    Every command option and setting.
+    Every command option and setting, and secrets.
   </Card>
   <Card title="Troubleshooting" href="/docs/durable-execution/deploying-functions/inngest-compute/troubleshooting?ref=docs-inngest-compute">
     Fix common errors.

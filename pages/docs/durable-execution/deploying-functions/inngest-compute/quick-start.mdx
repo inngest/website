@@ -14,7 +14,7 @@ export const description = "Deploy your first Inngest app on Inngest compute wit
 You'll make a small Node.js app with one function, deploy it with one command, and run it from the Inngest dashboard. Inngest runs the app for you, so you don't need a server or a cloud account.
 
 <Callout variant="warning">
-**Inngest functions only, no public URL.** Inngest compute runs your app's Inngest functions and nothing else. Your app gets no public URL, and nothing on the internet can reach it, so it can't host a website, an API, or a webhook endpoint. It can make outbound requests, such as to your database or another API. To start its functions from outside, [send events](/docs/events?ref=docs-inngest-compute-quick-start) to Inngest.
+**Inngest functions only, no public URL.** Inngest compute runs your app's Inngest functions and nothing else. Your app gets no public URL, and nothing on the internet can reach it, so it can't host a website, an API, or a webhook endpoint. It can make outbound requests, such as to your database or another API. Give it the database URL or API key with [secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-quick-start#secrets). To start its functions from outside, [send events](/docs/events?ref=docs-inngest-compute-quick-start) to Inngest.
 </Callout>
 
 ## Before you start
@@ -191,6 +191,7 @@ Each deploy replaces the app's previous version. Once the running copy of the ol
 
 ## What's next
 
+- [Secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-quick-start#secrets) give your app a database URL or an API key without putting it in the image.
 - [Connect apps](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-quick-start) run workers that stay connected to Inngest.
 - [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-quick-start) covers machine sizes and the monthly free compute. A free account gets 100 vCPU-hours and 100 GiB-hours a month. A serve app like this one only uses compute while it's running.
 - [inngest deploy and inngest.toml](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-quick-start) lists every setting, such as a different Dockerfile or port.

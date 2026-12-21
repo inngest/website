@@ -31,6 +31,10 @@ export const description = "Fix common inngest deploy errors on Inngest compute,
 | `This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#when-you-reach-the-limit). |
 | `Compute is not available for this account yet`, `Compute access is not enabled for this account`, `Image builds are not enabled for this account`, or `Compute is suspended for this account. ...` | Your account can't deploy right now. Contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com), and include the error. |
 | `... is more than this account allows, which is ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#machine-size). |
+| `secret "..." not found in this environment` or `secrets "...", "..." not found in this environment` | The environment you deploy to has no secret with that name. Create it there under **Compute**, **Secrets**. That environment is Production with the default login, or the environment your login or `INNGEST_ENV` [selects](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-troubleshooting#secrets-belong-to-one-environment). Or remove the name from `secrets` in `inngest.toml`. See [Secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-troubleshooting#secrets). |
+| `secret "..." not found in branch environment "..."` or `secrets "...", "..." not found in branch environment "..."` | Branch environments have no secrets. Deploy apps that use secrets to Production or another environment that isn't a branch. |
+| `invalid inngest.toml: undecoded keys: ["apps.<name>.secrets"]` | Your CLI is older than 1.59.0, the first version with `secrets`. Run `npx inngest-cli@latest deploy`. |
+| `invalid inngest.toml: [apps.<name>]: secrets: "..." cannot be used: Inngest sets ... itself` | Inngest sets that variable in your app itself. Give the secret another name, in the dashboard and in `inngest.toml`. |
 | `invalid inngest.toml: ...` | Fix the setting the error names. `npx inngest-cli@latest deploy example-config` prints every setting. |
 | `deploy <id> failed: ...` | Inngest couldn't build the image. Deploy again once. If it fails again, email [support@inngest.com](mailto:support@inngest.com) with the deploy ID. |
 | `app <name> did not sync: ...` | Inngest built the app but couldn't sync it. See [The app doesn't sync](#the-app-doesn-t-sync). |
@@ -64,6 +68,10 @@ For a connect app, `inngest deploy` ends with `Deploy <id> of app <name> is read
 | `app "..." is archived. unarchive it to deploy it` | The app is stopped. Unarchive it in the dashboard, then deploy again. |
 | `... because compute is not enabled for this account` | Your account used its monthly compute or can't run apps. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting). |
 
+## Runs fail because a secret is missing
+
+If runs fail with `could not start a serve worker: invalid_argument: secret "<name>" not found in this environment`, the app lists a secret that was deleted after its deploy, so new instances can't start. Create the secret again under **Compute**, **Secrets**, or remove it from `secrets` in `inngest.toml` and deploy again. A connect app's new workers can't start either.
+
 ## Runs wait for a long time
 
 On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. To free it, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-troubleshooting#stop-or-delete-a-connect-app). See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#one-instance-at-a-time).
@@ -73,5 +81,7 @@ On a free account, only one app instance runs at a time. If another app or a con
 - **The CLI reports a connect deploy as ready before the rollout finishes.** Check for `inngest/deploy.rollout_failed`, as above.
 - **No Go or Python connect apps.** No released Go or Python SDK reads the worker ID that rollouts use yet. Serve apps don't use it.
 - **Builds run on your machine.** `inngest deploy` needs Docker locally, and there's no build from a Git repository.
+- **An app's secrets must fit in 64 KiB.** The secrets an app lists, together with the variables Inngest sets, can be at most 64 KiB, counting each `NAME=value`. Above that, the app's instances can't start.
+- **A serve app that Inngest can't launch during its sync looks slow, not failed.** If a secret it lists was deleted while the image was building, the CLI prints `still waiting` for about 10 minutes, then fails with `app <name> did not sync: the app did not sync within 10 minutes`.
 
 To tell us what you need, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
