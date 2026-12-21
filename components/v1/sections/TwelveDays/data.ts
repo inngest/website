@@ -64,10 +64,15 @@ export const YEAR = 2026;
 
 /**
  * Build-a-thon submissions close at the end of December 23, Eastern
- * (the copy says "Submit by December 23"). The hero's second button
- * switches to the livestream from here.
+ * (the copy says "11:59 p.m. ET on December 23"). From here the page
+ * drops every prompt to submit, and the API turns new entries down.
  */
 export const BUILDATHON_CLOSES_AT = new Date("2026-12-24T00:00:00-05:00");
+
+/** True once build-a-thon submissions have closed. */
+export function buildathonClosed(now: Date | null): boolean {
+  return now !== null && now.getTime() >= BUILDATHON_CLOSES_AT.getTime();
+}
 
 /** Doors unlock at midnight here; dates on the page are shown in it. */
 export const TIMEZONE = "America/New_York";
@@ -344,23 +349,19 @@ export const HERO = {
   /** Replaces `body` once every lesson is out and the raffle is closed (LESSONS_DONE_AT). */
   bodyDone:
     "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+  /** Replaces `bodyDone` once submissions close (BUILDATHON_CLOSES_AT). */
+  bodyClosed:
+    "Twelve lessons to make all your weird workflows durable. Watch them any time, then tune in live on CodeTV as we pick the build-a-thon winners.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
-  /** Replaces `signup` once every lesson is out (LESSONS_DONE_AT). */
-  lessons: { label: "Watch the lessons", href: "#calendar" },
   /**
-   * Second button from LESSONS_DONE_AT until submissions close, while
-   * "Submit your workflow" moves to the first slot.
+   * Second button from LESSONS_DONE_AT, while "Submit your workflow"
+   * moves to the first slot. The only button once submissions close.
    */
   finale: { label: "Watch the finale", href: "#finale" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
   build: { label: "Submit your workflow", href: "#submit" },
-  /**
-   * The second hero button changes on its own (see Hero.tsx): "Submit
-   * your workflow" until submissions close, then the livestream sign-up,
-   * then "Watch live" while the stream is on. Gone once it's over.
-   */
-  livestream: { label: "Join the livestream", href: "#register" },
+  /** Replaces `finale` while the stream is on (see Hero.tsx). */
   watchLive: {
     label: "Watch live",
     href: `/12-days-of-workflows/live?ref=${REF}-hero`,
@@ -420,6 +421,9 @@ export const CALENDAR_JOIN = {
     /** Replaces CALENDAR.title ("No peeking."), one line per entry. */
     heading: ["The elves", "clocked out."],
     body: "Their work's done, now it's your turn: a five-minute lesson, the code, and examples behind each door. Watch them in any order, then build your own weird workflow for a chance to win.",
+    /** Replaces `body` once submissions close (BUILDATHON_CLOSES_AT). */
+    bodyClosed:
+      "Their work's done, but the doors are staying open. Behind each one is a five-minute lesson, with the code and examples to try it yourself. Watch them in any order.",
     link: { label: "Submit your workflow", href: "#build-a-thon" },
   },
 } as const;
@@ -516,6 +520,11 @@ export const FINALE = {
     "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
   ],
+  /** Replaces `body` once submissions close (BUILDATHON_CLOSES_AT). */
+  bodyClosed: [
+    "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
+    "We'll also show the weirdest build-a-thon entries and pick the winners live on air.",
+  ],
   /** The YouTube-style frame around the art. */
   player: {
     channel: "CodeTV",
@@ -609,7 +618,7 @@ export const MACHINE = {
 export const BUILDATHON = {
   chips: ["Build-a-thon", "Cash prizes"],
   title: ["Build your", "weird workflow."],
-  when: "Submit by December 23. Winners picked live on CodeTV, December 29.",
+  when: "Submit by 11:59 p.m. ET on December 23. Winners picked live on CodeTV, December 29.",
   cta: { label: "Submit your workflow", href: "#submit" },
   body: "Use all twelve primitives to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
   /** The toggle that shows the rules above the form. */

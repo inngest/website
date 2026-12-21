@@ -53,7 +53,7 @@ export default function TwelveDaysOfWorkflows({
         {!lessonsDone(now) && <HowToParticipate />}
         <AdventCalendar now={now} />
         <BuildathonTeaser now={now} />
-        <Finale />
+        <Finale now={now} />
         {/* Lower priority than the lessons and the build-a-thon. The
             pop-up still opens from today's door. Retired once the last
             raffle has closed. */}

@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { reveals } from "@/utils/v1/reveals";
 import {
+  buildathonClosed,
   COLORS,
   FINALE,
   LIVESTREAM,
@@ -21,7 +22,8 @@ import { Chip, POSTER_TITLE } from "@/components/v1/sections/TwelveDays/poster";
  * TODO: swap the art for Jason's photo inside the player once CodeTV
  * sends one we're cleared to use.
  */
-export default function Finale() {
+export default function Finale({ now }: { now: Date | null }) {
+  const body = buildathonClosed(now) ? FINALE.bodyClosed : FINALE.body;
   return (
     <section
       id="finale"
@@ -55,7 +57,7 @@ export default function Finale() {
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="flex flex-col gap-6">
-            {FINALE.body.map((p) => (
+            {body.map((p) => (
               <motion.p
                 key={p}
                 {...reveals.body}

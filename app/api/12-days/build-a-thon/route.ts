@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BUILDATHON_CLOSES_AT } from "@/components/v1/sections/TwelveDays/data";
 import {
   BAD_DOMAIN,
   BLOCKED_DOMAIN,
@@ -36,6 +37,14 @@ const FIELDS = [
   "github",
   "description",
 ] as const;
+
+/**
+ * The page swaps the form for a closed note at the deadline; this turns
+ * down anything posted after it. The few minutes of grace are for entries
+ * sent right before midnight, and for clocks that run a little slow.
+ */
+const GRACE_MS = 5 * 60_000;
+const CLOSED = "Submissions are closed.";
 
 type Entry = Record<typeof FIELDS[number], string>;
 
@@ -83,6 +92,10 @@ export async function POST(req: Request) {
   const raw = body as Record<string, unknown> | null;
   if (raw && typeof raw.website === "string" && raw.website) {
     return NextResponse.json({ ok: true }, { status: 201 });
+  }
+
+  if (Date.now() >= BUILDATHON_CLOSES_AT.getTime() + GRACE_MS) {
+    return NextResponse.json({ error: CLOSED }, { status: 400 });
   }
 
   const entry = parse(body);
