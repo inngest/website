@@ -104,7 +104,7 @@ const SCHEDULE: ScheduledBanner[] = [
     from: "2026-12-24T00:00:00-05:00",
     href: `${PAGE}#register`,
     emoji: "📺",
-    cta: "12 Days of Workflows finale: live on CodeTV, Dec 29 at 10am PT. Register free",
+    cta: "12 Days of Workflows finale: live with CodeTV, Dec 29 at 10am PT. Register free",
   },
   {
     // BRAND-144
