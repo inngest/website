@@ -23,7 +23,7 @@ import {
  * The finale: a live CodeTV episode building a Rube Goldberg machine
  * out of everything behind the doors, where the build-a-thon winners
  * are picked. The art sits in a YouTube-style player so it's obvious
- * this is a CodeTV stream.
+ * this is a livestream, on our channel with CodeTV.
  *
  * TODO: swap the art for Jason's photo inside the player once CodeTV
  * sends one we're cleared to use.

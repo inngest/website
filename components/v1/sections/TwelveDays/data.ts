@@ -357,13 +357,13 @@ export const HERO = {
   titleMid: "of [weird]",
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
-  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live with CodeTV as we pick the winners.",
   /** Replaces `body` once every lesson is out and the raffle is closed (LESSONS_DONE_AT). */
   bodyDone:
-    "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+    "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live with CodeTV as we pick the winners.",
   /** Replaces `bodyDone` once submissions close (BUILDATHON_CLOSES_AT). */
   bodyClosed:
-    "Twelve lessons to make all your weird workflows durable. Watch them any time, then tune in live on CodeTV as we pick the build-a-thon winners.",
+    "Twelve lessons to make all your weird workflows durable. Watch them any time, then tune in live with CodeTV as we pick the build-a-thon winners.",
   /** Replaces `bodyClosed` once the replay is up (REPLAY_AT). */
   bodyReplay:
     "Twelve lessons to make all your weird workflows durable. Watch them any time, then see the finale we built from all twelve.",
@@ -534,8 +534,8 @@ export const SIGNUP = {
 } as const;
 
 export const FINALE = {
-  chips: ["Live on CodeTV"],
-  title: ["Watch us pick the winners", "live on CodeTV."],
+  chips: ["Live with CodeTV"],
+  title: ["Watch us pick the winners", "live with CodeTV."],
   body: [
     "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
@@ -547,8 +547,8 @@ export const FINALE = {
   ],
   /** Replaces the section's copy and sign-up form from REPLAY_AT. */
   replay: {
-    chips: ["On CodeTV"],
-    title: ["Watch us pick the winners", "on CodeTV."],
+    chips: ["With CodeTV"],
+    title: ["Watch us pick the winners", "with CodeTV."],
     body: [
       "Inngest and CodeTV built one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
       "We also showed the weirdest build-a-thon entries and picked the winners on air.",
@@ -561,7 +561,7 @@ export const FINALE = {
   },
   /** The YouTube-style frame around the art. */
   player: {
-    channel: "CodeTV",
+    channel: "Inngest × CodeTV",
     title: "12 Days of [weird] Workflows: the finale",
     live: "Live",
   },
@@ -652,7 +652,7 @@ export const MACHINE = {
 export const BUILDATHON = {
   chips: ["Build-a-thon", "Cash prizes"],
   title: ["Build your", "weird workflow."],
-  when: "Submit by 11:59 p.m. ET on December 23. Winners picked live on CodeTV, December 29.",
+  when: "Submit by 11:59 p.m. ET on December 23. Winners picked live with CodeTV, December 29.",
   cta: { label: "Submit your workflow", href: "#submit" },
   body: "Use all twelve primitives to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
   /** The toggle that shows the rules above the form. */
@@ -660,7 +660,7 @@ export const BUILDATHON = {
   /** Replaces the form once submissions close (BUILDATHON_CLOSES_AT). */
   closed: {
     title: "Submissions are closed",
-    body: "Thanks to everyone who built something weird. Watch us pick the winners live on CodeTV, December 29.",
+    body: "Thanks to everyone who built something weird. Watch us pick the winners live with CodeTV, December 29.",
     cta: { label: "Join the livestream", href: "#register" },
     /** Replaces `body` and `cta` once the replay is up (REPLAY_AT). */
     replay: {
@@ -978,8 +978,8 @@ export const RAFFLE = {
  * instead of the player.
  */
 export const LIVESTREAM = {
-  chips: ["Live on CodeTV", "Free"],
-  title: ["Watch us pick the winners", "live on CodeTV."],
+  chips: ["Live with CodeTV", "Free"],
+  title: ["Watch us pick the winners", "live with CodeTV."],
   body: "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors, show the weirdest build-a-thon entries, and pick the winners on air.",
   when: "December 29 · 10am PT / 1pm ET",
   /**
@@ -1006,7 +1006,7 @@ export const LIVESTREAM = {
     href: `/12-days-of-workflows/live?ref=${REF}-livestream`,
   },
   live: {
-    chips: ["Live on CodeTV"],
+    chips: ["Live with CodeTV"],
     title: "12 Days of [weird] Workflows: the finale",
     /** The countdown in place of the player, before the stream. */
     countdown: {
