@@ -14,11 +14,11 @@ export const metadata: Metadata = {
     title: "Watch live · 12 Days of Workflows",
     image: getLongRunOpenGraphImagePath({
       title: "Watch us pick the winners live.",
-      eyebrow: "12 Days of Workflows · Live on CodeTV",
+      eyebrow: "12 Days of Workflows · Live with CodeTV",
       city: "sf",
     }),
     description:
-      "The 12 Days of Workflows finale, live on CodeTV: one Rube Goldberg machine built from all twelve lessons, and the build-a-thon winners picked on air.",
+      "The 12 Days of Workflows finale, live with CodeTV: one Rube Goldberg machine built from all twelve lessons, and the build-a-thon winners picked on air.",
   }),
   robots: { index: false, follow: false },
 };

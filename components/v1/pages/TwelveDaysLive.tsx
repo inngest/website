@@ -1,7 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import PageShell from "@/components/v1/PageShell";
 import LiveStage from "@/components/v1/sections/TwelveDays/LiveStage";
-import { COLORS, LIVESTREAM } from "@/components/v1/sections/TwelveDays/data";
+import {
+  COLORS,
+  LIVESTREAM,
+  replayUp,
+} from "@/components/v1/sections/TwelveDays/data";
+import { useCalendarClock } from "@/components/v1/sections/TwelveDays/useCalendarClock";
 import {
   buttonClass,
   Chip,
@@ -12,10 +19,12 @@ import {
  * inngest.com/12-days-of-workflows/live — where we send people before
  * and during the finale. A Rube Goldberg countdown until the stream,
  * then the YouTube player (LiveStage). People register on the 12 Days
- * page itself (#register), which "Save your spot" links back to.
+ * page itself (#register), which "Save your spot" links back to until
+ * the morning after, when only the replay is left.
  */
 export default function TwelveDaysLive() {
   const { live, youtubeId } = LIVESTREAM;
+  const now = useCalendarClock();
 
   return (
     <PageShell>
@@ -58,12 +67,14 @@ export default function TwelveDaysLive() {
                   {live.youtube} <span aria-hidden="true">↗</span>
                 </a>
               ) : null}
-              <Link
-                href={live.register.href}
-                className={buttonClass("yellow") + " w-full sm:w-auto"}
-              >
-                {live.register.label}
-              </Link>
+              {!replayUp(now) && (
+                <Link
+                  href={live.register.href}
+                  className={buttonClass("yellow") + " w-full sm:w-auto"}
+                >
+                  {live.register.label}
+                </Link>
+              )}
               <Link
                 href={live.back.href}
                 className={buttonClass("ghost") + " w-full sm:w-auto"}

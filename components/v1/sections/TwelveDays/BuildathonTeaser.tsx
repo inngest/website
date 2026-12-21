@@ -6,12 +6,14 @@ import { reveals } from "@/utils/v1/reveals";
 import BuildathonForm from "@/components/v1/sections/TwelveDays/BuildathonForm";
 import {
   BUILDATHON,
-  BUILDATHON_CLOSES_AT,
+  buildathonClosed,
   BUILDATHON_TEASER,
   COLORS,
   COURSE_REPO,
   DAYS,
+  replayUp,
 } from "@/components/v1/sections/TwelveDays/data";
+import { refLinkProps } from "@/utils/v1/ref";
 import {
   buttonClass,
   POSTER_EYEBROW,
@@ -26,7 +28,10 @@ import {
 export default function BuildathonTeaser({ now }: { now: Date | null }) {
   // After December 23 the form gives way to a closed note. Before the
   // clock mounts, the form shows (as on the server render).
-  const closed = now !== null && now >= BUILDATHON_CLOSES_AT;
+  const closed = buildathonClosed(now);
+  const closedNote = replayUp(now)
+    ? BUILDATHON.closed.replay
+    : BUILDATHON.closed;
 
   return (
     <section
@@ -138,26 +143,23 @@ export default function BuildathonTeaser({ now }: { now: Date | null }) {
               {BUILDATHON.chips[0]}
             </p>
             <h3 className="font-sans text-[clamp(36px,4.4vw,56px)] font-black leading-[0.95] tracking-[-0.02em]">
-              {BUILDATHON.formTitle}
+              {closed ? BUILDATHON.closed.title : BUILDATHON.formTitle}
             </h3>
-            <p className="font-v1Label text-[15px]">{BUILDATHON.when}</p>
+            {!closed && (
+              <p className="font-v1Label text-[15px]">{BUILDATHON.when}</p>
+            )}
           </div>
           {closed ? (
             <div
               role="status"
               className="flex flex-col gap-4 rounded-xl border-[3px] border-[#020202] bg-[#F7DA10] p-6 shadow-[8px_8px_0_#020202]"
             >
-              <p className="font-sans text-[24px] font-black leading-[1.1] tracking-[-0.01em]">
-                {BUILDATHON.closed.title}
-              </p>
-              <p className="text-[16px] leading-[24px]">
-                {BUILDATHON.closed.body}
-              </p>
+              <p className="text-[16px] leading-[24px]">{closedNote.body}</p>
               <a
-                href={BUILDATHON.closed.cta.href}
+                {...refLinkProps(closedNote.cta.href)}
                 className={buttonClass("ink") + " self-start"}
               >
-                {BUILDATHON.closed.cta.label}
+                {closedNote.cta.label}
               </a>
             </div>
           ) : (
