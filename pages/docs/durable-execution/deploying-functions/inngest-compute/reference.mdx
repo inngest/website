@@ -126,7 +126,7 @@ dockerfile = "./worker/Dockerfile"
 spec = { cpu = 1, memory = 1024 }
 ```
 
-With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy jobs worker`.
+With two apps in the file, deploy them by name: `npx inngest-cli@latest deploy jobs worker`. The `jobs` app only deploys once the environment has both [secrets](#secrets) it lists, so create them first or remove the `secrets` line.
 
 ## Secrets
 
@@ -134,8 +134,8 @@ Use secrets to give your app a database URL, an API key, or any other value you 
 
 ### Give your app a secret
 
-1. In the [Inngest dashboard](https://app.inngest.com/env/production/compute/secrets), open **Compute**, then the **Secrets** tab. Only organization admins can see and manage secrets.
-2. Select **Add Secrets**, enter a name such as `DATABASE_URL` and its value, and select **Save Secret**.
+1. In the [Inngest dashboard](https://app.inngest.com/env/production/compute/secrets), switch to the environment you deploy to, which is Production unless you [chose another](#secrets-belong-to-one-environment). Open **Compute**, then the **Secrets** tab. Only organization admins can see and manage secrets.
+2. Select **Add Secrets**, enter a name that uses only letters, digits, and `_`, such as `DATABASE_URL`, and its value, and select **Save Secret**.
 3. List the secret in the app's section of `inngest.toml`:
 
    ```toml
@@ -152,7 +152,7 @@ Values are encrypted, and nobody can read one back from the dashboard. To change
 
 ### Rules for secret names
 
-- A name must be an environment variable name: letters, digits, and `_`, not starting with a digit.
+- A name listed in `secrets` must be an environment variable name: letters, digits, and `_`, not starting with a digit.
 - An app can list each name once, and at most 64 names.
 - Inngest sets some variables itself, so you can't use `INNGEST_SIGNING_KEY`, `INNGEST_SIGNING_KEY_FALLBACK`, `INNGEST_ENV`, `INNGEST_CONNECT_INSTANCE_ID`, or any name that starts with `SIMCITY_`.
 
@@ -160,16 +160,16 @@ Values are encrypted, and nobody can read one back from the dashboard. To change
 
 ### Secrets belong to one environment
 
-Each environment has its own secrets. A deploy only finds secrets in the environment it deploys to, which is Production unless you [chose another environment](#inngest-deploy) when you logged in. Create the secret in that environment.
+Each environment has its own secrets. A deploy only finds secrets in the environment it deploys to. With the default login, that's Production. If you gave the login another environment, or set `INNGEST_ENV` with an all-environments login, it's that environment instead; see [inngest deploy](#inngest-deploy). Create the secret in the same environment you deploy to.
 
-Branch environments don't get their parent environment's secrets, and you can't create secrets in one. To deploy an app to a branch environment, remove `secrets` from the app in `inngest.toml`.
+Branch environments don't get their parent environment's secrets, and you can't create secrets in one. Deploy apps that use secrets to Production or another environment that isn't a branch.
 
 ### Change or delete a secret
 
 To change a value, select the pencil icon (**Replace Value**) next to the secret on the **Secrets** tab, enter the new value, and select **Replace Value**. Instances that start after that get the new value, and running instances keep the old one:
 
-- A **serve app** gets the new value as its instances stop and new ones start. To switch right away, deploy again.
-- A **connect app** keeps the old value until you deploy it again.
+- A **serve app** gets the new value as its instances stop and new ones start. To switch sooner, deploy again. Instances of the old version stop, usually within a minute.
+- A **connect app** keeps the old value until you deploy it again. During the rollout, old and new workers both run.
 
 Before you delete a secret, remove it from `secrets` in every app that lists it, and deploy those apps. Otherwise their new instances can't start. For a serve app, runs fail with `could not start a serve worker: invalid_argument: secret "<name>" not found in this environment`.
 
