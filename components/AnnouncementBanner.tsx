@@ -115,9 +115,9 @@ const SCHEDULE: ScheduledBanner[] = [
     cta: "Watch the finale",
   },
   {
-    // BRAND-145
+    // BRAND-145: straight to the player on /live
     from: "2026-12-30T00:00:00-05:00",
-    href: `${PAGE}#finale`,
+    href: "/12-days-of-workflows/live?ref=site-banner",
     lead: "Meet the winner. See the weirdness.",
     body: "Watch the 12 Days of Workflows finale.",
     cta: "Watch the replay",

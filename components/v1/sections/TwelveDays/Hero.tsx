@@ -9,6 +9,7 @@ import { refLinkProps } from "@/utils/v1/ref";
 import {
   buildathonClosed,
   lessonsDone,
+  replayUp,
   COLORS,
   HERO,
   LIVESTREAM,
@@ -45,7 +46,8 @@ const entry = (delayMs: number) => ({
  * - Every lesson out, submissions still open: "Submit your workflow",
  *   then "Watch the finale".
  * - Submissions closed: only "Watch the finale", down to the finale
- *   section. "Watch live" while the stream is on.
+ *   section. From the start of the stream it goes to the player on
+ *   /live: "Watch live" while it's on, "Watch the finale" after.
  */
 function heroButtons(now: Date | null) {
   if (!lessonsDone(now)) return [HERO.signup, HERO.build] as const;
@@ -53,7 +55,8 @@ function heroButtons(now: Date | null) {
   const start = new Date(LIVESTREAM.start).getTime();
   const end = start + LIVESTREAM.minutes * 60_000;
   const t = now?.getTime() ?? 0;
-  return [t >= start && t < end ? HERO.watchLive : HERO.finale, null] as const;
+  if (t < start) return [HERO.finale, null] as const;
+  return [t < end ? HERO.watchLive : HERO.watchReplay, null] as const;
 }
 
 export default function Hero({ now }: { now: Date | null }) {
@@ -121,7 +124,9 @@ export default function Hero({ now }: { now: Date | null }) {
             {...entry(440)}
             className="mt-8 max-w-[560px] text-[18px] leading-[28px] sm:text-[20px] sm:leading-[30px]"
           >
-            {buildathonClosed(now)
+            {replayUp(now)
+              ? HERO.bodyReplay
+              : buildathonClosed(now)
               ? HERO.bodyClosed
               : lessonsDone(now)
               ? HERO.bodyDone

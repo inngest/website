@@ -9,9 +9,15 @@ import {
   COLORS,
   FINALE,
   LIVESTREAM,
+  replayUp,
 } from "@/components/v1/sections/TwelveDays/data";
 import LivestreamForm from "@/components/v1/sections/TwelveDays/LivestreamForm";
-import { Chip, POSTER_TITLE } from "@/components/v1/sections/TwelveDays/poster";
+import { refLinkProps } from "@/utils/v1/ref";
+import {
+  buttonClass,
+  Chip,
+  POSTER_TITLE,
+} from "@/components/v1/sections/TwelveDays/poster";
 
 /**
  * The finale: a live CodeTV episode building a Rube Goldberg machine
@@ -23,7 +29,15 @@ import { Chip, POSTER_TITLE } from "@/components/v1/sections/TwelveDays/poster";
  * sends one we're cleared to use.
  */
 export default function Finale({ now }: { now: Date | null }) {
-  const body = buildathonClosed(now) ? FINALE.bodyClosed : FINALE.body;
+  // From the morning after, the story is in the past tense and a button
+  // to the replay takes the sign-up form's place.
+  const replay = replayUp(now);
+  const { chips, title } = replay ? FINALE.replay : FINALE;
+  const body = replay
+    ? FINALE.replay.body
+    : buildathonClosed(now)
+    ? FINALE.bodyClosed
+    : FINALE.body;
   return (
     <section
       id="finale"
@@ -39,7 +53,7 @@ export default function Finale({ now }: { now: Date | null }) {
             {...reveals.body}
             className="flex list-none flex-wrap gap-2 pl-0"
           >
-            {FINALE.chips.map((c, i) => (
+            {chips.map((c, i) => (
               <li key={c} className="list-none">
                 <Chip tone={i === 0 ? "dark" : "light"}>{c}</Chip>
               </li>
@@ -50,8 +64,8 @@ export default function Finale({ now }: { now: Date | null }) {
             id="twelve-days-finale-heading"
             className={POSTER_TITLE}
           >
-            <span className="block text-white">{FINALE.title[0]}</span>
-            <span className="block">{FINALE.title[1]}</span>
+            <span className="block text-white">{title[0]}</span>
+            <span className="block">{title[1]}</span>
           </motion.h2>
         </div>
 
@@ -73,10 +87,21 @@ export default function Finale({ now }: { now: Date | null }) {
               id="register"
               className="flex max-w-[520px] scroll-mt-24 flex-col gap-3"
             >
-              <p className="font-v1Label text-[15px]">
-                {LIVESTREAM.form.title} · {LIVESTREAM.when}
-              </p>
-              <LivestreamForm />
+              {replay ? (
+                <Link
+                  {...refLinkProps(FINALE.replay.cta.href)}
+                  className={buttonClass("ink") + " self-start"}
+                >
+                  {FINALE.replay.cta.label}
+                </Link>
+              ) : (
+                <>
+                  <p className="font-v1Label text-[15px]">
+                    {LIVESTREAM.form.title} · {LIVESTREAM.when}
+                  </p>
+                  <LivestreamForm />
+                </>
+              )}
             </motion.div>
           </div>
 
@@ -88,7 +113,9 @@ export default function Finale({ now }: { now: Date | null }) {
               whole thing links to the livestream page. */}
             <Link
               href={FINALE.watch.href}
-              aria-label={`${FINALE.watch.label}: ${FINALE.player.title}`}
+              aria-label={`${
+                replay ? FINALE.replay.cta.label : FINALE.watch.label
+              }: ${FINALE.player.title}`}
               className="group block overflow-hidden rounded-xl border-[3px] border-[#020202] bg-white shadow-[8px_8px_0_#020202] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#F7DA10] motion-safe:transition-transform motion-safe:hover:-translate-y-1"
             >
               <div className="relative aspect-video overflow-hidden bg-[#F65C4F]">
@@ -105,7 +132,7 @@ export default function Finale({ now }: { now: Date | null }) {
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-white"
                   />
-                  {FINALE.player.live}
+                  {replay ? FINALE.replay.badge : FINALE.player.live}
                 </span>
                 {/* Play button */}
                 <span

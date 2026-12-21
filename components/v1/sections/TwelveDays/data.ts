@@ -74,6 +74,18 @@ export function buildathonClosed(now: Date | null): boolean {
   return now !== null && now.getTime() >= BUILDATHON_CLOSES_AT.getTime();
 }
 
+/**
+ * The morning after the finale (midnight Eastern): the page stops
+ * inviting people to the livestream and points at the replay on /live.
+ * Same moment as the "Watch the replay" site banner.
+ */
+export const REPLAY_AT = new Date("2026-12-30T00:00:00-05:00");
+
+/** True once the page has switched to the replay. */
+export function replayUp(now: Date | null): boolean {
+  return now !== null && now.getTime() >= REPLAY_AT.getTime();
+}
+
 /** Doors unlock at midnight here; dates on the page are shown in it. */
 export const TIMEZONE = "America/New_York";
 
@@ -352,6 +364,9 @@ export const HERO = {
   /** Replaces `bodyDone` once submissions close (BUILDATHON_CLOSES_AT). */
   bodyClosed:
     "Twelve lessons to make all your weird workflows durable. Watch them any time, then tune in live on CodeTV as we pick the build-a-thon winners.",
+  /** Replaces `bodyClosed` once the replay is up (REPLAY_AT). */
+  bodyReplay:
+    "Twelve lessons to make all your weird workflows durable. Watch them any time, then see the finale we built from all twelve.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
   /**
@@ -364,6 +379,11 @@ export const HERO = {
   /** Replaces `finale` while the stream is on (see Hero.tsx). */
   watchLive: {
     label: "Watch live",
+    href: `/12-days-of-workflows/live?ref=${REF}-hero`,
+  },
+  /** After the stream: the same video, on the same page. */
+  watchReplay: {
+    label: "Watch the finale",
     href: `/12-days-of-workflows/live?ref=${REF}-hero`,
   },
 } as const;
@@ -525,6 +545,20 @@ export const FINALE = {
     "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries and pick the winners live on air.",
   ],
+  /** Replaces the section's copy and sign-up form from REPLAY_AT. */
+  replay: {
+    chips: ["On CodeTV"],
+    title: ["Watch us pick the winners", "on CodeTV."],
+    body: [
+      "Inngest and CodeTV built one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
+      "We also showed the weirdest build-a-thon entries and picked the winners on air.",
+    ],
+    badge: "Replay",
+    cta: {
+      label: "Watch the replay",
+      href: `/12-days-of-workflows/live?ref=${REF}-finale`,
+    },
+  },
   /** The YouTube-style frame around the art. */
   player: {
     channel: "CodeTV",
@@ -628,6 +662,14 @@ export const BUILDATHON = {
     title: "Submissions are closed",
     body: "Thanks to everyone who built something weird. Watch us pick the winners live on CodeTV, December 29.",
     cta: { label: "Join the livestream", href: "#register" },
+    /** Replaces `body` and `cta` once the replay is up (REPLAY_AT). */
+    replay: {
+      body: "Thanks to everyone who built something weird. See who won in the finale replay.",
+      cta: {
+        label: "Watch the replay",
+        href: `/12-days-of-workflows/live?ref=${REF}-build-a-thon`,
+      },
+    },
   },
   rules: [
     "Your workflow uses all twelve primitives.",
