@@ -40,6 +40,9 @@ The `createFunction` method accepts a series of arguments to define your functio
   <Property name="triggers" type="Trigger | Trigger[]">
     One or more triggers. [Trigger helpers](/docs/reference/typescript/v4/functions/triggers) like `eventType()` and `cron()` are recommended, but you can also use normal objects.
   </Property>
+  <Property name="metadata" type="Record<string, unknown>">
+    <VersionBadge version="v4.29.0+" /> A free-form JSON object that is sent to Inngest when your app syncs. It is stored with the function and returned wherever the function is listed.
+  </Property>
 
   <Property name="concurrency" type="number | object | [object, object]">
     Limit the number of concurrently running functions ([reference](/docs/functions/concurrency))
