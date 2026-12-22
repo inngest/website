@@ -178,7 +178,7 @@ listen: [
 An agent run ends as soon as its inbox is empty. `for await (const batch of inbox.batches())` and `for await (const message of inbox)` both end when they would otherwise have to wait. The thread keeps the history, so the next message on the thread starts a new run that picks up where the last one stopped.
 
 - A run started through a handle (`start()`, `message()`, `start_agent`, or `message_agent`) ends once it has answered and nothing is unread, so `result()` returns promptly.
-- A run does not wait for agents it started with `start_agent`. It ends with the outcome `waiting`, and the thread keeps them as open work. An `agent/finished` that arrives starts a new run that reads it. The thread gives up on open work after 24 hours.
+- A run does not wait for agents it started with `start_agent` or messaged with `message_agent`. It ends with the outcome `waiting`, and the thread keeps them as open work. An `agent/finished` that arrives starts a new run that reads it. The thread gives up on open work after 24 hours.
 - You wait for agents your code started with `start()` yourself, with `result()`.
 - To wait for something in a handler, open another inbox with `step.subscribe()`. The run stays open while it waits.
 
@@ -411,7 +411,7 @@ Agents talk through these event types. Each message says who sent it with `msg.f
 - `agent/message`: `content` is text or JSON, the value passed to `message()` or `start()`. In the thread of an agent another agent started, a message with no sender, such as a person's, reads to the model as "Message from outside the agent team (not from an agent)".
 - `agent/question`: answer it with `msg.reply(answer)` or the model's `reply` tool. The answer is a string.
 - `agent/answer`: `re` is the id of the question it answers. `refused` and `timed_out` mean no answer is coming.
-- `agent/finished`: how a run the agent started ended, with its output or error. `needs_input` means it asked its starter a question with `request_input`. `waiting` means a run ended with an answer or agents still open (`on`). A starter isn't sent `waiting`: it hears once the work is done.
+- `agent/finished`: how a run the agent started or messaged with `start_agent` or `message_agent` ended, with its output or error. `needs_input` means it asked its starter a question with `request_input`. `waiting` means a run ended with an answer or agents still open (`on`). A starter isn't sent `waiting`: it hears once the work is done.
 - How the model sees each type: `formatEvent` is the default wording. [The loop](#the-loop)
 
 {/* not type-checked: agentQuestion and agentFinished narrowing, msg.reply() and a gh client */}
@@ -869,9 +869,11 @@ stop_agent({ thread: string }): { ok: true }
 
 - `start_agent` returns the thread's key at once. When the work ends, an `agent/finished` message arrives. A run that started agents ends `waiting`, and the thread keeps them open and starts a new run when a result arrives. [Short-lived runs](#short-lived-runs)
 - It refuses a paused or archived agent, or one [`discovery.agents`](#who-the-model-may-find-and-start) doesn't allow, with a reason the model can read, and checks `input` against the card's `input` before it starts anything. An agent without an `invoke()` trigger gets `input` as the content of an `agent/message`.
-- `stop_agent` ends the thread for good, as `dismiss()` does: its run is stopped, and its history, sandboxes and the threads it started are deleted.
+- `stop_agent` ends the thread for good, as `dismiss()` does: its run is stopped, and its history, sandboxes and the threads it started are deleted. The thread is no longer open work, and no `agent/finished` arrives for it.
 - `message_agent` and `stop_agent` reach only threads this agent started. A thread key from any other source is refused, so a guessed or forged key reaches nothing.
-- `message_agent` sends the message and returns at once. A run it opens on a quiet thread ends once it has answered.
+- `message_agent` sends the message and returns at once. A run it opens on a quiet thread ends once it has answered. Like `start_agent`, it reports back with an `agent/finished` message, also when the thread had already finished its earlier work, and the run that sent it ends `waiting` until then.
+- One run of the started agent that reads several messages from the same agent, such as its start and a follow-up, sends that agent one `agent/finished`. An earlier result doesn't close a later message: the thread stays open work until the result for the last message arrives.
+- A message to a thread that has ended, or one still unread when the thread ends on its own, gets an `agent/finished` with the outcome `failed` and the error `Thread "<key>" has ended.`
 
 ### reply
 
