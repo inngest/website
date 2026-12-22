@@ -345,6 +345,8 @@ inngestgo.CreateFunction(
 
 After a step exhausts all of its retries, it will throw a `StepError` which can be caught and handled in the function handler if desired.
 
+A `StepError` carries the failed step's `stepId` and the original error's `name`, `message`, `stack`, and `cause`. <VersionBadge version="v4.28.0+" /> If the original error had a `code` property, such as `Object.assign(new Error("boom"), { code: "E_UPSTREAM" })`, `StepError` keeps it as `err.code`. A nested `cause` error keeps its `code` too. When the original error had no `code`, `err.code` is `undefined`.
+
 <CodeGroup>
 ```ts {{ title: "try/catch" }}
 inngest.createFunction(
