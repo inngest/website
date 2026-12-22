@@ -44,9 +44,9 @@ agents.agent(definition, handler?): AgentFunction<TOutput, TInput>
 agents.functions(): InngestFunction[]
 ```
 
-- `tools`: Experimental. The shared tools (`tool.shared()`) this app hosts. Each becomes a function, and its card is announced with the app's agents. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference)
+- `tools`: Experimental. The shared tools (`tool.shared()`) this app hosts. Each becomes a function, with its card on the function's metadata. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference)
 - `agents.agent()`: defines an agent and registers it when its module is imported. [The definition](#the-definition), [The handler](#the-handler)
-- `agents.functions()`: every function to serve. Each agent brings the function that runs the handler, the object that holds its threads, and, when it has event or cron triggers or placed `inbox` sources, a routing function ([The thread](#the-thread)). Each shared tool in `tools` brings one too. The app also gets one function, `agents-announce`, that announces its cards. Import each agent module before calling it.
+- `agents.functions()`: every function to serve. Each agent brings the function that runs the handler, the object that holds its threads, and, when it has event or cron triggers or placed `inbox` sources, a routing function ([The thread](#the-thread)). Each shared tool in `tools` brings one too. Import each agent module before calling it.
 
 `createAgents()` adds `inboxMiddleware()` to the client. An app whose agents list sandboxes adds `middleware: [sandboxMiddleware()]`, from `inngest/experimental`, to its client.
 
@@ -763,8 +763,8 @@ You write the `card` field; the SDK fills the rest:
 - `tools` (experimental) lists the tools written in the definition by the names the model sees, with their descriptions. Tools from a `tools` or `sandboxes` function and an MCP server's tools are not listed.
 - `source` (experimental) is where the agent was defined, and each tool's `source` where it was. Both are published in dev mode only.
 - `kind: "tool"` marks the card of a shared tool, which discovery offers as a tool and never as an agent.
-- Announced cards are signed by the app, and readers drop unsigned or altered ones.
-- `paused` is added when discovery reads the cards. It is never announced.
+- Each card travels on the metadata of its agent's function (or its shared tool's function). Readers drop a card whose address doesn't name the function that carries it, so a function can't publish another function's card. An agent's card is never read as a shared tool's, or the reverse.
+- `paused` is added when discovery reads the cards. It is never published.
 - An agent with no `card` field publishes its address with `share: "private"`.
 - Plain functions are never discoverable.
 
@@ -786,12 +786,11 @@ list_agents(): AgentRoster
 - `ttlMs` is how long the answer is reused within a run. `cacheScope` is always `"private"`, because the answer depends on the caller's `discovery.agents`.
 - Visible means allowed by `share` and by the agent's [`discovery.agents`](#who-the-model-may-find-and-start).
 - The first discovery call in a run reads the current cards once, as a durable step, and the rest of the run reuses that read.
-- The current cards are the newest card of each agent from the last 24 hours. A rolling deploy cannot hide agents.
-- A card whose function is paused is marked `paused`, and `start_agent` refuses it with a reason. A card whose function is gone is dropped.
-- An app announces its cards when it syncs, if they changed, and every 6 hours from a cron the SDK registers. There is nothing to call. The announcement on sync needs an event key.
+- The current cards are read from the environment's functions with one platform call (`GET /v2/functions?metadataType=agent`), paged. A failed read throws; it never returns an empty list.
+- A card whose function is paused is marked `paused`, and `start_agent` refuses it with a reason. Archived apps and functions are left out.
+- An app publishes its cards on its functions' metadata, which it sends when it syncs with Inngest. There is nothing to call.
 - Agents of the caller's own app are found at once, from their definitions in the running process.
-- Another app's agents appear after that app's next announce, plus the few minutes Insights takes. A refresh finds them only once they have landed.
-- On the Dev Server, invoke `agents-announce` by hand to announce at once.
+- Another app's agents appear once that app has synced with their cards.
 - `share` is a discovery rule, not access control. Code in your app can import and start any of its agents, and anyone with an event key can send an agent's trigger.
 
 ### Who the model may find and start

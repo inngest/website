@@ -634,7 +634,7 @@ export const terraform = tool.shim("terraform", ({ argv, run, refuse }) => {
 
 ### Shared tools
 
-Experimental. `tool.shared(definition)` makes a tool that one app hosts and other apps' agents call, so the hosting app keeps its secrets. List it in `createAgents(client, { tools })` to host it: `agents.functions()` then serves it as a function with an `invoke()` trigger, and its card is announced with the agents' cards, at the address `"<app>/<id>"`.
+Experimental. `tool.shared(definition)` makes a tool that one app hosts and other apps' agents call, so the hosting app keeps its secrets. List it in `createAgents(client, { tools })` to host it: `agents.functions()` then serves it as a function with an `invoke()` trigger, and its card is put on that function's metadata, at the address `"<app>/<id>"`.
 
 ```typescript {{ title: "Signature" }}
 tool.shared(definition: SharedToolDefinition): SharedTool

@@ -133,7 +133,7 @@ createServer({
 }).listen(3000);
 ```
 
-`agents.functions()` returns every agent you defined, plus the functions that support them. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see four functions in the Dev Server. `support` runs the agent, `support-thread` holds its threads, and `support-route` sends each event to its thread. `agents-announce` publishes the cards of every agent in the app. Serve all of them.
+`agents.functions()` returns every agent you defined, plus the functions that support them. An agent is registered when its file is imported, so import each agent file before you call it. Add your plain Inngest functions to the list beside it. You'll see three functions in the Dev Server. `support` runs the agent, `support-thread` holds its threads, and `support-route` sends each event to its thread. The agent's card travels on the `support` function's metadata. Serve all of them.
 
 Start your app and the Dev Server in two terminals:
 
