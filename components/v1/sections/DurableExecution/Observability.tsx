@@ -59,10 +59,7 @@ export default function Observability() {
   // reads "active" (white title), with a uniform steel bullet and no
   // selection/hover/click affordance.
   return (
-    <Section
-      aria-labelledby="de-observability-heading"
-      className="relative"
-    >
+    <Section aria-labelledby="de-observability-heading" className="relative">
       <GradientFrame
         variant="charcoal"
         className="rounded-md"
@@ -73,13 +70,8 @@ export default function Observability() {
         <div className="grid grid-cols-1 gap-x-4 gap-y-10 lg:grid-cols-[minmax(0,514px)_minmax(0,784px)] lg:items-center">
           <SectionHeader
             id="de-observability-heading"
-            title={
-              <>
-                <span className="block">Observability</span>
-                <span className="block">by default.</span>
-              </>
-            }
-            body="To guarantee completion, Inngest tracks the state of every step. That state is the trace — every timing, input, output, and retry, captured from day one. Score runs, group outcomes, and run experiments without bolting on another tool."
+            title="Observability by default: traces and replay for every durable run."
+            body="To resume a run from the step that failed, Inngest tracks the state of every step. That state is the trace — every timing, input, output, and retry, captured from day one. Score runs, group outcomes, and run experiments without bolting on another tool."
             bodyClassName="max-w-[445px]"
             actions={
               <ButtonLink
@@ -104,14 +96,18 @@ export default function Observability() {
             background bleeds outward. */}
         <div className="-mx-[22px] mt-20 grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => (
-            <motion.div key={f.title} {...reveals.item(i)} className="flex h-full flex-col">
+            <motion.div
+              key={f.title}
+              {...reveals.item(i)}
+              className="flex h-full flex-col"
+            >
               {/* Static row — no button/hover/selection and no bullet;
                   white title so every feature reads "active". */}
               <div className="flex flex-1 flex-col gap-2 px-[22px] py-[18px]">
-                <span className="flex min-h-10 items-center text-v1-heading-sm text-v1-frost">
+                <span className="text-v1-heading-sm flex min-h-10 items-center text-v1-frost">
                   {f.title}
                 </span>
-                <span className="whitespace-pre-line text-v1-body-sm text-v1-frost/80">
+                <span className="text-v1-body-sm whitespace-pre-line text-v1-frost/80">
                   {f.body}
                 </span>
               </div>
@@ -170,7 +166,7 @@ function DashboardPanel() {
             aria-label="Play observability demo"
             className="group absolute inset-0 flex cursor-pointer items-center justify-center"
           >
-            <span className="flex size-[80px] items-center justify-center rounded-full bg-v1-frost/15 backdrop-blur-md motion-safe:transition-transform group-hover:scale-110">
+            <span className="flex size-[80px] items-center justify-center rounded-full bg-v1-frost/15 backdrop-blur-md group-hover:scale-110 motion-safe:transition-transform">
               <span className="flex size-[64px] items-center justify-center rounded-full bg-v1-frost/85">
                 <svg
                   viewBox="0 0 24 24"

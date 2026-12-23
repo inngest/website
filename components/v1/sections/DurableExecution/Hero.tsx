@@ -6,11 +6,12 @@ import DurableExecutionDotsCanvas from "@/components/v1/sections/DurableExecutio
 export default function Hero() {
   return (
     <SplitHero
-      breadcrumbs={[{ label: "Durable Execution" }]}
+      breadcrumbs={[{ label: "What is Durable Execution?" }]}
       palette="blue"
+      desktopMinHeightClassName="lg:min-h-[880px]"
       headlineId="de-hero-headline"
-      srHeadline="Code that works, without extra workers."
-      leftHeadlineLines={["Code that", "works,"]}
+      srHeadline="Code that finishes, without extra workers."
+      leftHeadlineLines={["Code That", "Finishes,"]}
       rightHeadline={
         <>
           <span className="block">Without</span>
@@ -19,9 +20,12 @@ export default function Hero() {
         </>
       }
       bodyLines={[
-        "Durable execution means your code completes no",
-        "matter what. LLM outages, API timeouts, server",
-        "restarts, traffic spikes. Inngest makes every",
+        "Durable execution means background jobs that",
+        "survive failure, with Inngest managing their",
+        "state. When an LLM outage, an API timeout,",
+        "a server restart, or a traffic spike interrupts",
+        "a run, the run picks up where it stopped",
+        "instead of starting over. Inngest makes every",
         "function durable without leaving your codebase.",
       ]}
       docsHref="/docs/durable-execution/durable-workflows?ref=durable-execution"

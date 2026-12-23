@@ -13,8 +13,7 @@ import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
 // single 555×431 SVG that already contains its own border, capacity
 // bars, priority queue, and labels.
 
-const DASHBOARD_SRC =
-  "/assets/v1/durable-execution/control-flow/dashboard.svg";
+const DASHBOARD_SRC = "/assets/v1/durable-execution/control-flow/dashboard.svg";
 
 const FEATURES: Array<{ name: string; description: string }> = [
   { name: "Concurrency", description: "Solve noisy neighbors" },
@@ -28,33 +27,33 @@ export default function ControlFlow() {
     <Section
       aria-labelledby="de-control-flow-heading"
       className="relative"
-      containerClassName="flex flex-col gap-10 lg:h-[539px] lg:flex-row lg:items-stretch lg:gap-8"
+      containerClassName="flex flex-col gap-10 lg:min-h-[539px] lg:flex-row lg:items-stretch lg:gap-8"
     >
       <Copy />
-        {/* Dashboard panel — black GradientFrame chrome (same one
+      {/* Dashboard panel — black GradientFrame chrome (same one
             /observability uses) holding the exported 555×431 SVG.
             The SVG anchors to the top-left of the panel and the panel
             breathes to the row's full 539px height. */}
-        <motion.div {...reveals.body} className="w-full lg:flex-1">
-          <GradientFrame
-            variant="black"
-            className="h-full rounded-md"
-            innerClassName="h-full"
-          >
-            <div className="flex h-full items-center justify-center p-6 lg:px-6 lg:py-8">
-              <img
-                src={DASHBOARD_SRC}
-                alt="Flow control dashboard: concurrency caps per tenant — Acme Corp 5/5, Initech 3/5, Globex 1/5 — with a global limit of 50 split into a per-tenant cap of 5, plus a priority queue showing Sarah's new-account event ranked HIGH and two bulk-sync entries ranked NORMAL."
-                width={555}
-                height={431}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className="block h-auto w-full max-w-[555px] select-none"
-              />
-            </div>
-          </GradientFrame>
-        </motion.div>
+      <motion.div {...reveals.body} className="w-full lg:flex-1">
+        <GradientFrame
+          variant="black"
+          className="h-full rounded-md"
+          innerClassName="h-full"
+        >
+          <div className="flex h-full items-center justify-center p-6 lg:px-6 lg:py-8">
+            <img
+              src={DASHBOARD_SRC}
+              alt="Flow control dashboard: concurrency caps per tenant — Acme Corp 5/5, Initech 3/5, Globex 1/5 — with a global limit of 50 split into a per-tenant cap of 5, plus a priority queue showing Sarah's new-account event ranked HIGH and two bulk-sync entries ranked NORMAL."
+              width={555}
+              height={431}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="block h-auto w-full max-w-[555px] select-none"
+            />
+          </div>
+        </GradientFrame>
+      </motion.div>
     </Section>
   );
 }
@@ -68,7 +67,7 @@ function Copy() {
         <SectionHeader
           id="de-control-flow-heading"
           eyebrow="Flow control"
-          title="Control flow through every event."
+          title="Control every event with per-tenant concurrency and rate limits."
           body="Left to a queue, work piles up, noisy tenants starve others, and APIs get hammered. Flow control is how you stay in control as volume grows."
         />
         {/* The design renders the list as plain text paragraphs
@@ -77,7 +76,7 @@ function Copy() {
             stays aligned with the copy width. */}
         <motion.ul
           {...reveals.body}
-          className="flex list-disc flex-col pl-5 text-v1-body-lg-loose"
+          className="text-v1-body-lg-loose flex list-disc flex-col pl-5"
         >
           {FEATURES.map((f) => (
             <li key={f.name}>
