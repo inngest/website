@@ -1,12 +1,20 @@
 import Logo from "@/components/v1/Logo";
 
-function ActionCard({ title, detail }: { title: string; detail: string }) {
+function ActionCard({
+  id,
+  title,
+  detail,
+}: {
+  id: string;
+  title: string;
+  detail: string;
+}) {
   return (
     <div className="rounded border border-v1-frost/25 bg-[#111] px-2.5 py-2">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[12px] leading-4 text-v1-frost">{title}</p>
         <p className="shrink-0 font-mono text-[10px] text-v1-frost/40">
-          id: 1232
+          id: {id}
         </p>
       </div>
       <p className="mt-1 text-[11px] leading-4 text-v1-frost/55">{detail}</p>
@@ -42,7 +50,11 @@ function FrontEnd() {
     <div className="rounded-md border border-v1-frost/20 p-3">
       <p className="mb-2 text-center text-[12px] text-v1-frost">Front End</p>
       <div className="flex flex-col gap-2">
-        <ActionCard title="Send email" detail="Send to our audience" />
+        <ActionCard
+          id="1232"
+          title="Send email"
+          detail="Send to our audience"
+        />
         <p
           aria-hidden="true"
           className="text-center text-[11px] text-v1-frost/40"
@@ -50,6 +62,7 @@ function FrontEnd() {
           ↓
         </p>
         <ActionCard
+          id="1233"
           title="Request approval"
           detail="Publish article on socials"
         />
@@ -59,7 +72,7 @@ function FrontEnd() {
         >
           ↓
         </p>
-        <ActionCard title="Send to Slack" detail="Inform the team" />
+        <ActionCard id="1234" title="Send to Slack" detail="Inform the team" />
       </div>
     </div>
   );
@@ -95,7 +108,7 @@ function BackEnd() {
 
 function Engine() {
   return (
-    <div className="flex w-full flex-col items-center gap-2 rounded-md border border-v1-frost/25 px-3 py-4 text-center md:w-[132px] md:shrink-0">
+    <div className="flex w-full flex-col items-center gap-2 rounded-md border border-v1-frost/25 px-3 py-4 text-center lg:w-[132px] lg:shrink-0">
       <Logo width={96} className="text-v1-frost" />
       <p className="text-[12px] leading-4 text-v1-frost/75">
         Durable Execution Engine
@@ -108,7 +121,7 @@ export default function WorkflowKitDiagram() {
   return (
     <figure className="mx-auto w-full max-w-[920px]">
       <div className="rounded-md border border-v1-frost/15 bg-[#0b0b0b] p-4 sm:p-6">
-        <div className="flex flex-col gap-3 md:hidden">
+        <div className="flex flex-col gap-3 lg:hidden">
           <div className="mx-auto flex w-[92px] flex-col items-center gap-2 rounded-md border border-v1-frost/25 px-2 py-4">
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-v1-frost/30 text-[11px] text-v1-frost/70">
               U
@@ -133,7 +146,7 @@ export default function WorkflowKitDiagram() {
           <Engine />
         </div>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <div className="flex w-[92px] shrink-0 flex-col items-center gap-2 rounded-md border border-v1-frost/25 px-2 py-4">
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-v1-frost/30 text-[11px] text-v1-frost/70">
               U

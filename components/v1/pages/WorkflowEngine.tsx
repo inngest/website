@@ -153,14 +153,13 @@ export default function WorkflowEngine() {
             id="we-tenant-heading"
             title="Per-tenant concurrency and throttling for multi-tenant workflows"
             titleClassName="lg:max-w-[1100px]"
-            body="Key concurrency and throttle on your tenant ID, and each tenant gets its own allowance, so one customer's backlog doesn't hold up the rest."
+            body="Key concurrency and throttle on your tenant ID, and each tenant gets its own limits, so one customer's runs don't use up another's allowance."
             bodyClassName="max-w-[760px]"
           />
           <div className={`${V1_HEADER_CONTENT_MT} flex flex-col gap-10`}>
             <TenantConcurrency />
             <p className="text-v1-body-lg-loose max-w-[760px]">
-              Concurrency and throttle can share the same tenant key, so each
-              customer&apos;s runs stay within their own allowance.{" "}
+              Concurrency and throttle can share the same tenant key.{" "}
               <CopyLink
                 href={`/docs/durable-execution/flow-control/multi-tenancy?ref=${REF}`}
               >

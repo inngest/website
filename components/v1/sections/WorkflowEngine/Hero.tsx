@@ -64,7 +64,7 @@ export default function Hero() {
               Workflow engine
             </span>
             <span
-              className="text-v1-display-hero uppercase lg:!text-[clamp(2.15rem,3.4vw,3.5rem)] lg:leading-[1.08] lg:tracking-[-0.025em]"
+              className="text-v1-display-hero uppercase max-sm:!text-[clamp(1.75rem,9.4vw,2.5rem)] max-sm:!leading-none lg:!text-[clamp(2.15rem,3.4vw,3.5rem)] lg:leading-[1.08] lg:tracking-[-0.025em]"
               style={{ color: INK }}
             >
               A Workflow Engine for TypeScript and Node.js, Without the

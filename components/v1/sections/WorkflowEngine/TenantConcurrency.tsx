@@ -8,6 +8,22 @@ const TENANTS = [
   { id: "initech", tone: "bg-[#C8F54A]" },
 ] as const;
 
+const [ACME, GLOBEX, INITECH] = TENANTS;
+
+// Both panels show the same scenario: Acme has a backlog, the others don't.
+const SHARED_RUNNING = [ACME, ACME];
+const SHARED_WAITING = [ACME, GLOBEX, INITECH];
+
+const KEYED_LIMIT = 5;
+// Runs each tenant has in progress or waiting, per animation frame. Anything
+// over KEYED_LIMIT is queued.
+const KEYED_DEMAND = [
+  { tenant: ACME, runs: [9, 8, 7, 8, 9, 10] },
+  { tenant: GLOBEX, runs: [2, 3, 2, 1, 2, 3] },
+  { tenant: INITECH, runs: [1, 1, 2, 3, 2, 2] },
+];
+const FRAME_COUNT = 6;
+
 function Chip({
   tenant,
   muted = false,
@@ -34,15 +50,15 @@ export default function TenantConcurrency() {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (media.matches) return;
     const id = window.setInterval(() => {
-      setTick((value) => (value + 1) % 6);
+      setTick((value) => (value + 1) % FRAME_COUNT);
     }, 900);
     return () => window.clearInterval(id);
   }, []);
 
-  const sharedRunning = [TENANTS[tick % 3], TENANTS[(tick + 1) % 3]];
-  const keyedRunning = TENANTS.map((tenant, i) => ({
+  const keyedRows = KEYED_DEMAND.map(({ tenant, runs }) => ({
     tenant,
-    busy: (tick + i) % 2 === 0,
+    running: Math.min(runs[tick], KEYED_LIMIT),
+    queued: Math.max(runs[tick] - KEYED_LIMIT, 0),
   }));
 
   return (
@@ -65,7 +81,7 @@ export default function TenantConcurrency() {
             Running
           </p>
           <div className="flex flex-wrap gap-2">
-            {sharedRunning.map((tenant, i) => (
+            {SHARED_RUNNING.map((tenant, i) => (
               <Chip key={`${tenant.id}-${i}`} tenant={tenant} />
             ))}
           </div>
@@ -73,7 +89,7 @@ export default function TenantConcurrency() {
             Waiting
           </p>
           <div className="flex flex-wrap gap-2">
-            {TENANTS.map((tenant) => (
+            {SHARED_WAITING.map((tenant) => (
               <Chip key={tenant.id} tenant={tenant} muted />
             ))}
           </div>
@@ -90,18 +106,23 @@ export default function TenantConcurrency() {
           </p>
         </div>
         <p className="text-v1-body-md text-v1-frost/75">
-          Each tenant gets its own allowance, so one customer&apos;s backlog
-          doesn&apos;t hold up the rest.
+          Each tenant gets its own limit of five, so Acme&apos;s runs don&apos;t
+          use up the slots for Globex or Initech.
         </p>
         <div className="flex flex-col gap-3">
-          {keyedRunning.map(({ tenant, busy }) => (
+          {keyedRows.map(({ tenant, running, queued }) => (
             <div
               key={tenant.id}
               className="flex items-center justify-between gap-3 rounded-md border border-v1-frost/15 px-3 py-2"
             >
               <Chip tenant={tenant} />
-              <span className="font-mono text-[12px] text-v1-frost/60">
-                {busy ? "running" : "queued"}
+              <span className="flex flex-wrap justify-end gap-x-3 font-mono text-[12px] text-v1-frost/60">
+                <span className="whitespace-nowrap">
+                  {running}/{KEYED_LIMIT} running
+                </span>
+                {queued > 0 ? (
+                  <span className="whitespace-nowrap">{queued} queued</span>
+                ) : null}
               </span>
             </div>
           ))}
