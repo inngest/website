@@ -6,7 +6,6 @@ import CopyLink from "@/components/v1/sections/CompareTriggerDev/CopyLink";
 import ArchitectureCards from "@/components/v1/sections/CompareTriggerDev/ArchitectureCards";
 import TradeoffVisual from "@/components/v1/sections/CompareTriggerDev/TradeoffVisual";
 import SdkVisual from "@/components/v1/sections/CompareTriggerDev/SdkVisual";
-import { HostingCostChart } from "@/components/v1/sections/CompareTriggerDev/CostChart";
 import ConcurrencyKeys from "@/components/v1/sections/CompareTriggerDev/ConcurrencyKeys";
 import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
 import Section from "@/components/v1/sections/shared/Section";
@@ -19,7 +18,8 @@ const REF = "compare-to-trigger-dev";
 const WHERE_CODE_RUNS = [
   {
     label: "Where code runs",
-    inngest: "Your app, on the hosting you already use, or on Inngest compute",
+    inngest:
+      "Your app, on the hosting you already use, or on Inngest compute (early access)",
     trigger: "Trigger.dev's managed machines, or a self-hosted instance",
   },
   {
@@ -88,30 +88,6 @@ const CONCURRENCY_CEILINGS = [
   },
 ];
 
-const PLAN_PRICES = [
-  {
-    label: "Free",
-    inngest: "$0, with 50,000 executions",
-    compute:
-      "$0, with 50,000 executions and 100 hours of 1 vCPU / 1 GiB compute",
-    trigger: "$0, with $5 of usage credit",
-  },
-  {
-    label: "Entry paid plan",
-    inngest: "Pro, from $99 a month, with 1 million executions",
-    compute:
-      "Pro, from $99 a month, with 1 million executions, plus $0.000011 per vCPU-second and $0.000003 per GB-second",
-    trigger: "Hobby, $10 a month, with $10 of usage credit",
-  },
-  {
-    label: "Next plan up",
-    inngest: "Business, from $499 a month, with 10 million executions",
-    compute:
-      "Business, from $499 a month, with 10 million executions, plus the same compute rates",
-    trigger: "Pro, $50 a month, with $50 of usage credit",
-  },
-];
-
 /**
  * /compare-to-trigger-dev — Inngest vs Trigger.dev comparison.
  * Original SEO headers and copy, updated where Inngest compute
@@ -133,7 +109,7 @@ export default function CompareToTriggerDev() {
           <SectionHeader
             id="ctd-where-heading"
             title="Where does your code run?"
-            body="Inngest can keep execution in your app, or host that app on Inngest compute. Trigger.dev can also be self-hosted if you'd rather not use its managed machines."
+            body="Inngest can keep execution in your app. Inngest compute, in early access for select new accounts, can run that app for you. Trigger.dev can also be self-hosted if you'd rather not use its managed machines."
             bodyClassName="max-w-[720px]"
           />
           <div className={`${V1_HEADER_CONTENT_MT} flex flex-col gap-10`}>
@@ -170,8 +146,9 @@ export default function CompareToTriggerDev() {
                 You manage hosting, capacity and deployments. Trigger.dev
                 manages the infrastructure for you and lets you choose a machine
                 size per task, from 0.25 vCPU to 8 vCPU. If you would rather not
-                host the app yourself, Inngest compute can run that same app.
-                The app then runs on Inngest, with no public URL.
+                host the app yourself, Inngest compute can run that same app,
+                with no public URL. It is in early access and only available to
+                select new accounts.
               </p>
             </div>
             <TradeoffVisual />
@@ -201,7 +178,7 @@ export default function CompareToTriggerDev() {
             id="ctd-timeout-heading"
             title="Can Inngest run steps longer than your host's request timeout?"
             titleClassName="lg:max-w-[1100px]"
-            body="Yes. With Connect, steps can run for up to two hours without being subject to your host's HTTP request timeout. Inngest compute can host that same app."
+            body="Yes. With Connect, steps can run for up to two hours without being subject to your host's HTTP request timeout."
             bodyClassName="max-w-[720px]"
           />
           <div className={`${V1_HEADER_CONTENT_MT} flex flex-col gap-10`}>
@@ -219,10 +196,11 @@ export default function CompareToTriggerDev() {
                 do not keep a worker running.
               </p>
               <p className="text-v1-body-lg-loose">
-                Inngest compute can host that same app, so your host&apos;s
-                request timeout is not in the path. Serve still uses HTTP inside
-                the machine. Connect on Inngest compute is not bound by an HTTP
-                request timeout. A step can still run for up to two hours.
+                Inngest compute, in early access, can host that same app, so
+                your host&apos;s request timeout is not in the path. Serve still
+                uses HTTP inside the machine. Connect on Inngest compute is not
+                bound by an HTTP request timeout. A step can still run for up to
+                two hours.
               </p>
               <p className="text-v1-body-lg-loose">
                 Trigger.dev tasks run on Trigger.dev machines, so your
@@ -236,7 +214,9 @@ export default function CompareToTriggerDev() {
                 Connect runs on an always-on server, such as Render, Fly.io or
                 Kubernetes. Serverless runtimes like AWS Lambda and Vercel
                 aren&apos;t supported. The Free plan includes 3 worker
-                connections, and paid plans start at 20.
+                connections, and paid plans start at 20. On Inngest compute,
+                Connect apps are TypeScript only for now. Python and Go apps can
+                use serve there.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-8">
                 <CopyLink
@@ -309,60 +289,6 @@ export default function CompareToTriggerDev() {
         </Section>
 
         <Section
-          aria-labelledby="ctd-cost-heading"
-          className="relative"
-          containerClassName="flex flex-col"
-        >
-          <SectionHeader
-            id="ctd-cost-heading"
-            title="What do Inngest and Trigger.dev cost?"
-            titleClassName="lg:max-w-[1100px]"
-            body="Paid plans start at $99 a month on Inngest and $10 a month on Trigger.dev, but the two platforms use different billing models. Inngest can run on your hosting or on Inngest compute."
-            bodyClassName="max-w-[760px]"
-          />
-          <div className={`${V1_HEADER_CONTENT_MT} flex flex-col gap-10`}>
-            <ComparisonTable
-              caption="Table: Published plan prices and what each includes. Inngest compute is in early access. Compute dollars on paid plans draw from the monthly commitment."
-              labelHeader="Plan"
-              inngestHeader="Inngest, your hosting"
-              rows={PLAN_PRICES}
-            />
-            <HostingCostChart />
-            <div className="flex max-w-[760px] flex-col gap-6">
-              <h3 className="text-v1-heading-md text-v1-frost">
-                One workload, priced three ways
-              </h3>
-              <p className="text-v1-body-lg-loose">
-                Take 100,000 runs a month of a five-step function, with 30
-                seconds of active compute per run.
-              </p>
-              <p className="text-v1-body-lg-loose">
-                Inngest, your hosting: Each run counts as 6 executions, the run
-                plus its five steps, for 600,000 in total. Events and scores are
-                not executions. It fits within Pro&apos;s 1 million, making the
-                bill $99, plus the existing hosting fees for your app.
-              </p>
-              <p className="text-v1-body-lg-loose">
-                Inngest compute: The same 600,000 executions cost $59.40. At 1
-                vCPU and 1 GB, 3 million compute seconds cost $42. Usage comes
-                to $101.40, which is above the $99 Pro commitment. Inngest
-                compute is in early access.
-              </p>
-              <p className="text-v1-body-lg-loose">
-                Trigger.dev: On the default Small 1x machine, 3 million compute
-                seconds cost $101.40, plus $2.50 in run fees. Total usage comes
-                to approximately $104 before applying the plan&apos;s included
-                credit. Waits longer than five seconds aren&apos;t billed as
-                compute.
-              </p>
-              <CopyLink href={`/pricing?ref=${REF}`}>
-                Compare Inngest plans →
-              </CopyLink>
-            </div>
-          </div>
-        </Section>
-
-        <Section
           aria-labelledby="ctd-choose-heading"
           className="relative"
           containerClassName="flex flex-col"
@@ -370,7 +296,7 @@ export default function CompareToTriggerDev() {
           <SectionHeader
             id="ctd-choose-heading"
             title="Which one should you choose?"
-            body="Choose Inngest if you want durable execution in the app you already run, or on Inngest compute, with flow control declared in code. Choose Trigger.dev if you'd rather use managed compute and choose a machine size per task."
+            body="Choose Inngest if you want durable execution in the app you already run, with flow control declared in code. Choose Trigger.dev if you'd rather use managed compute and choose a machine size per task."
             bodyClassName="max-w-[760px]"
           />
           <div
@@ -403,7 +329,14 @@ export default function CompareToTriggerDev() {
             </p>
             <p className="text-v1-body-lg-loose">
               Start with Inngest&apos;s free plan and deploy your first durable
-              function, on your own hosting or on Inngest compute.
+              function on the hosting you already use. Want Inngest to run the
+              app too?{" "}
+              <CopyLink
+                href={`/docs/durable-execution/deploying-functions/inngest-compute?ref=${REF}`}
+              >
+                See who can use Inngest compute
+              </CopyLink>
+              .
             </p>
             <div>
               <ButtonLink href={`/sign-up?ref=${REF}-choose`} variant="primary">
@@ -421,7 +354,7 @@ export default function CompareToTriggerDev() {
               <br /> free plan.
             </>
           }
-          body="Deploy your first durable function on the hosting, secrets, and region you already use, or on Inngest compute."
+          body="Deploy your first durable function on the hosting, secrets, and region you already use."
           bodyClassName="max-w-[480px] text-v1-frost"
           footnote="No credit card required · Free tier · Deploy in minutes"
         >

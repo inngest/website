@@ -66,7 +66,7 @@ export const SOCIAL_QUOTES: SocialQuote[] = [
     date: "2025-07-23",
     sourceUrl: "https://x.com/felipevolpone/status/1948013340791378195",
     source: "x",
-    tags: ["trigger-dev", "community"],
+    tags: ["community"],
     context: "Used at Resend",
   },
   {

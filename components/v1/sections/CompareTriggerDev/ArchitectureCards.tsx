@@ -12,7 +12,7 @@ const PATHS = [
     accent: true,
   },
   {
-    eyebrow: "Inngest",
+    eyebrow: "Inngest, early access",
     title: "Same app, Inngest compute",
     body: "Deploy that app with inngest deploy. Inngest runs the image. The app has no public URL.",
     steps: [

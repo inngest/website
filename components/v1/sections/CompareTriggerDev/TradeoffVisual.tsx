@@ -90,7 +90,8 @@ export default function TradeoffVisual() {
       <article className="flex flex-col gap-5 border-2 border-v1-frost p-6">
         <div className="flex flex-col gap-3">
           <p className="font-v1Label text-[13px] uppercase tracking-[0.04em] text-v1-accent-green">
-            Inngest compute
+            {" "}
+            Inngest compute, early access{" "}
           </p>
           <h3 className="text-v1-heading-sm flex items-center gap-2 text-v1-frost">
             <Logo logomarkOnly width={22} className="text-v1-accent-green" />

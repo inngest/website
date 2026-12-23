@@ -86,9 +86,9 @@ export default function Hero() {
             Inngest and Trigger.dev both make TypeScript background work
             durable. Inngest can call your functions inside the app you already
             deploy, so your hosting, dependencies, secrets and region stay as
-            they are, or run that app on Inngest compute. Trigger.dev deploys
-            your tasks to its own machines by default and bills for the compute
-            seconds they use.
+            they are. Inngest compute, in early access for select new accounts,
+            can run that app for you. Trigger.dev deploys your tasks to its own
+            machines by default and bills for the compute seconds they use.
           </motion.p>
 
           <motion.div

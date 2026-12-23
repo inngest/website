@@ -11,6 +11,7 @@ subtitle: A practical job queue comparison for 2026 — BullMQ, Celery, Sidekiq,
 showSubtitle: true
 image: /assets/blog/best-job-queue-alternatives/featured-image.png
 date: 2026-08-26
+dateUpdated: 2026-12-23
 author: Lauren Craigie
 primaryCTA: signUp
 floatingCTA: true
@@ -126,14 +127,14 @@ If you typed "Inngest alternatives," you want peers, not a pitch. Here's the hon
 
 | **If you need…** | **Look at** | **Why it's an alternative** |
 | --- | --- | --- |
-| **Run my TypeScript jobs on your compute** | [Trigger.dev](https://trigger.dev) | Managed task runtime; Inngest orchestrates but does not run your functions |
+| **Run my TypeScript jobs on your compute** | [Trigger.dev](https://trigger.dev) | Managed task runtime; Inngest calls functions on your infra, with [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=blog-best-job-queue-alternatives) in early access |
 | **Enterprise workflows across *lots* of languages** | [Temporal](https://temporal.io) | Battle-tested sagas; heavier ops and learning curve |
 | **Durable handlers with a lean binary** | [Restate](https://restate.dev) | Journal-and-replay model; virtual objects instead of events + steps |
 | **A queue I fully control, zero platform fee** | [BullMQ](https://docs.bullmq.io) | Library + Redis; not a drop-in for Inngest's step model |
 | **Python tasks on a broker I already run** | [Celery](https://docs.celeryq.dev) | Same tradeoff as BullMQ for the Python stack |
 | **Message delivery at scale** | SQS, RabbitMQ, Kafka | Messaging, not durable execution; you still build the job layer |
 
-Inngest is the wrong pick if you need managed compute (Trigger.dev wins that one) or if your buyer needs a decade of Fortune 500 logos on a slide (Temporal and the classic brokers still win that one too). It's the right pick when your infra team is lean (or non-existent), jobs need to stay on your infrastructure, you think in events, you've got lots of AI or non-deterministic workflows, or you need multi-tenant flow control without bolting on extra queues.
+Inngest is the wrong pick if you need generally available managed compute today (Trigger.dev wins that one; [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=blog-best-job-queue-alternatives) is in early access) or if your buyer needs a decade of Fortune 500 logos on a slide (Temporal and the classic brokers still win that one too). It's the right pick when your infra team is lean (or non-existent), jobs need to stay on your infrastructure, you think in events, you've got lots of AI or non-deterministic workflows, or you need multi-tenant flow control without bolting on extra queues.
 
 ## Job queue comparison 2026
 
@@ -264,7 +265,7 @@ Before Trigger.dev and its peers, "background jobs" for a TypeScript team meant 
 
 Worth being precise about what that means: Trigger.dev Cloud runs your tasks. You define tasks in code; Trigger.dev owns queueing, the execution environment, and observability. For AI workloads, video processing, or anything that outlives a serverless timeout, "someone else runs the workers" is often the actual buying criterion.
 
-Inngest doesn't offer managed compute today. Your functions run on the app you already deploy, serverless via HTTP invoke or long-running via [Connect](/docs/durable-execution/deploying-functions/connect?ref=blog-best-job-queue-alternatives), while Inngest handles orchestration, state, and [flow control](/docs/durable-execution/flow-control?ref=blog-best-job-queue-alternatives). If the job is "run this somewhere else so I don't have to," Trigger.dev is the direct answer. If the job is "run this in my VPC, on the same deploy as my API," it isn't.
+Inngest's managed compute, [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=blog-best-job-queue-alternatives), is in early access and only available to select new accounts. For everyone else, your functions run on the app you already deploy, serverless via HTTP invoke or long-running via [Connect](/docs/durable-execution/deploying-functions/connect?ref=blog-best-job-queue-alternatives), while Inngest handles orchestration, state, and [flow control](/docs/durable-execution/flow-control?ref=blog-best-job-queue-alternatives). If the job is "run this somewhere else so I don't have to," Trigger.dev is the direct answer. If the job is "run this in my VPC, on the same deploy as my API," it isn't.
 
 Trigger.dev is Apache 2.0 and self-hostable: Postgres, Redis, worker containers. Self-hosting buys you data residency and control; Cloud buys you warm starts, autoscaling, and checkpoints. Inngest can be [self-hosted](/docs/self-hosting?ref=blog-best-job-queue-alternatives) too — some third-party "Inngest alternatives" posts claiming otherwise just haven't been updated in a while. Self-hosting either platform is an ops decision, not a statement of values.
 
@@ -372,7 +373,7 @@ To try it with a coding agent, install the Inngest [plugin or skills, or connect
 
 **Where we're honest about the gaps:**
 
-- **No managed compute yet.** If the requirement is "don't run job infrastructure or app compute for jobs," Trigger.dev Cloud is the more direct answer, and we'll tell you that.
+- **Managed compute is only in early access.** [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=blog-best-job-queue-alternatives) is limited to select new accounts. If the requirement is "don't run job infrastructure or app compute for jobs," Trigger.dev Cloud is the more direct answer, and we'll tell you that.
 - **Fewer legacy enterprise logos.** Temporal and the big brokers still win that argument. Our traction skews toward companies shipping product fast, plenty of them AI-native, where the "queue" turned out to be an agent or a multi-step workflow all along.
 
 **What people say anyway:**
@@ -428,4 +429,4 @@ Another Python queue, if Celery's ops are fine and you just want something slimm
 
 ### Does Inngest provide managed compute?
 
-Not yet. Orchestration is managed; function compute is yours. That's the main gap versus Trigger.dev Cloud, and it's also the reason a lot of security-conscious teams pick us anyway.
+Only in early access. [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=blog-best-job-queue-alternatives) runs your app for you, but it's limited to select new accounts. Otherwise, orchestration is managed and function compute is yours. That's the main gap versus Trigger.dev Cloud, and it's also the reason a lot of security-conscious teams pick us anyway.

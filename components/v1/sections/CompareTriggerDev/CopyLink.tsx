@@ -9,11 +9,7 @@ export default function CopyLink({
   children: ReactNode;
 }) {
   return (
-    <Link
-      href={href}
-      underline
-      className="w-fit text-v1-body-lg text-v1-frost"
-    >
+    <Link href={href} underline className="text-v1-body-lg w-fit text-v1-frost">
       {children}
     </Link>
   );
