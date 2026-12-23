@@ -71,7 +71,7 @@ Microsoft's saga guidance describes three types of saga step, and sorting your s
 
 A compensation can fail too: if the refund call times out, the saga is left between states, with the order cancelled and the money still taken. Compensations have to be [idempotent](/docs/durable-execution/guides-and-advanced/idempotency?ref=blog-saga-pattern) so they can retry safely, with a key taken from the business operation, such as the order ID, rather than from the retry attempt.
 
-Some compensations will still exhaust their retries because a downstream service stays down. For those, you need an alert, a manual reconciliation path for a person to finish the undo, and a way to [replay the failed runs](/docs/platform-and-operations/rerun-a-run?ref=blog-saga-pattern) once the service recovers.
+Some compensations will still exhaust their retries because a downstream service stays down. For those, you need an alert, a manual reconciliation path for a person to finish the undo, and a way to [rerun the failed run from its compensation step](/docs/platform-and-operations/rerun-a-run?ref=blog-saga-pattern) once the service recovers. Rerunning from the beginning would repeat the forward steps too, including the reservation and the charge.
 
 ## What a saga needs to run in production: state, retries and visibility
 
@@ -115,7 +115,7 @@ The code demonstrates three behaviors:
 
 - The reservation step saves its result, so retrying the charge doesn't reserve stock a second time.
 - Inngest retries the charge before the catch block runs, and the release step is durable as well, so a failed compensation retries too.
-- Rethrowing the error after compensating marks the run as failed, while returning instead would let the function continue.
+- Rethrowing the error after compensating marks the run as failed, while returning instead would end it as successful. Leave out both and the function continues past the catch block.
 
 The charge needs an idempotency key taken from the order, because a charge can succeed before Inngest records the step's result. A retry would then call the payment provider a second time. A longer saga follows the same shape, with a compensation for each completed step that needs one, run in reverse order inside the catch.
 
