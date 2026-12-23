@@ -12,7 +12,7 @@ import {
 
 const title = "Inngest vs Trigger.dev: Optionality in Where Your Code Runs";
 const description =
-  "Inngest vs Trigger.dev, compared on where your code runs, steps that outlast your host timeout, and multi-tenant flow control.";
+  "Inngest vs Trigger.dev, compared on where your code runs, steps that outlast your host timeout, multi-tenant flow control, and what each plan really costs.";
 
 const structuredData = schemaGraph(
   pageSchemas({
