@@ -1,9 +1,10 @@
 ---
+tags: ["AI & Agents", "Workflows & Orchestration", "Durable Execution", "Tutorials & Guides"]
 heading: "Agent Orchestration: How to Run Multi-Step AI Agents Reliably in Production"
 metaTitle: "Agent Orchestration: How to Run AI Agents in Production"
 subtitle: "Agent orchestration coordinates multi-step AI agents. Learn the four patterns, why agents break in production, and what the execution layer has to handle."
 showSubtitle: true
-image: /assets/blog/agent-orchestration/featured-image.png
+image: /assets/blog/agent-orchestration/featured-image.jpg
 date: 2026-12-23
 author: Lauren Craigie
 category: engineering
@@ -105,14 +106,15 @@ The fix is an [idempotency key](/docs/durable-execution/guides-and-advanced/idem
 // Inside the agent loop, each tool call runs as its own step.
 // Assume `payments` is your payment provider's client.
 const refund = await step.run(`tool-${call.name}`, () =>
-  payments.refund({
+  payments.refundInFull({
     orderId: call.input.orderId,
-    amountCents: call.input.amountCents,
-    // Stable per business operation, so a retried step can't refund twice.
+    // One full refund per order, so a retried step can't refund twice.
     idempotencyKey: `refund-${call.input.orderId}`,
   })
 );
 ```
+
+If an order can have several partial refunds, the order ID alone isn't enough. Use an ID for each refund request instead, so a second valid refund isn't treated as a duplicate.
 
 Tools with external side effects need an idempotency key on every call, especially when an agent can spend money without human approval.
 
@@ -148,9 +150,9 @@ Each flow control setting handles work over its limit differently:
 
 *Table: Five flow control settings and what each one does with work above its limit.*
 
-![Inngest function configuration showing retries, rate limit, debounce, concurrency and throttle settings with their limits, periods and partition keys (Source: Inngest).](/assets/blog/agent-orchestration/05-flow-control-config.png)
+![Inngest function configuration showing concurrency and throttle settings, each keyed by store ID so every store gets its own limits (Source: Inngest).](/assets/blog/agent-orchestration/05-flow-control-config.png)
 
-Concurrency and throttling limits accept a key expression, allowing you to configure separate limits for each tenant using a stable tenant ID. Ordinal applied this approach to analytics, splitting a nightly job into separate runs per account and using throttling to stay within LinkedIn, Meta and X API limits.
+Concurrency and throttling limits accept a key expression, allowing you to configure separate limits for each tenant using a stable tenant ID. Ordinal applied this approach to analytics, splitting a nightly job into separate runs per account and using throttling to stay within LinkedIn and Meta API limits.
 
 Per-key limits are part of the standard configuration. Enterprise customers can also request key-queue scheduling to reduce queue blocking between keys.
 
@@ -158,7 +160,7 @@ The order in which Inngest applies these controls determines how they interact:
 
 - Rate limiting applies before a run is scheduled.
 - Debounce and singleton apply during scheduling.
-- Concurrency applies during step execution.
+- Concurrency and throttling apply during execution.
 
 An event skipped by rate limiting never reaches the subsequent controls.
 
@@ -168,25 +170,25 @@ A standard job queue typically processes work in arrival order, with no limits p
 
 Inngest Agents, an Inngest Labs project, defines an agent as a durable function built from a model, a system prompt and a set of tools, with every model call and tool call running as its own step.
 
-Inngest Labs projects are early and move quickly, and the API can change between releases. The definition below answers support tickets, and agents comes from `createAgents()` in the experimental agents package:
+Inngest Labs projects are early and move quickly, and the API can change between releases. The definition below answers support tickets, and `agents` comes from `createAgents()` in the experimental agents package:
 
 ```ts
 // `claude`, both trigger events and both tools are defined elsewhere in your app.
 export const support = agents.agent({
   id: "support",
   triggers: [ticketOpened, ticketReplied],
-  thread: "event.data.ticket",
+  thread: (event) => event.data.ticket,
   model: claude,
   system: "You answer customer questions about orders. Send each answer with sendReply.",
   tools: { lookupOrder, sendReply },
 });
 ```
 
-Threads and inboxes address the case where two messages for one conversation arrive a second apart. Each conversation gets its own thread, named by an expression over your event, such as `event.data.ticket`.
+Threads and inboxes address the case where two messages for one conversation arrive a second apart. Each conversation gets its own thread, named by a function of your event, such as `(event) => event.data.ticket`.
 
 When a message arrives while a run is already working on that thread, it lands in the run's inbox and reaches the model on its next call, instead of starting a second run. A follow-up that arrives days later on the same ticket joins the same thread, so the model sees the whole conversation.
 
-Agent teams cover the manager-worker pattern on the same primitives. A run can start other agents, message them while they work and wait for their results. Each of those agents keeps its own retries and trace. The [Inngest Agents overview](/docs/labs/agents/overview?ref=blog-agent-orchestration) has complete examples, including a lead agent that hands work to specialists.
+Agent teams cover the manager-worker pattern on the same primitives. A run can start other agents and message them while they work. When the model starts an agent, the run doesn't stay open for the result. The result arrives as a message, and the thread starts a new run to handle it. Each of those agents keeps its own retries and trace. The [Inngest Agents overview](/docs/labs/agents/overview?ref=blog-agent-orchestration) has complete examples, including a lead agent that hands work to specialists.
 
 ## Preparing AI agents for production
 
