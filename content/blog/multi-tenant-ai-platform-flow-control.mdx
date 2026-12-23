@@ -5,6 +5,7 @@ subtitle: "If you're building a platform where every customer request will hit t
 showSubtitle: true
 image: /assets/blog/multi-tenant-ai-platform-flow-control/featured-image.png
 date: 2026-05-27
+dateUpdated: 2026-12-23
 author: Lauren Craigie
 category: engineering
 sidebarCta:
@@ -73,7 +74,7 @@ That's the entire lock. For any given presentation, only one of those workflows 
 
 As you sign more customers, your COGS per customer should be predictable and forecastable. You should be able to look at a price sheet, look at usage, and know your margin.
 
-But AI platforms insert a lot of variability: Demand spikes. You hit your OpenAI TPM ceiling. Requests start returning 429s. Now you have a retry storm—cascading failures that consume retry budget without making progress, while you pay for every failed token.
+But AI platforms insert a lot of variability: Demand spikes. You hit your OpenAI TPM ceiling. Requests start returning [429s](/blog/llm-rate-limits?ref=blog-multi-tenant-ai-platform-flow-control). Now you have a retry storm—cascading failures that consume retry budget without making progress, while you pay for every failed token.
 
 The fix is provider-aware flow control: [throttle](/docs/durable-execution/flow-control/throttling?ref=blog-multi-tenant-ai-platform-flow-control), [rate-limit](/docs/durable-execution/flow-control/rate-limiting?ref=blog-multi-tenant-ai-platform-flow-control), and env-scoped concurrency lanes that match each upstream's actual capacity. Fast providers get wide lanes (`limit: 15`). Slow providers get narrow lanes (`limit: 5`). A global ceiling caps total throughput against your overall quota.
 
