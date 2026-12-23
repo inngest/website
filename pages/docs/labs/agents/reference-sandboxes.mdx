@@ -47,8 +47,8 @@ sandbox<TTool>(
 | --- | --- | --- | --- |
 | `id` | `string` | required | Letters, digits, underscores and hyphens; starts with a letter; up to 64 characters. |
 | `image` | [`SandboxImage`](#images) | the base image | Image to start from. |
-| `vcpu` | `number` | `2` | Virtual CPUs. |
-| `memoryMb` | `number` | `2048` | Memory in megabytes. |
+| `vcpu` | `number` | the plan's default | Virtual CPUs. Omit both `vcpu` and `memoryMb` for the largest default the plan allows: 2 vCPU and 2048 MiB on paid plans, 1 vCPU and 1024 MiB on the free plan. Set only `vcpu` and memory is 2048 MiB. |
+| `memoryMb` | `number` | the plan's default | Memory in MiB. Set only `memoryMb` and the sandbox gets 2 vCPU. |
 | `environment` | `Record<string, string>` | none | Environment for a fresh sandbox. Not applied to one restored from a snapshot. |
 | `secrets` | `string[]` | none | Workspace secret names to inject. Not applied on restore. [Secrets](#secrets) |
 | `tools` | `SandboxToolRecord` | `sandbox.tools.defaults` (`{ run }`) | The tools the sandbox brings, as a record: the [built-ins](#code-tools) and any tools of your own. Each one acts on this sandbox. |
@@ -950,7 +950,7 @@ interface DurableSandboxTools {
 | Option | Fresh | From snapshot | Description |
 | --- | --- | --- | --- |
 | `name` | required | required | Stable identity. The same name and configuration returns the existing sandbox. Up to 255 characters. |
-| `vcpu`, `memoryMb` | required | not allowed | Size. |
+| `vcpu`, `memoryMb` | optional, both or neither | not allowed | Size. Omit both for the plan's default size; setting only one throws `SandboxValidationError`. |
 | `image` | optional | not allowed | A published image reference. |
 | `from` | optional | not allowed | A `SandboxImage`. Not with `image`. |
 | `environment` | optional | not allowed | Literal environment. Persisted as sandbox configuration. |
