@@ -43,6 +43,33 @@ export const SOCIAL_QUOTES: SocialQuote[] = [
     context: "Switched from BullMQ",
   },
   {
+    id: "taj-inngest-infra",
+    quote:
+      "Very bullish on Inngest! Great DX, Great support/team, Great docs, AI tools, Code runs on your Infra, what else do you need?",
+    authorName: "Taj English",
+    authorTitle: "Co-Founder & CTO, ListedB",
+    authorAvatar:
+      "https://pbs.twimg.com/profile_images/1521519389505376257/7F9R23iU_200x200.jpg",
+    date: "2025-07-22",
+    sourceUrl: "https://x.com/KINGiTAJ/status/1947676143190216909",
+    source: "x",
+    tags: ["trigger-dev", "dx", "community"],
+    context: "Code runs on your infra",
+  },
+  {
+    id: "felipe-resend",
+    quote: "we are happy users of Inngest at @resend",
+    authorName: "Felipe Volpone",
+    authorTitle: "Software engineer at Resend",
+    authorAvatar:
+      "https://pbs.twimg.com/profile_images/2133581074793914368/15Xg69bd_200x200.jpg",
+    date: "2025-07-23",
+    sourceUrl: "https://x.com/felipevolpone/status/1948013340791378195",
+    source: "x",
+    tags: ["trigger-dev", "community"],
+    context: "Used at Resend",
+  },
+  {
     id: "marco-trigger-dev",
     quote:
       "Recently tried Inngest for background jobs with NestJS and I was impressed! I've found the APIs cleaner than Trigger.dev, and in our case we didn't want to run our jobs in a separate cloud for security issues, and Inngest allows to call HTTP endpoints on your own infra.",

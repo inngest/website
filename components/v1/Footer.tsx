@@ -66,6 +66,7 @@ const COLUMN_RESOURCES: FooterColumnDef = {
       href: "/platform/flow-control",
     },
     { label: "Inngest vs. Temporal", href: "/compare-to-temporal" },
+    { label: "Inngest vs. Trigger.dev", href: "/compare-to-trigger-dev" },
   ],
 };
 

@@ -57,6 +57,10 @@ const footerLinks = [
         label: "Compare to Temporal",
         url: "/compare-to-temporal?ref=footer",
       },
+      {
+        label: "Compare to Trigger.dev",
+        url: "/compare-to-trigger-dev?ref=footer",
+      },
     ],
   },
   {

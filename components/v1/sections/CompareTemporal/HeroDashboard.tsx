@@ -168,7 +168,13 @@ function TerminalPanel({ content }: { content: TerminalContent }) {
   );
 }
 
-export default function HeroDashboard() {
+export default function HeroDashboard({
+  flushRight = true,
+}: {
+  /** When false, keep the right corners rounded instead of bleeding
+   *  the screenshot to the viewport edge. */
+  flushRight?: boolean;
+}) {
   const [index, setIndex] = useState(0);
 
   // Auto-cycle the terminal states; skipped entirely under
@@ -184,14 +190,22 @@ export default function HeroDashboard() {
   const current = CONTENTS[index];
 
   return (
-    <div className="relative overflow-hidden rounded-[12px] border border-black/10 bg-v1-jetBlack shadow-[0_40px_120px_-40px_rgba(0,0,0,0.45)] [container-type:inline-size] lg:rounded-r-none lg:border-r-0">
+    <div
+      className={`relative overflow-hidden rounded-[12px] border border-black/10 bg-v1-jetBlack shadow-[0_40px_120px_-40px_rgba(0,0,0,0.45)] [container-type:inline-size] ${
+        flushRight ? "lg:rounded-r-none lg:border-r-0" : ""
+      }`}
+    >
       <Image
         src="/assets/v1/compare-temporal/runs-dashboard.jpg"
         alt="Inngest dashboard showing a durable function run with its per-step trace waterfall"
         width={1806}
         height={1107}
         priority
-        sizes="(max-width: 1024px) 100vw, (max-width: 1928px) 56vw, 1080px"
+        sizes={
+          flushRight
+            ? "(max-width: 1024px) 100vw, (max-width: 1928px) 56vw, 1080px"
+            : "(max-width: 1024px) 100vw, (max-width: 1928px) 44vw, 720px"
+        }
         className="block h-auto w-full"
       />
 
