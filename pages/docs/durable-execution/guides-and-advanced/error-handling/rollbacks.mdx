@@ -45,7 +45,7 @@ export const fulfillOrder = inngest.createFunction(
 ```
 </CodeGroup>
 
-Inngest retries `charge-order` before the `catch` block runs. If it still fails, `release-inventory` is its own durable, retriable step. Rethrowing the error leaves the function failed after compensation; returning instead would let the function continue. Give reservation, charge, and release operations stable IDs so each can be called again safely.
+Inngest retries `charge-order` before the `catch` block runs. If it still fails, `release-inventory` is its own durable, retriable step. In the TypeScript example, rethrowing the error leaves the function failed after compensation; returning instead would end it as successful. Leave out both and the function continues past the `catch` block. Give reservation, charge, and release operations stable IDs so each can be called again safely.
 ## Choose recovery or compensation
 - **Fallback.** Call another service in a new step, then continue when its result satisfies the workflow.
 - **Compensation.** Undo a completed external action in a new step, such as releasing a reservation. This is a business action, not an automatic transaction rollback.
