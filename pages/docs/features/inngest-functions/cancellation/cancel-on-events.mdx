@@ -226,3 +226,9 @@ Here is an example of these two events which will be matched on the `data.remind
 </LanguageSection>
 
 </LanguageSelector>
+
+## Timing of cancellation
+
+Cancellation is anchored to the moment a run is *scheduled*, not the moment its trigger was received: a cancellation event is only applied if it was received *after* the run was scheduled. A cancellation event that Inngest receives before the run is scheduled — for example, one sent immediately after the trigger while the run is still being queued — is ignored, and the function runs to completion.
+
+This window is usually milliseconds wide, but queueing or slow event persistence can widen it. Sending systems cannot observe when a run is scheduled, so a cancellation sent very shortly after its trigger can in rare cases land within this window and be skipped.
