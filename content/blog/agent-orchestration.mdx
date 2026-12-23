@@ -1,0 +1,227 @@
+---
+tags: ["AI & Agents", "Workflows & Orchestration", "Durable Execution", "Tutorials & Guides"]
+heading: "Agent Orchestration: How to Run Multi-Step AI Agents Reliably in Production"
+metaTitle: "Agent Orchestration: How to Run AI Agents in Production"
+subtitle: "Agent orchestration coordinates multi-step AI agents. Learn the four patterns, why agents break in production, and what the execution layer has to handle."
+showSubtitle: true
+image: /assets/blog/agent-orchestration/featured-image.jpg
+date: 2026-12-23
+author: Lauren Craigie
+category: engineering
+faq:
+  - question: "What is agent orchestration?"
+    answer: "Agent orchestration is the coordination of AI agents, their tools and their steps toward a single objective, under a layer that decides what runs when and what happens on failure. The term covers both an orchestrator agent, a model that routes work between specialists, and the orchestration layer, the code that runs, saves and retries each step. Production problems such as timeouts and lost progress require safeguards at the execution layer."
+  - question: "What is the difference between agent orchestration and workflow orchestration?"
+    answer: "Workflow orchestration runs steps your code decides in advance, while agent orchestration runs steps a model chooses during the run. An agent picks its tools and its number of iterations based on the task in front of it. Both require reliable execution, including independent step retries, preservation of completed step results and the ability to pause without tying up a worker."
+  - question: "What is the difference between an orchestrator agent and an orchestration layer?"
+    answer: "An orchestrator agent uses a model to decide which agent or tool should handle the next task, while the orchestration layer manages execution, saves results, retries failures and records a trace. The distinction tells you where to look when something breaks: incorrect routing is a reasoning problem, whereas losing completed work after a crash is an execution problem."
+  - question: "Do you need a framework to orchestrate AI agents?"
+    answer: "No. An agent is a loop of model calls and tool calls, and you can write that loop in ordinary code with any model SDK. You still need reliable execution, including step-level retries, saved results, non-blocking waits and tracing. Agent frameworks can simplify prompt management and tool definitions, but durable execution depends on the underlying execution layer."
+  - question: "When should you use multiple agents instead of one?"
+    answer: "Use multiple agents when tasks require different context, tools or permissions, or when independent tasks can run in parallel. Microsoft's architecture guidance recommends starting with a single agent, as multi-agent designs can increase the number of model calls and add coordination overhead. If all specialists would use the same model and tools, a single agent with a well-defined set of tools is easier to manage and debug."
+  - question: "How do you stop an agent from repeating work it has already completed?"
+    answer: "Run each model call and tool call as its own durable step, so a completed step's result is saved and returned on retry. When a later step fails, only that step retries, and the earlier model calls aren't made or paid for a second time. For tools with external side effects, such as payments or emails, also send an idempotency key to the external service, because a request can succeed before its result is saved."
+---
+
+Agent orchestration decides which model call, tool call or sub-agent runs next as an AI agent works toward one task. In production, agents also need to recover from failed API calls, preserve their progress across interruptions and avoid repeating actions they've already completed.
+
+This guide explains the four common agent orchestration patterns, the challenges of running agents in production and how to build a reliable execution layer.
+
+## What agent orchestration means
+
+Agent orchestration means coordinating AI agents, their tools and their individual steps toward one objective. The term covers two separate layers: an orchestrator agent that routes the work and an orchestration layer that runs it.
+
+| Aspect | Orchestrator agent | Orchestration layer |
+| --- | --- | --- |
+| What it is | A model, usually with a routing prompt | Code that runs the agent's loop |
+| What it does | Reads the task and picks the next specialist, such as a research, coding or billing agent | Runs each model call and tool call, saves each result, retries failures, pauses for people and records what happened |
+| How it fails | Routes to the wrong specialist, loops on one tool, or declares the task done too early | Times out, crashes between a tool call and its saved result, or retries a payment that already went through |
+| Where you see it | The supervisor at the top of an orchestration diagram | Your incident reports |
+
+*Table: How an orchestrator agent and an orchestration layer differ.*
+
+A tool-using agent runs an agent loop of model calls and tool calls, and the orchestration layer executes that loop. That layer is also called the execution layer, and it is what recovers a run from process failures, however well the orchestrator agent routes.
+
+## The four common agent orchestration patterns
+
+Four common agent orchestration patterns are sequential, routing (or handoff), parallel and manager-worker. [Microsoft's AI agent orchestration patterns guide](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns) covers a version of this set alongside group chat and a planner-led pattern it calls Magentic. You'll also see agent orchestration sorted by topology, as centralized, decentralized, hierarchical or federated.
+
+Sequential orchestration chains agents in a fixed order, and each agent takes the previous agent's output as its input. A drafting agent hands to a review agent, which hands to a formatting agent. It fits work with clear dependencies between stages. Sequential execution increases latency because each stage waits for the previous one to finish. Unless each stage's output is saved, a failure in the final stage can also waste the work completed in earlier stages.
+
+Routing, or handoff, directs a task to the specialist agent best suited to it. A classifier or the agent currently handling the task determines which specialist should take over. For example, a support agent might forward a payment question to a billing agent. This pattern works well when the appropriate specialist isn't known in advance. However, each handoff must preserve enough context for the next agent to continue without asking the user to repeat information.
+
+Parallel and manager-worker designs divide a task into multiple units of work that can run concurrently.
+
+These orchestration patterns describe how agents coordinate their work under normal conditions. In production, the execution layer must also handle failed steps and duplicate handoffs while preserving shared state across interruptions.
+
+## Fan-out in parallel and manager-worker designs
+
+In a fan-out architecture, a single task initiates multiple units of work, each requiring independent retries, failure handling and tracing. In a parallel design, several agents process the same input simultaneously, such as three reviewers scoring a draft, and a final step combines their results. In a manager-worker design, a lead agent divides a task and delegates the individual components to sub-agents with their own context and tools.
+
+If every branch runs inside one process, one failing worker can take the others down with it or force the whole task to restart. If each branch runs as its own durable unit, a failed sub-agent retries on its own while the rest keep their results, and the parent doesn't lose its progress.
+
+A parent agent can delegate work to a sub-agent in one of two ways, shown here with Inngest's step primitives:
+
+| Primitive | What the parent agent does | Use it when |
+| --- | --- | --- |
+| [`step.invoke()`](/docs/durable-execution/primitives/step-invoke?ref=blog-agent-orchestration) | Starts the sub-agent and waits for its result | The parent needs the answer to choose its next step |
+| [`step.sendEvent()`](/docs/durable-execution/primitives/step-sendevent?ref=blog-agent-orchestration) | Starts the sub-agent and continues right away | The task runs long and its result can be delivered later |
+
+*Table: Two ways a parent agent delegates to a sub-agent, and when each one fits.*
+
+Independent tool calls inside a single run can also execute in parallel as separate steps. When a run would pass the per-function step limit, [fan out](/docs/durable-execution/guides-and-advanced/patterns/fan-out?ref=blog-agent-orchestration) to more function runs.
+
+![Inngest Dev Server trace showing five index-shard steps running in parallel, followed by a single step that merges their results (Source: Inngest).](/assets/blog/agent-orchestration/04-fan-out-parallel-steps.png)
+
+Social media publishing is a clear fan-out case: one scheduled post goes to a separate publisher for each channel, each with its own retries and failure handling. [Ordinal](/customers/ordinal?ref=blog-agent-orchestration), which publishes for more than 1,000 enterprise customers with a two-person engineering team, sends one `post.scheduled` event that every channel's publisher listens for.
+
+Adding a network meant adding one more function that listens for the same event, and Ordinal went from 7 functions to 19 in one quarter without changing the scheduler.
+
+## Why agent orchestration breaks after the demo
+
+Unlike controlled demos, production environments require agents to handle provider failures, concurrent requests and interruptions without losing progress.
+
+Common failure scenarios include:
+
+- **Provider timeouts:** A model call that times out on iteration five ends the handler, and a retry restarts a single-process loop from iteration one.
+- **Race conditions:** Two messages a second apart start separate runs that compete to update one conversation's history and may both reply.
+- **Context and state limits:** Each tool result grows the context until the run fails on the model's context window or the platform's state limit.
+- **Repeated API calls:** A restarted run resends every earlier prompt if the previous responses haven't been saved.
+
+If an agent fails on its sixth tool call and restarts from the top, you pay for the first five model calls again. With a large context, those repeated calls can cost more than the step that failed.
+
+Long-running agents can encounter platform limits that short demos rarely reach. Under Inngest's [Durable Execution limits](/docs/durable-execution/limits?ref=blog-agent-orchestration), a function supports up to 1,000 steps, with a 4 MiB limit per step result and a 32 MiB limit on total run state. Each step can run for up to two hours, subject to your host's timeout.
+
+Storing full tool outputs in the agent's history can exhaust the state limit before reaching the step limit. To avoid this, have tools return a reference, such as an ID or URL, in place of the full document.
+
+## Preventing duplicate tool actions with idempotency
+
+A tool call that charges a card or writes to a database can succeed even if the process crashes before saving the result. Retrying the step may then perform the same action twice. Step-level retries alone cannot prevent this because the execution layer has no record of the successful API call.
+
+When a step retries, the model isn't consulted again because its earlier decision was already saved. The same tool runs with the same input. Deduplicating events upstream doesn't help because the duplicate is a second request from the same step.
+
+The fix is an [idempotency key](/docs/durable-execution/guides-and-advanced/idempotency?ref=blog-agent-orchestration) sent to the external service. Derive the key from the business operation, such as the order being refunded, and never from the retry attempt. Pass the same key on every request. [Stripe's idempotent requests](https://docs.stripe.com/api/idempotent_requests), for example, accept a key on requests that create or update objects, and a retry with the same key returns the saved response from the first request.
+
+```ts
+// Inside the agent loop, each tool call runs as its own step.
+// Assume `payments` is your payment provider's client.
+const refund = await step.run(`tool-${call.name}`, () =>
+  payments.refundInFull({
+    orderId: call.input.orderId,
+    // One full refund per order, so a retried step can't refund twice.
+    idempotencyKey: `refund-${call.input.orderId}`,
+  })
+);
+```
+
+If an order can have several partial refunds, the order ID alone isn't enough. Use an ID for each refund request instead, so a second valid refund isn't treated as a duplicate.
+
+Tools with external side effects need an idempotency key on every call, especially when an agent can spend money without human approval.
+
+## What the execution layer handles underneath an agent framework
+
+The execution layer runs each model and tool call as a step it can retry and resume, suspends waiting runs without holding a worker, and records every step. Agent frameworks generally leave these jobs to whatever runs underneath them.
+
+Frameworks give you abstractions for prompts, tools and handoffs, and the harness underneath them has to handle the following:
+
+- **Durable steps:** Each model call and tool call runs as its own durable step that retries independently, and completed steps return saved results on resume.
+- **Non-blocking waits:** An agent paused on [`step.waitForEvent()`](/docs/durable-execution/primitives/step-waitforevent?ref=blog-agent-orchestration) for a human approval, or on [`step.sleep()`](/docs/durable-execution/primitives/step-sleep?ref=blog-agent-orchestration), holds no worker or connection while it waits.
+- **Automatic tracing:** The execution layer saves each step's inputs and results, providing a record of the model's decisions without requiring additional logging.
+
+When a run resumes, it re-enters your function and replays saved results. To ensure the agent follows the same execution path after a crash, keep nondeterministic operations, such as generating timestamps or random IDs, inside steps.
+
+With Inngest, step primitives, [flow control](/docs/durable-execution/flow-control?ref=blog-agent-orchestration) and per-step tracing are calls inside the function that holds your durable agent loop, so there's no separate orchestration cluster to provision. Regardless of which model SDK you use, each model call appears as a named step in the run's trace.
+
+## Preventing resource starvation in multi-tenant systems
+
+In a multi-tenant product, one customer's agent runs can consume the available concurrency, delaying requests from other customers. This scheduling problem can be mistaken for model latency.
+
+For example, a customer might start a large import that triggers an agent for each record. Requests from other customers may then remain queued, increasing response times even when the model provider is performing normally.
+
+Each flow control setting handles work over its limit differently:
+
+| Control | What happens to excess work | Use it when |
+| --- | --- | --- |
+| [Concurrency](/docs/durable-execution/flow-control/concurrency?ref=blog-agent-orchestration) | Steps beyond the limit wait for a slot, and waiting runs don't hold one | You need to cap how much executes at once, per function or per key |
+| [Throttling](/docs/durable-execution/flow-control/throttling?ref=blog-agent-orchestration) | Runs beyond the start rate are queued and start as capacity frees up | Every event must produce a run, but a provider caps your request rate |
+| [Rate limiting](/docs/durable-execution/flow-control/rate-limiting?ref=blog-agent-orchestration) | Runs beyond the limit are skipped rather than queued | Excess work can be discarded, such as redundant webhook syncs |
+| [Debounce](/docs/durable-execution/flow-control/debounce?ref=blog-agent-orchestration) | A burst of events for one key starts one run, using the latest event | Users edit repeatedly and only the final state counts |
+| [Singleton](/docs/durable-execution/flow-control/singleton?ref=blog-agent-orchestration) | One run stays active per key, and a new event either skips or replaces it | Two runs for the same key would duplicate or overwrite work |
+
+*Table: Five flow control settings and what each one does with work above its limit.*
+
+![Inngest function configuration showing concurrency and throttle settings, each keyed by store ID so every store gets its own limits (Source: Inngest).](/assets/blog/agent-orchestration/05-flow-control-config.png)
+
+Concurrency and throttling limits accept a key expression, allowing you to configure separate limits for each tenant using a stable tenant ID. Ordinal applied this approach to analytics, splitting a nightly job into separate runs per account and using throttling to stay within LinkedIn and Meta API limits.
+
+Per-key limits are part of the standard configuration. Enterprise customers can also request key-queue scheduling to reduce queue blocking between keys.
+
+The order in which Inngest applies these controls determines how they interact:
+
+- Rate limiting applies before a run is scheduled.
+- Debounce and singleton apply during scheduling.
+- Concurrency and throttling apply during execution.
+
+An event skipped by rate limiting never reaches the subsequent controls.
+
+A standard job queue typically processes work in arrival order, with no limits per tenant, so one tenant's backlog delays everyone behind it. For agent workloads, that's where a plain queue stops being enough.
+
+## Defining an agent directly on the execution layer
+
+Inngest Agents, an Inngest Labs project, defines an agent as a durable function built from a model, a system prompt and a set of tools, with every model call and tool call running as its own step.
+
+Inngest Labs projects are early and move quickly, and the API can change between releases. The definition below answers support tickets, and `agents` comes from `createAgents()` in the experimental agents package:
+
+```ts
+// `claude`, both trigger events and both tools are defined elsewhere in your app.
+export const support = agents.agent({
+  id: "support",
+  triggers: [ticketOpened, ticketReplied],
+  thread: (event) => event.data.ticket,
+  model: claude,
+  system: "You answer customer questions about orders. Send each answer with sendReply.",
+  tools: { lookupOrder, sendReply },
+});
+```
+
+Threads and inboxes address the case where two messages for one conversation arrive a second apart. Each conversation gets its own thread, named by a function of your event, such as `(event) => event.data.ticket`.
+
+When a message arrives while a run is already working on that thread, it lands in the run's inbox and reaches the model on its next call, instead of starting a second run. A follow-up that arrives days later on the same ticket joins the same thread, so the model sees the whole conversation.
+
+Agent teams cover the manager-worker pattern on the same primitives. A run can start other agents and message them while they work. When the model starts an agent, the run doesn't stay open for the result. The result arrives as a message, and the thread starts a new run to handle it. Each of those agents keeps its own retries and trace. The [Inngest Agents overview](/docs/labs/agents/overview?ref=blog-agent-orchestration) has complete examples, including a lead agent that hands work to specialists.
+
+## Preparing AI agents for production
+
+You can now name the orchestration pattern your agents follow, the production failures it exposes, and which of those failures the execution layer absorbs so the model doesn't have to.
+
+Each execution failure has its own fix outside the prompt: durable steps help agents recover from timeouts, while singleton runs or per-thread inboxes prevent conflicting runs for the same conversation. Idempotency keys protect against duplicate tool actions, and per-tenant flow control helps prevent resource starvation.
+
+Following [Anthropic's guidance on building effective agents](https://www.anthropic.com/research/building-effective-agents), start with a single agent and add agents only when the work splits into parts that need their own context, tools or permissions. In time, you may need to revisit your agent architecture. An execution layer that already handles retries, waits and tracing lets you make these changes without rebuilding them.
+
+Whether you're building durable agents from scratch or migrating existing background agents, start by running one agent loop and inspecting its trace. [Sign up for Inngest](/sign-up?ref=blog-agent-orchestration) and run your agent loop with every model call, tool call and retry recorded as its own step.
+
+## Frequently asked questions about agent orchestration
+
+### What is agent orchestration?
+
+Agent orchestration is the coordination of AI agents, their tools and their steps toward a single objective, under a layer that decides what runs when and what happens on failure. The term covers both an orchestrator agent, a model that routes work between specialists, and the orchestration layer, the code that runs, saves and retries each step. Production problems such as timeouts and lost progress require safeguards at the execution layer.
+
+### What is the difference between agent orchestration and workflow orchestration?
+
+[Workflow orchestration](/blog/what-is-workflow-orchestration?ref=blog-agent-orchestration) runs steps your code decides in advance, while agent orchestration runs steps a model chooses during the run. An agent picks its tools and its number of iterations based on the task in front of it. Both require reliable execution, including independent step retries, preservation of completed step results and the ability to pause without tying up a worker.
+
+### What is the difference between an orchestrator agent and an orchestration layer?
+
+An orchestrator agent uses a model to decide which agent or tool should handle the next task, while the orchestration layer manages execution, saves results, retries failures and records a trace. The distinction tells you where to look when something breaks: incorrect routing is a reasoning problem, whereas losing completed work after a crash is an execution problem.
+
+### Do you need a framework to orchestrate AI agents?
+
+No. An agent is a loop of model calls and tool calls, and you can write that loop in ordinary code with any model SDK. You still need reliable execution, including step-level retries, saved results, non-blocking waits and tracing. Agent frameworks can simplify prompt management and tool definitions, but durable execution depends on the underlying execution layer.
+
+### When should you use multiple agents instead of one?
+
+Use multiple agents when tasks require different context, tools or permissions, or when independent tasks can run in parallel. [Microsoft's architecture guidance](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns) recommends starting with a single agent, as multi-agent designs can increase the number of model calls and add coordination overhead. If all specialists would use the same model and tools, a single agent with a well-defined set of tools is easier to manage and debug.
+
+### How do you stop an agent from repeating work it has already completed?
+
+Run each model call and tool call as its own durable step, so a completed step's result is saved and returned on retry. When a later step fails, only that step retries, and the earlier model calls aren't made or paid for a second time. For tools with external side effects, such as payments or emails, also send an idempotency key to the external service, because a request can succeed before its result is saved.

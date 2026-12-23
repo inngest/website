@@ -20,7 +20,7 @@ The trends of sub-agents has shifted from specialized to generic, but regardless
 
 As I developed [a general purpose agent](https://github.com/inngest/utah) that runs anywhere, I naturally reached for sub-agents to solve some key problems, but ran into some limitations with the standard pattern for agents: the synchronous sub-agent.
 
-When orchestrating sub-agents, there are three key patterns to get in place. Here's what they are, when to use them, and ideas on how to implement them.
+[When orchestrating sub-agents](/blog/agent-orchestration?ref=blog-three-patterns-you-need-for-agentic-systems), there are three key patterns to get in place. Here's what they are, when to use them, and ideas on how to implement them.
 
 ---
 
