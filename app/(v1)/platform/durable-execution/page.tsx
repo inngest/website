@@ -12,9 +12,9 @@ import {
 // in the SSR HTML so the pattern paints on the first frame.
 const DE_DOTS_JSON = JSON.stringify(deDotsData);
 
-const title = "Durable Execution Platform for Reliable Workflows";
+const title = "What Is Durable Execution? Definition and Guide";
 const description =
-  "Durable execution keeps functions running through failures, retries, and restarts. Add step.run, step.sleep, and waitForEvent to any code. No extra workers required.";
+  "Durable execution is background work that survives failure. How steps, state, and retries work, what it costs your code, and when a queue is enough.";
 
 const structuredData = schemaGraph(
   pageSchemas({

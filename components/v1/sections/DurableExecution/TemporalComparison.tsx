@@ -10,7 +10,7 @@ import { reveals } from "@/utils/v1/reveals";
 
 /**
  * Capability comparison: traditional queues vs Temporal vs Inngest.
- * Placed directly under the problem section on /platform/durable-execution.
+ * Placed after the product sections on /platform/durable-execution.
  * Table chrome mirrors BackgroundJobs/QueueComparison.
  *
  * Check balance (fair, not all-or-nothing):
@@ -64,7 +64,10 @@ const ROWS: ComparisonRow[] = [
   {
     capability: "Any language / runtime",
     queues: { check: true, text: "Whatever talks to the queue" },
-    temporal: { check: true, text: "Go, Java, TS, Python — Go strongest" },
+    temporal: {
+      check: true,
+      text: "Go, Java, TS, Python, .NET, PHP, Ruby, Rust",
+    },
     inngest: { check: true, text: "TS, Python, Go — any HTTP runtime" },
   },
   {
@@ -103,7 +106,13 @@ const ROWS: ComparisonRow[] = [
 ];
 
 const CheckIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M5 12.5 L 10 17 L 19 7"
       stroke="rgb(var(--color-v1-green-200))"
@@ -115,7 +124,13 @@ const CheckIcon = () => (
 );
 
 const CrossIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M7 7 17 17 M17 7 7 17"
       stroke="rgb(var(--color-v1-carbon-300))"
@@ -128,18 +143,15 @@ const CrossIcon = () => (
 
 export default function TemporalComparison() {
   return (
-    <Section aria-labelledby="de-temporal-comparison-heading" className="relative">
+    <Section
+      aria-labelledby="de-temporal-comparison-heading"
+      className="relative"
+    >
       <SectionHeader
         id="de-temporal-comparison-heading"
         eyebrow="Compare"
-        title={
-          <>
-            What is durable execution—
-            <br className="hidden lg:inline" />
-            {" and how does Inngest compare?"}
-          </>
-        }
-        body="Durable execution keeps long-running workflows reliable with automatic retries and checkpoints when steps fail. Temporal gets you there if you can absorb the worker fleet and platform setup; traditional queues don't. Inngest delivers the same durability guarantees from the code you already run — no workers, no cluster, no separate orchestration fleet."
+        title="What is durable execution, and how does it compare to queues and Temporal?"
+        body="Durable execution is background work that survives failure: Inngest saves each completed step's result, so a retry resumes from the step that failed instead of starting over."
         bodyClassName="max-w-[760px]"
         actions={
           <div className="flex flex-wrap gap-6">
@@ -149,7 +161,10 @@ export default function TemporalComparison() {
             >
               Compare to Temporal →
             </ButtonLink>
-            <ButtonLink href="/sign-up?ref=durable-execution-compare" variant="secondary">
+            <ButtonLink
+              href="/sign-up?ref=durable-execution-compare"
+              variant="secondary"
+            >
               Start building free
             </ButtonLink>
           </div>
@@ -218,15 +233,15 @@ function HeaderCell({
       className={cn(
         "flex h-[52px] items-center px-4 lg:px-6",
         highlight &&
-          "border-x border-solid border-v1-accent-green/25 bg-v1-accent-green/[0.06]",
+          "border-x border-solid border-v1-accent-green/25 bg-v1-accent-green/[0.06]"
       )}
       style={{ columnGap: iconGap }}
     >
       {icon}
       <span
         className={cn(
-          "font-v1Mono text-[12px] uppercase leading-[14px] whitespace-nowrap lg:text-[16px] lg:leading-[18px]",
-          highlight && "font-medium",
+          "whitespace-nowrap font-v1Mono text-[12px] uppercase leading-[14px] lg:text-[16px] lg:leading-[18px]",
+          highlight && "font-medium"
         )}
         style={{
           color:
@@ -243,7 +258,10 @@ function HeaderCell({
 
 function CapabilityCell({ children }: { children: React.ReactNode }) {
   return (
-    <div role="cell" className="flex min-h-[52px] items-center px-4 py-3 lg:px-6">
+    <div
+      role="cell"
+      className="flex min-h-[52px] items-center px-4 py-3 lg:px-6"
+    >
       <span className="font-v1Body text-[13px] leading-[18px] text-v1-frost lg:text-[15px] lg:leading-[22px]">
         {children}
       </span>
@@ -268,7 +286,7 @@ function FeatureCell({
       className={cn(
         "flex min-h-[52px] items-center gap-1 px-4 py-3 lg:gap-[10px] lg:px-6",
         highlight &&
-          "border-x border-solid border-v1-accent-green/25 bg-v1-accent-green/[0.06]",
+          "border-x border-solid border-v1-accent-green/25 bg-v1-accent-green/[0.06]"
       )}
     >
       {check && <CheckIcon />}
@@ -277,7 +295,7 @@ function FeatureCell({
         <span
           className={cn(
             "font-v1Body text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px]",
-            highlight && "font-medium",
+            highlight && "font-medium"
           )}
           style={{
             color: muted

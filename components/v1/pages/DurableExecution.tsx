@@ -17,13 +17,13 @@ export default function DurableExecution() {
     <PageShell>
       <Hero />
       <Problems />
-      <TemporalComparison />
       <Primitives />
       <ControlFlow />
       <Observability />
       <AnyCode />
       <Frictionless />
       <LocalFirst />
+      <TemporalComparison />
       <CaseStudies />
       <DeveloperQuotes />
       <FinalCTA />

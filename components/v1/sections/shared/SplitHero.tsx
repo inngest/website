@@ -143,6 +143,8 @@ export interface SplitHeroProps {
   /** Pass `null` to hide the docs button (no public docs yet). */
   docsHref?: string | null;
   signupHref?: string;
+  /** Desktop min-height for the hero shell. Defaults to the shared 799px lockup. */
+  desktopMinHeightClassName?: string;
 }
 
 /**
@@ -215,6 +217,7 @@ export default function SplitHero({
   palette = "salmon",
   docsHref = DOCS_URL,
   signupHref = SIGNUP_URL,
+  desktopMinHeightClassName,
 }: SplitHeroProps) {
   const pal = PALETTE[palette];
   const { ref, progress } = useHeroScroll();
@@ -254,7 +257,10 @@ export default function SplitHero({
       ref={ref}
       aria-labelledby={headlineId}
       onPointerMove={handleHeroPointerMove}
-      className="relative w-full overflow-hidden bg-v1-canvasBase lg:min-h-[799px]"
+      className={cn(
+        "relative w-full overflow-hidden bg-v1-canvasBase",
+        desktopMinHeightClassName ?? "lg:min-h-[799px]"
+      )}
     >
       {/* Coloured panel + grain overlay — left 2/3 (full-width mobile).
           Cursor-spotlight overlay sits on top of the grain; the
@@ -320,7 +326,14 @@ export default function SplitHero({
           columns only applies at lg+. The full text comes from
           `srHeadline` so the mobile render and SR text stay in sync
           automatically. */}
-      <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 gap-x-4 gap-y-[30px] px-6 pb-8 pt-[87px] sm:px-9 lg:h-[799px] lg:grid-cols-3 lg:gap-y-0 lg:py-0 min-[1500px]:max-w-[95%] min-[1900px]:max-w-[80%]">
+      <div
+        className={cn(
+          "relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 gap-x-4 gap-y-[30px] px-6 pb-8 pt-[87px] sm:px-9 lg:grid-cols-3 lg:gap-y-0 lg:py-0 min-[1500px]:max-w-[95%] min-[1900px]:max-w-[80%]",
+          desktopMinHeightClassName
+            ? cn(desktopMinHeightClassName, "lg:h-auto lg:pb-12")
+            : "lg:h-[799px]"
+        )}
+      >
         {/* Mobile single-block headline. Hidden at lg+ where the split
             versions take over. The breadcrumb, when present, sits above
             it with the same 24px gap as the desktop left column. */}

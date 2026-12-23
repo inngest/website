@@ -41,7 +41,7 @@ export default function Problems() {
         eyebrow="The problem"
         title={
           <>
-            <span className="block">Your workflows will fail.</span>
+            <span className="block">Your background jobs will fail.</span>
             <span className="block">Then what?</span>
           </>
         }
@@ -58,13 +58,7 @@ export default function Problems() {
   );
 }
 
-function OutcomeCard({
-  item,
-  index: i,
-}: {
-  item: Outcome;
-  index: number;
-}) {
+function OutcomeCard({ item, index: i }: { item: Outcome; index: number }) {
   const Glyph = LIFECYCLE_GLYPHS[item.id];
   return (
     <motion.li
@@ -78,7 +72,7 @@ function OutcomeCard({
       <div
         className={cn(
           "flex h-[97px] flex-col items-center justify-center gap-2 border border-v1-frost px-3 pb-4 pt-3 text-center uppercase",
-          i > 0 && "lg:-ml-px",
+          i > 0 && "lg:-ml-px"
         )}
       >
         <span className="text-v1-label-md text-v1-frost">{item.label}</span>
