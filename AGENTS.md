@@ -117,13 +117,13 @@ See `snippets/CLAUDE.md` for full snippet documentation including validation com
 - `date` (string) - Publication date in ISO8601 format (e.g., `2024-09-25`)
 - `category` (string) - One of: `"product-updates"`, `"company-news"`, or `"engineering"`
 - `author` (string | string[]) - Author name(s)
+- `tags` (string[]) - One or more topics. They drive the Topics filter on `/blog` and the RSS categories. Pick from: `"AI & Agents"`, `"Background Jobs & Scheduling"`, `"Company & Product News"`, `"Durable Execution"`, `"Engineering"`, `"Incidents & Security"`, `"Integrations & Partners"`, `"Next.js & Frameworks"`, `"Observability & Debugging"`, `"Queues & Flow Control"`, `"Realtime"`, `"SDKs & Languages"`, `"Tutorials & Guides"`, `"Workflows & Orchestration"`. Add a new topic here only if none fits.
 
 **Optional fields:**
 
 - `showSubtitle` (boolean) - Display subtitle (default: false)
 - `imageCredits` (string) - Image attribution
 - `dateUpdated` (string) - Last updated date (ISO8601). Add/update this when refreshing content.
-- `tags` (string[], optional) - DO NOT USE TAGS.
 - `canonical_url` (string) - Canonical URL for cross-posted content
 - `primaryCTA` (string) - `"sales"`, `"docs"`, or `"signUp"`. Only use for sales-oriented posts.
 - `floatingCTA` (boolean) - Show floating CTA button for sales-oriented posts.
