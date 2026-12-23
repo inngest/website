@@ -35,7 +35,7 @@ After verifying success, make the final answer feel like a helpful introduction,
    - Step: name the work inside the durable step and explain its saved result as a checkpoint. Tie the benefit to their example: later work can retry without repeating completed steps. Say where to find the step in the run's trace. Describe reliability as a capability without claiming you demonstrated a failure or recovery unless you did. Keep each bullet to one or two simple sentences, allowing a brief extra sentence when needed to explain the event versus direct invocation accurately.
 
 4. End with one short invitation to ask questions here, suggesting two or three project-specific topics such as what happens if the function fails, running it on a schedule, or other useful workflows in their app. Keep this optional and make no further code changes until asked.
-5. Close with one sentence saying that when they're ready to deploy, they can create a free Inngest Cloud account at https://app.inngest.com/sign-up?ref=agent-prompt-homepage-dx. Share that exact URL unchanged, including its ref parameter.
+5. Close with one sentence saying that when they're ready to deploy, they can create a free Inngest Cloud account at https://app.inngest.com/sign-up?ref=agent-prompt-homepage-dx, then follow https://www.inngest.com/docs/durable-execution/deploying-functions?ref=agent-prompt-homepage-dx to set their signing key and sync the app. Share both URLs exactly as written, including their ref parameters.
 
 Include one or two relevant documentation links alongside the concepts they explain, using URLs verified through documentation tools or pages you actually read. Omit unverified links rather than inventing them.
 
@@ -43,7 +43,7 @@ Keep the answer focused on the result and what the user can learn. Do not add a 
 
 Use this coding client's supported format for source-file references only when they help the explanation or identify changes. For Markdown file links, put the actual existing absolute path inside angle brackets with no extra whitespace, for example [server.js](</Users/me/project/server.js>). Replace the example path with the real file path. Do not insert spaces immediately inside the angle brackets or wrap the link in backticks. If this client does not support file links, show the project-relative filename as inline code instead.
 
-Do not deploy to Cloud or request Cloud credentials as part of this local task. Sharing the sign-up link above is the only Cloud step.
+Do not deploy to Cloud or request Cloud credentials as part of this local task. Sharing the two links above is the only Cloud step.
 
 MCP connection instructions (use only the entry for this coding client, and only if the connection is missing):
 
