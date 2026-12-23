@@ -1,0 +1,160 @@
+---
+tags: ["Workflows & Orchestration", "Durable Execution", "Tutorials & Guides"]
+heading: "The Saga Pattern Explained: Rolling Back Multi-Step Workflows When a Step Fails"
+metaTitle: "The Saga Pattern: Undo Multi-Step Work When a Step Fails"
+subtitle: "What the saga pattern is, when a database transaction is the better choice, how compensations differ from a rollback, and what to do when one fails."
+showSubtitle: true
+image: /assets/blog/saga-pattern/featured-image.png
+date: 2026-12-23
+author: Inngest
+category: engineering
+searchOnly: true
+faq:
+  - question: "What is the saga pattern in microservices?"
+    answer: "The saga pattern in microservices coordinates an operation that spans several services by running it as a sequence of local transactions, one per service. Each transaction has a compensating transaction that undoes it if a later step fails. The pattern replaces a distributed transaction, which most service boundaries can't support. The trade-off is that data is temporarily inconsistent while a saga is running or compensating."
+  - question: "What is the difference between the saga pattern and two-phase commit?"
+    answer: "Two-phase commit locks every participant until a coordinator tells them all to commit, which gives atomicity at the cost of blocking and availability. A saga commits each step immediately and undoes completed steps with compensating transactions if a later one fails. Two-phase commit needs every participant to support it, while a saga works across services, databases and third-party APIs that don't."
+  - question: "Should I use saga orchestration or choreography?"
+    answer: "Use orchestration when a saga has conditional branches, waits, human approvals or an undo sequence that has to happen in order, because one coordinator holds the saga's state. Use choreography when a saga has few participants and each step reacts to the previous step's event. Choreography avoids a coordinator, but it spreads the saga's state across services, which makes a stalled saga harder to trace."
+  - question: "What happens if a compensating transaction fails?"
+    answer: "A failed compensating transaction leaves the saga between states, such as an order cancelled while the charge still stands. Making each compensation idempotent lets it retry until it succeeds without repeating its effect. When retries run out because a downstream service stays unavailable, the saga needs an alert and a manual reconciliation path so a person can complete the reversal, plus a way to rerun the compensation once the service is back."
+  - question: "Do I need a workflow engine to implement the saga pattern?"
+    answer: "No. You can build your own orchestrator with a state store and retry logic, or let services react to each other's events. A workflow engine or durable execution platform removes that infrastructure by recording each step's state for you, so compensations become ordinary steps that retry. The trade-off is adopting the engine instead of building and operating the state machine."
+  - question: "Is the saga pattern only for microservices?"
+    answer: "The saga pattern isn't only for microservices. It started in 1987 as a way to break up long-lived database transactions, long before microservices. It applies anywhere one operation writes to more than one system that can't share a transaction, including a monolith that calls a payment provider, a shipping API and its own database in the same flow."
+---
+
+When a multi-step operation fails partway through, the steps that already committed in other services keep their changes: the card is charged and the inventory is reserved, but the shipment never goes out. The saga pattern gives each of those steps an undo, so a failed operation ends in a known state instead of a half-finished one.
+
+This guide covers what the saga pattern is, when a plain database transaction is the better choice, how to design the undo steps, and what it takes to run a saga in production.
+
+## The saga pattern pairs each step with an undo
+
+The saga pattern breaks a multi-step operation into a sequence of local transactions, each committed on its own, and pairs every step with a compensating transaction that undoes its effect if a later step fails. Hector Garcia-Molina and Kenneth Salem introduced the idea in their 1987 paper Sagas, written for long-lived database transactions.
+
+In an order flow, the order service reserves inventory, the payment service charges the card, and the shipping service creates the shipment. Each step commits in its own service, with no single transaction around all three. If the shipping call fails after the charge succeeds, the saga runs the compensations for the completed steps: the payment service refunds the charge and the order service releases the reservation. The order ends cancelled, with the money returned and the stock back on sale.
+
+Compensations usually run in the reverse order of the forward steps, so each undo happens while the steps before it are still in place. The shipment step needs no compensation in this case, because it never committed anything.
+
+## Why a single database transaction can't span your services
+
+A database transaction makes a change all or nothing, but only inside one datastore. Once an operation writes to databases owned by different services, no single transaction covers it, and a saga takes over the job of undoing completed steps.
+
+Two-phase commit (2PC) can stretch a transaction across that boundary, but it rarely fits between services. Every participant holds its locks while it waits on a coordinator, so one slow or crashed coordinator blocks all of them. Many NoSQL stores and third-party APIs, including payment and banking providers such as Stripe and Plaid, don't support 2PC either.
+
+When the whole operation lives in one database, use a transaction. Use a saga when the operation crosses a service or datastore boundary.
+
+The trade-off is a window of inconsistency. A saga reaches a correct final state eventually, but while it runs or compensates, other requests can read in-between data, such as a recorded charge for an order that's about to be refunded. [Microsoft's saga guidance](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) lists the problems this causes, including lost updates and dirty reads.
+
+## How to choose between saga orchestration and choreography
+
+Every saga needs something that decides which step runs next and which compensations to run after a failure, and there are two ways to set that up. In orchestration, one coordinator sends a command to each service in turn and decides what runs next based on the result. In choreography, there's no coordinator: each service listens for the previous step's event, does its own work and publishes an event for the next service.
+
+A workable rule for choosing between the two:
+
+- Choreography suits a saga with a small number of participants, high throughput and loosely coupled services, where each step reacts independently.
+- Orchestration suits a saga with conditional branches, waits on external events, human approval steps, or compensations that must run in a specific order.
+
+The two approaches differ most when a saga stops halfway. An orchestrator holds the saga's state in one place, so you can ask it which step an order reached and why it stopped. In choreography, that state is spread across every service's logs, and you rebuild what happened by matching events from several services.
+
+Choreography usually runs on a message queue, which records that each event was delivered but not where the order stands. That gap is one reason [queues are no longer the right abstraction for multi-step work](/blog/when-a-queue-isnt-enough?ref=blog-saga-pattern).
+
+## How to design compensating transactions
+
+A compensating transaction undoes the effect of an earlier step after a later step fails, and designing compensations is most of the work in a saga. Unlike a database rollback, a compensation can't erase the original change, because customers and other systems may already have seen it. A refund leaves both the charge and the refund on the customer's statement, so each compensation has to work as a business action of its own.
+
+Microsoft's saga guidance describes three types of saga step, and sorting your steps into them shows where an undo is possible:
+
+- Compensable steps can be undone by a later action, such as releasing a reservation or refunding a charge.
+- The pivot step is the point of no return, and once it succeeds the saga stops compensating and has to finish the remaining steps.
+- Retryable steps come after the pivot and can't be undone, such as sending an email, so each must be idempotent and retry until it succeeds.
+
+A compensation can fail too: if the refund call times out, the saga is left between states, with the order cancelled and the money still taken. Compensations have to be [idempotent](/docs/durable-execution/guides-and-advanced/idempotency?ref=blog-saga-pattern) so they can retry safely, with a key taken from the business operation, such as the order ID, rather than from the retry attempt.
+
+Some compensations will still exhaust their retries because a downstream service stays down. For those, you need an alert, a manual reconciliation path for a person to finish the undo, and a way to [replay the failed runs](/docs/platform-and-operations/rerun-a-run?ref=blog-saga-pattern) once the service recovers.
+
+## What a saga needs to run in production: state, retries and visibility
+
+Beyond its steps and compensations, a saga in production needs durable state for every step, so a crash doesn't lose track of which steps completed and which compensations are owed. Each step also needs its own retries with backoff, or a timeout on step three fails the whole saga or restarts it from step one. Idempotency keys stop a retried charge from charging twice, and a queryable record of each run shows where a given order stopped.
+
+One way to build this yourself is a hand-written orchestrator class with Redis as its state store. That design works, and it's also infrastructure you now own. You operate the Redis instance, write the recovery logic for an orchestrator that crashes between steps, and build the dashboard that tells you where a given order stopped. Adding a durable queue under the orchestrator doesn't solve crash recovery, because the queue keeps the message while the worker's progress is still lost.
+
+[Durable execution](/blog/what-is-workflow-orchestration?ref=blog-saga-pattern) handles this at the step level. When every step checkpoints its result before the next one runs, the run history is the saga log, and a compensation is one more step that retries like the others. On Inngest, each step retries on its own, four times by default with backoff and jitter, and a completed step returns its saved result instead of running again. A durable workflow engine stores that state for you, which is the part a hand-rolled orchestrator leaves you to build.
+
+![Inngest Dev Server run detail showing a step that failed twice with a 503 error and succeeded on its third attempt, with the run completing successfully (Source: Inngest).](/assets/blog/saga-pattern/01-run-detail-retry.png)
+
+## Writing a saga as ordinary code with durable steps
+
+With durable steps, a saga is ordinary application code. Each action and each compensation runs as a step, and a try/catch runs the compensation when a step fails. This TypeScript example from the [Inngest rollbacks guide](/docs/durable-execution/guides-and-advanced/error-handling/rollbacks?ref=blog-saga-pattern) reserves inventory, tries to charge the order, and releases the reservation if the charge still fails after its retries. `reserveInventory`, `chargeOrder` and `releaseInventory` stand in for your own integrations.
+
+```ts
+export const fulfillOrder = inngest.createFunction(
+  {
+    id: "fulfill-order",
+    triggers: { event: "shop/order.placed" },
+  },
+  async ({ event, step }) => {
+    const orderId = event.data.orderId;
+    const reservationId = await step.run("reserve-inventory", () =>
+      reserveInventory(orderId)
+    );
+
+    try {
+      await step.run("charge-order", () => chargeOrder(orderId));
+    } catch (error) {
+      await step.run("release-inventory", () =>
+        releaseInventory(reservationId)
+      );
+      throw error;
+    }
+  }
+);
+```
+
+The code demonstrates three behaviors:
+
+- The reservation step saves its result, so retrying the charge doesn't reserve stock a second time.
+- Inngest retries the charge before the catch block runs, and the release step is durable as well, so a failed compensation retries too.
+- Rethrowing the error after compensating marks the run as failed, while returning instead would let the function continue.
+
+The charge needs an idempotency key taken from the order, because a charge can succeed before Inngest records the step's result. A retry would then call the payment provider a second time. A longer saga follows the same shape, with a compensation for each completed step that needs one, run in reverse order inside the catch.
+
+## Where to start on your first saga
+
+To build your first saga, work through these steps in order:
+
+1. Confirm the boundary is real, because a flow that writes to one database is simpler and safer as a transaction.
+2. Map each forward step to its compensation, and write down what the compensation does in business terms.
+3. Find the pivot, and put steps that can't be undone, such as sending emails, after it.
+4. Make every step and every compensation idempotent, keyed on the business operation.
+5. Decide which parts you won't build, whether that's the state store, the retry logic, or the view that shows where a run stopped.
+
+If you'd rather not build the state store, retry logic and run view yourself, a durable execution platform provides them. Inngest records every step as it runs, so the saga's state and its trace come from the same place, and a failed compensation shows up as a step with its error and its retries. A plain queue can't show which compensation a given order is waiting on, which is one sign that a queue isn't enough for saga work.
+
+If you'd rather write the compensating step than the orchestrator that calls it, you can [start building on Inngest for free](/sign-up?ref=blog-saga-pattern).
+
+## Frequently asked questions about the saga pattern
+
+### What is the saga pattern in microservices?
+
+The saga pattern in microservices coordinates an operation that spans several services by running it as a sequence of local transactions, one per service. Each transaction has a compensating transaction that undoes it if a later step fails. The pattern replaces a distributed transaction, which most service boundaries can't support. The trade-off is that data is temporarily inconsistent while a saga is running or compensating.
+
+### What is the difference between the saga pattern and two-phase commit?
+
+Two-phase commit locks every participant until a coordinator tells them all to commit, which gives atomicity at the cost of blocking and availability. A saga commits each step immediately and undoes completed steps with compensating transactions if a later one fails. Two-phase commit needs every participant to support it, while a saga works across services, databases and third-party APIs that don't.
+
+### Should I use saga orchestration or choreography?
+
+Use orchestration when a saga has conditional branches, waits, human approvals or an undo sequence that has to happen in order, because one coordinator holds the saga's state. Use choreography when a saga has few participants and each step reacts to the previous step's event. Choreography avoids a coordinator, but it spreads the saga's state across services, which makes a stalled saga harder to trace.
+
+### What happens if a compensating transaction fails?
+
+A failed compensating transaction leaves the saga between states, such as an order cancelled while the charge still stands. Making each compensation idempotent lets it retry until it succeeds without repeating its effect. When retries run out because a downstream service stays unavailable, the saga needs an alert and a manual reconciliation path so a person can complete the reversal, plus a way to rerun the compensation once the service is back.
+
+### Do I need a workflow engine to implement the saga pattern?
+
+No. You can build your own orchestrator with a state store and retry logic, or let services react to each other's events. A workflow engine or durable execution platform removes that infrastructure by recording each step's state for you, so compensations become ordinary steps that retry. The trade-off is adopting the engine instead of building and operating the state machine.
+
+### Is the saga pattern only for microservices?
+
+The saga pattern isn't only for microservices. It started in 1987 as a way to break up long-lived database transactions, long before microservices. It applies anywhere one operation writes to more than one system that can't share a transaction, including a monolith that calls a payment provider, a shipping API and its own database in the same flow.
