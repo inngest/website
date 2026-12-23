@@ -513,6 +513,7 @@ export const coolDown = tool.group({
 | An MCP server | Its tools, as `<key>_<tool>`. | The same. |
 
 - A plain function's input type is `Parameters<F>[0]` and its output `Awaited<ReturnType<F>>`. A function or reference takes the data of its trigger and returns its return.
+- An Inngest function gives the model its own `description` option, in the tool list and in what `runCode` says its code can call. The model reads it to decide when to call the function, so write it for the model. A function without one, or a function reference, gives only its name and input.
 - A server's tool names can't be listed by the types: the name type is `` `${key}_${string}` ``, the input is `Record<string, unknown>` and the output is `unknown`.
 - A listed sandbox's tools arrive without wiring. The discovery and agent tools arrive when the agent turns on `discovery`.
 
