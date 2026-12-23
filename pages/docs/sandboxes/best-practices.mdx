@@ -56,7 +56,7 @@ Use external storage for any file that must survive independently of one Sandbox
 
 ## Size the work to beta limits
 
-Your plan sets how long a Sandbox can run, up to 24 hours, and each Resume starts a new runtime window. The current beta accepts 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU. Sandboxes start from the default image unless you choose a published one with [`image.custom()`](/docs/sandboxes/features/base-images#choose-an-image), such as a [custom image](/docs/sandboxes/features/custom-images) you build. Disk sizes, resizing, and a configurable TTL are not available through this beta API. A valid size can still fail when the account lacks access or capacity is unavailable. Beta limits can change.
+Your plan sets how long a Sandbox can run, up to 24 hours, and each Resume starts a new runtime window. The current beta accepts 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU. Omitting the size gives the largest default your plan allows: 2 vCPU / 2048 MiB on paid plans and 1 vCPU / 1024 MiB for free accounts that have Sandbox access. Your plan caps the size; see [limits](/docs/sandboxes/limits). Sandboxes start from the default image unless you choose a published one with [`image.custom()`](/docs/sandboxes/features/base-images#choose-an-image), such as a [custom image](/docs/sandboxes/features/custom-images) you build. Disk sizes, resizing, and a configurable TTL are not available through this beta API. A valid size can still fail when the account lacks access or capacity is unavailable. Beta limits can change.
 
 ## Protect credentials and access
 

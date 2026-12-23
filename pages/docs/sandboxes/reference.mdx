@@ -13,7 +13,7 @@ export const description = "Inngest Sandboxes API reference: current beta calls 
 - Use a trusted server-side Node.js 20+ runtime with the standard Fetch API and `inngest@4.21.1` or newer. Version 4.21.1 includes fixes for snapshot and list response validation required by these guides.
 - Use an Inngest Cloud account on Pro or above and set `INNGEST_SIGNING_KEY`. A `403 access_denied` response means the account's plan does not include Sandboxes; [upgrade your plan](https://app.inngest.com/billing/plans).
 - Keep the signing key and Sandbox client out of browser code.
-- New Sandboxes use the default image unless you [choose another](/docs/sandboxes/features/base-images#choose-an-image). Fresh Sandboxes accept 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU (for example `2 / 2048`, `2 / 4096`, or `2 / 8192`); see [supported sizes](/docs/sandboxes/features/base-images#choose-a-supported-size). A clone inherits its snapshot's image and resources.
+- New Sandboxes use the default image unless you [choose another](/docs/sandboxes/features/base-images#choose-an-image). Fresh Sandboxes accept 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU (for example `2 / 2048`, `2 / 4096`, or `2 / 8192`); see [supported sizes](/docs/sandboxes/features/base-images#choose-a-supported-size). Set both `vcpu` and `memoryMb`, or omit both. Omitting both gives the largest default your plan allows: 2 vCPU / 2048 MiB on paid plans and 1 vCPU / 1024 MiB for free accounts that have Sandbox access. Your plan caps the size; see [limits](/docs/sandboxes/limits). A clone inherits its snapshot's image and resources.
 
 ## Choose the TypeScript surface
 
@@ -111,8 +111,6 @@ Every Sandbox duration option takes the same inputs: `runningTimeout`, command a
 ```typescript {{ title: "TypeScript" }}
 await step.sandbox.create("build", {
   name: "build",
-  vcpu: 2,
-  memoryMb: 2048,
   runningTimeout: "4m30s", // compound string, v4.24.0+
 });
 

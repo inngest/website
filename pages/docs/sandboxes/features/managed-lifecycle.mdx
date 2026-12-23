@@ -131,8 +131,6 @@ These runners are experimental.
 ```typescript {{ title: "TypeScript" }}
 await using sb = await step.sandbox.create("build", {
   name: "build",
-  vcpu: 2,
-  memoryMb: 2048,
 });
 await sb.commands.run("test", "npm test");
 ```
@@ -154,7 +152,7 @@ await group.sandbox("build", async (sb) => {
 <SdkUnsupported title="Go" feature="Sandboxes" />
 </CodeGroup>
 
-`group` comes from the function's arguments, next to `step`: `async ({ event, step, group }) => {}`. `group.sandbox()` uses 2 vCPU and 2048 MiB when you pass only an ID. `step.sandbox.create()` needs `name`, `vcpu`, and `memoryMb`.
+`group` comes from the function's arguments, next to `step`: `async ({ event, step, group }) => {}`. `group.sandbox()` names no size when you pass only an ID. `step.sandbox.create()` needs `name`; set both `vcpu` and `memoryMb`, or omit both. Omitting both gives the largest default your plan allows: 2 vCPU / 2048 MiB on paid plans and 1 vCPU / 1024 MiB for free accounts that have Sandbox access. Your plan caps the size; see [limits](/docs/sandboxes/limits).
 
 Durations such as `runningTimeout` and `timeout` accept compound strings like `"4m30s"`.
 
