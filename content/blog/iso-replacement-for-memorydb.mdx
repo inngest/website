@@ -172,9 +172,9 @@ Because the state store is Lua-heavy, we later measured Lua performance on its o
 
 The code didn't; the approach did.
 
-- **Dual writes before any cutover.** Garnet crashed in production without customer impact because MemoryDB stayed authoritative. The Garnet migrator was removed in May 2026, but the ScyllaDB migration started the same way: mirror writes to the new store and measure it against production traffic before moving any reads (Part 4).
+- **Dual writes before any cutover.** Garnet crashed in production without customer impact because MemoryDB stayed authoritative. The Garnet migrator was removed in May 2026, but the ScyllaDB migration started the same way: mirror writes to the new store and measure it against production traffic before moving any reads.
 - **Per-backend metrics** for latency and errors, rebuilt for ScyllaDB.
-- **A testbed and a lifecycle benchmark** that every later candidate went through (Part 2).
+- **A testbed and a lifecycle benchmark** that every later candidate went through.
 - **Envoy in front of MemoryDB**, added during the Garnet work, fixed a class of I/O timeouts and stayed until we retired MemoryDB.
 
 ## What we did differently for ScyllaDB
