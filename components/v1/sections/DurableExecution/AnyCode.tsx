@@ -25,7 +25,7 @@ export default function AnyCode() {
       <SectionHeader
         className="lg:pr-8"
         eyebrow="Optionality"
-        title="Any code, any runtime."
+        title="Durable execution in TypeScript, Python and Go, on any runtime."
         body="Workflows, agents, endpoints. API calls, webhooks, cron. Edge, serverless, traditional. Same primitives, same guarantees, no matter what or where you run. Wrap functions in steps to make any code durable by default."
         bodyClassName="max-w-[640px]"
         actions={
@@ -143,44 +143,42 @@ function MultiLanguagePanel() {
           className="px-5 py-3"
           style={{ borderBottom: "1px solid #ffffff" }}
         >
-        <span className="font-mono text-[12px] text-v1-frost/75">
-          Same primitives, any language
-        </span>
-      </div>
-      {LANGS.map((lang, i) => {
-        const isActive = i === active;
-        const isLast = i === LANGS.length - 1;
-        return (
-          <div
-            key={lang.label}
-            style={
-              isLast ? undefined : { borderBottom: "1px solid #ffffff" }
-            }
-          >
-            <button
-              type="button"
-              onClick={() => setActive(i)}
-              aria-pressed={isActive}
-              className="group/lang flex w-full items-center gap-2 px-5 pt-3 pb-2 text-left motion-safe:transition-colors hover:bg-v1-frost/[0.04]"
+          <span className="font-mono text-[12px] text-v1-frost/75">
+            Same primitives, any language
+          </span>
+        </div>
+        {LANGS.map((lang, i) => {
+          const isActive = i === active;
+          const isLast = i === LANGS.length - 1;
+          return (
+            <div
+              key={lang.label}
+              style={isLast ? undefined : { borderBottom: "1px solid #ffffff" }}
             >
-              <span
-                aria-hidden="true"
-                className={`inline-block size-[8px] motion-safe:transition-colors ${
-                  isActive
-                    ? "bg-v1-accent-salmon"
-                    : "bg-v1-frost/30 group-hover/lang:bg-v1-frost/60"
-                }`}
-              />
-              <span className="text-v1-label-spaced font-semibold uppercase text-v1-frost">
-                {lang.label}
-              </span>
-            </button>
-            <pre className="overflow-x-auto whitespace-pre px-5 pt-1 pb-4 font-mono text-[12px] leading-[1.7] text-v1-frost/85 sm:text-[13px]">
-              {lang.body}
-            </pre>
-          </div>
-        );
-      })}
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                aria-pressed={isActive}
+                className="group/lang flex w-full items-center gap-2 px-5 pb-2 pt-3 text-left hover:bg-v1-frost/[0.04] motion-safe:transition-colors"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-[8px] motion-safe:transition-colors ${
+                    isActive
+                      ? "bg-v1-accent-salmon"
+                      : "bg-v1-frost/30 group-hover/lang:bg-v1-frost/60"
+                  }`}
+                />
+                <span className="text-v1-label-spaced font-semibold uppercase text-v1-frost">
+                  {lang.label}
+                </span>
+              </button>
+              <pre className="overflow-x-auto whitespace-pre px-5 pb-4 pt-1 font-mono text-[12px] leading-[1.7] text-v1-frost/85 sm:text-[13px]">
+                {lang.body}
+              </pre>
+            </div>
+          );
+        })}
       </div>
     </GradientFrame>
   );

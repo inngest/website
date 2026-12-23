@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { BUILDATHON_CLOSES_AT } from "@/components/v1/sections/TwelveDays/data";
 import {
   BAD_DOMAIN,
+  BLOCKED_DOMAIN,
   domainTakesMail,
+  isBlockedDomain,
   firstTouch,
+  rejectBots,
   sendToSegment,
   str,
 } from "@/app/api/12-days/shared";
@@ -33,6 +37,14 @@ const FIELDS = [
   "github",
   "description",
 ] as const;
+
+/**
+ * The page swaps the form for a closed note at the deadline; this turns
+ * down anything posted after it. The few minutes of grace are for entries
+ * sent right before midnight, and for clocks that run a little slow.
+ */
+const GRACE_MS = 5 * 60_000;
+const CLOSED = "Submissions are closed.";
 
 type Entry = Record<typeof FIELDS[number], string>;
 
@@ -65,6 +77,9 @@ function parse(body: unknown): Entry | string {
 }
 
 export async function POST(req: Request) {
+  const botResponse = await rejectBots();
+  if (botResponse) return botResponse;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -79,9 +94,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true }, { status: 201 });
   }
 
+  if (Date.now() >= BUILDATHON_CLOSES_AT.getTime() + GRACE_MS) {
+    return NextResponse.json({ error: CLOSED }, { status: 400 });
+  }
+
   const entry = parse(body);
   if (typeof entry === "string") {
     return NextResponse.json({ error: entry }, { status: 400 });
+  }
+  if (isBlockedDomain(entry.email)) {
+    return NextResponse.json({ error: BLOCKED_DOMAIN }, { status: 400 });
   }
   if (!(await domainTakesMail(entry.email))) {
     return NextResponse.json({ error: BAD_DOMAIN }, { status: 400 });

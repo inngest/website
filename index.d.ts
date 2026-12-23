@@ -16,8 +16,16 @@ declare global {
   /** What DataGrail's preference callbacks receive (see utils/consent.ts). */
   type DataGrailPreferences = {
     consentPreferences?: {
+      /** False until the visitor makes a choice in the banner. */
+      isCustomised?: boolean;
       cookieOptions?: { gtm_key: string; isEnabled: boolean }[];
     };
+    /**
+     * What produced these preferences: "page_load" on load, the banner's
+     * "accept_all" / "essential_only" / "custom", or "GPC" / "DNT" when
+     * DataGrail applies a browser privacy signal.
+     */
+    action?: string;
   };
 
   interface Window {

@@ -25,6 +25,7 @@ import { canonicalDocsPath } from "../../utils/docsCanonical.mjs";
 import clsx from "clsx";
 
 import { Breadcrumb } from "./Breadcrumb";
+import { DocsAgentCta, showDocsAgentCta } from "./AgentCta";
 
 const GITHUB_BRANCH = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF || "main";
 const GITHUB_PREFIX = `https://github.com/inngest/website/tree/${GITHUB_BRANCH}/`;
@@ -310,6 +311,9 @@ export function Layout({
                     >
                       <Breadcrumb />
                       {children}
+                      {!isDocsOverview && showDocsAgentCta(docsPath) && (
+                        <DocsAgentCta />
+                      )}
                       <div
                         className={
                           noRightSidebar ? "py-10" : "pb-12 pt-10 xl:pr-0"

@@ -9,10 +9,7 @@ import { reveals } from "@/utils/v1/reveals";
 
 export default function LocalFirst() {
   return (
-    <Section
-      aria-label="Local-first development"
-      className="relative"
-    >
+    <Section aria-label="Local-first development" className="relative">
       {/* Single outer bordered card — heading spans the full width at
           the top, body+CTA / terminal sit in 2 cols below. */}
       <GradientFrame
@@ -23,18 +20,18 @@ export default function LocalFirst() {
         <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2 lg:items-center lg:gap-x-[72px]">
           <SectionHeader
             className="lg:pr-8"
-            title="Local-first development."
+            title="Local-first development with the open-source Dev Server."
             bodyClassName="max-w-[480px]"
             body={
               <>
                 One command —{" "}
                 <code className="font-mono text-[16px] text-v1-accent-salmon">
-                  npx inngest-cli dev
+                  npx --ignore-scripts=false inngest-cli@latest dev
                 </code>{" "}
-                — and you have a full execution environment running
-                locally. No mocking, no stubs, no connecting to a remote
-                service to test your workflow. Ship with confidence
-                because what you ran locally is what runs in prod.
+                — and you have a full execution environment running locally. No
+                mocking, no stubs, no connecting to a remote service to test
+                your workflow. Ship with confidence because what you ran locally
+                is what runs in prod.
               </>
             }
             actions={
@@ -84,9 +81,11 @@ function Terminal() {
           {"\n"}
         </span>
         <span className="text-v1-frost/85">
-          john@JohnnoMacBook-Pro demo-inngest %{" "}
+          john@JohnnoMacBook-Pro demo-inngest %{"\n"}
         </span>
-        <span className="text-v1-accent-salmon">npx inngest-cli dev</span>
+        <span className="text-v1-accent-salmon">
+          npx --ignore-scripts=false inngest-cli@latest dev
+        </span>
         <span className="ml-1 inline-block h-[14px] w-[8px] -translate-y-[1px] bg-v1-frost align-middle" />
       </pre>
     </div>

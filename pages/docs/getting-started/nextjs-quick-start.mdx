@@ -36,6 +36,10 @@ INNGEST_DEV=1 npm run dev
 
 You can also add `INNGEST_DEV=1` to your `.env.local` file so you don't need to pass it inline every time.
 
+<Callout>
+**Using a coding agent?** It can do this setup for you. Install the Inngest plugin (`claude plugin install inngest@anthropic-plugin-directory`) or skills (`npx skills add inngest/inngest-skills`), then connect the local Dev Server MCP (`claude mcp add --transport http inngest-dev http://127.0.0.1:8288/mcp`) so your agent can run and check your functions. See [AI and MCP](/docs/ai-dev-tools?ref=docs-quickstart-agent) for Cursor, Codex, and other agents.
+</Callout>
+
 ---
 
 ## 1. Install Inngest
@@ -243,6 +247,6 @@ You'll see a new run appear in the Dev Server. In practice, you would call `inng
 You now have Inngest running locally in a Next.js app. From here, a few directions worth exploring:
 
 - **Configure checkpointing for serverless.** v4 enables [checkpointing](/docs/durable-execution/guides-and-advanced/checkpointing) by default, which lets multiple steps run in a single request. If you're on Vercel or another serverless platform, set `maxRuntime` on your client and `maxDuration` on your `/api/inngest` route to avoid timeout issues. See the [Vercel deployment guide](/docs/durable-execution/deploying-functions/platforms/vercel?ref=docs-nextjs-quick-start) for details.
-- **Deploy to production.** Connect your app to Inngest Cloud and sync your functions. See the [deployment guide](/docs/durable-execution/deploying-functions/platforms/vercel?ref=docs-nextjs-quick-start) if you're on Vercel.
+- **Deploy to production.** Connect your app to Inngest Cloud and sync your functions. See the [deployment guide](/docs/durable-execution/deploying-functions/platforms/vercel?ref=docs-nextjs-quick-start) if you're on Vercel. Select new accounts can also run their Inngest functions, but not the website itself, on [Inngest compute](/docs/durable-execution/deploying-functions/inngest-compute?ref=docs-nextjs-quick-start), in early access.
 - **Build a multi-step workflow.** Add branching logic, retries, and parallel steps. The [Inngest Functions overview](/docs/durable-execution/durable-workflows?ref=docs-nextjs-quick-start) covers what's available.
 - **Orchestrate AI workflows.** Use `step.ai.wrap()` to make LLM calls durable and retryable, or `step.waitForSignal()` to pause a workflow until a human approves an action. See the [AI orchestration guide](/docs/features/inngest-functions/steps-workflows/step-ai-orchestration?ref=docs-nextjs-quick-start).

@@ -42,7 +42,7 @@ Over the next few weeks we'll go through it in detail:
 
 1. **We moved Inngest's state store to ScyllaDB.** Why we left MemoryDB.
 2. **Ten databases, one workload.** Valkey, Garnet, ScyllaDB, Aerospike, FoundationDB, TiKV, YugabyteDB and others, tested against our workload.
-3. **Garnet 1.0: what we learned running it.** What worked, what broke, and why we moved on.
+3. **[Garnet 1.0: what we learned running it.](/blog/iso-replacement-for-memorydb?ref=blog-our-migration-to-scylladb)** What worked, what broke, and why we moved on.
 4. **Giving up serializability in the state store.** How we moved the guarantees that needed Redis's Lua scripts into the queue.
 5. **Moving state between data centers without downtime.** Dual writes, cutovers, and moving runs as they're written to.
 6. **How we used Inngest to migrate Inngest.** Backfilling millions of runs with our own product.

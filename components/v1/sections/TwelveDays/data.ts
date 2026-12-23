@@ -64,10 +64,27 @@ export const YEAR = 2026;
 
 /**
  * Build-a-thon submissions close at the end of December 23, Eastern
- * (the copy says "Submit by December 23"). The hero's second button
- * switches to the livestream from here.
+ * (the copy says "11:59 p.m. ET on December 23"). From here the page
+ * drops every prompt to submit, and the API turns new entries down.
  */
 export const BUILDATHON_CLOSES_AT = new Date("2026-12-24T00:00:00-05:00");
+
+/** True once build-a-thon submissions have closed. */
+export function buildathonClosed(now: Date | null): boolean {
+  return now !== null && now.getTime() >= BUILDATHON_CLOSES_AT.getTime();
+}
+
+/**
+ * The morning after the finale (midnight Eastern): the page stops
+ * inviting people to the livestream and points at the replay on /live.
+ * Same moment as the "Watch the replay" site banner.
+ */
+export const REPLAY_AT = new Date("2026-12-30T00:00:00-05:00");
+
+/** True once the page has switched to the replay. */
+export function replayUp(now: Date | null): boolean {
+  return now !== null && now.getTime() >= REPLAY_AT.getTime();
+}
 
 /** Doors unlock at midnight here; dates on the page are shown in it. */
 export const TIMEZONE = "America/New_York";
@@ -340,19 +357,33 @@ export const HERO = {
   titleMid: "of [weird]",
   titleBottom: "Workflows",
   label: "12 Days of Weird Workflows",
-  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live on CodeTV as we pick the winners.",
+  body: "Twelve doors. Twelve lessons to make all your weird workflows durable. Enter a daily raffle, build your own for cash prizes, and tune in live with CodeTV as we pick the winners.",
+  /** Replaces `body` once every lesson is out and the raffle is closed (LESSONS_DONE_AT). */
+  bodyDone:
+    "Twelve lessons to make all your weird workflows durable. Build your own for cash prizes, and tune in live with CodeTV as we pick the winners.",
+  /** Replaces `bodyDone` once submissions close (BUILDATHON_CLOSES_AT). */
+  bodyClosed:
+    "Twelve lessons to make all your weird workflows durable. Watch them any time, then tune in live with CodeTV as we pick the build-a-thon winners.",
+  /** Replaces `bodyClosed` once the replay is up (REPLAY_AT). */
+  bodyReplay:
+    "Twelve lessons to make all your weird workflows durable. Watch them any time, then see the finale we built from all twelve.",
   /** Down to the calendar: the doors and the email sign-up. */
   signup: { label: "Get the daily lessons", href: "#calendar" },
+  /**
+   * Second button from LESSONS_DONE_AT, while "Submit your workflow"
+   * moves to the first slot. The only button once submissions close.
+   */
+  finale: { label: "Watch the finale", href: "#finale" },
   /** For people who don't need the lessons: straight to the build-a-thon. */
   build: { label: "Submit your workflow", href: "#submit" },
-  /**
-   * The second hero button changes on its own (see Hero.tsx): "Submit
-   * your workflow" until submissions close, then the livestream sign-up,
-   * then "Watch live" while the stream is on. Gone once it's over.
-   */
-  livestream: { label: "Join the livestream", href: "#register" },
+  /** Replaces `finale` while the stream is on (see Hero.tsx). */
   watchLive: {
     label: "Watch live",
+    href: `/12-days-of-workflows/live?ref=${REF}-hero`,
+  },
+  /** After the stream: the same video, on the same page. */
+  watchReplay: {
+    label: "Watch the finale",
     href: `/12-days-of-workflows/live?ref=${REF}-hero`,
   },
 } as const;
@@ -400,6 +431,20 @@ export const CALENDAR_JOIN = {
     text: "open each door by 11:59 p.m. ET to enter that day's draw.",
     /** Before the first door, in place of the form's fine print. */
     eligibility: "US residents 18+ with a free Inngest account.",
+  },
+  /**
+   * Replaces the title, the sign-up line and the form once every lesson
+   * is out (LESSONS_DONE_AT): nothing left to sign up for.
+   */
+  done: {
+    title: "All twelve doors are now open",
+    /** Replaces CALENDAR.title ("No peeking."), one line per entry. */
+    heading: ["The elves", "clocked out."],
+    body: "Their work's done, now it's your turn: a five-minute lesson, the code, and examples behind each door. Watch them in any order, then build your own weird workflow for a chance to win.",
+    /** Replaces `body` once submissions close (BUILDATHON_CLOSES_AT). */
+    bodyClosed:
+      "Their work's done, but the doors are staying open. Behind each one is a five-minute lesson, with the code and examples to try it yourself. Watch them in any order.",
+    link: { label: "Submit your workflow", href: "#build-a-thon" },
   },
 } as const;
 
@@ -489,15 +534,34 @@ export const SIGNUP = {
 } as const;
 
 export const FINALE = {
-  chips: ["Live on CodeTV"],
-  title: ["Watch us pick the winners", "live on CodeTV."],
+  chips: ["Live with CodeTV"],
+  title: ["Watch us pick the winners", "live with CodeTV."],
   body: [
-    "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors.",
+    "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
     "We'll also show the weirdest build-a-thon entries, submitted by December 23, and pick the winners on air.",
   ],
+  /** Replaces `body` once submissions close (BUILDATHON_CLOSES_AT). */
+  bodyClosed: [
+    "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
+    "We'll also show the weirdest build-a-thon entries and pick the winners live on air.",
+  ],
+  /** Replaces the section's copy and sign-up form from REPLAY_AT. */
+  replay: {
+    chips: ["With CodeTV"],
+    title: ["Watch us pick the winners", "with CodeTV."],
+    body: [
+      "Inngest and CodeTV built one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors.",
+      "We also showed the weirdest build-a-thon entries and picked the winners on air.",
+    ],
+    badge: "Replay",
+    cta: {
+      label: "Watch the replay",
+      href: `/12-days-of-workflows/live?ref=${REF}-finale`,
+    },
+  },
   /** The YouTube-style frame around the art. */
   player: {
-    channel: "CodeTV",
+    channel: "Inngest × CodeTV",
     title: "12 Days of [weird] Workflows: the finale",
     live: "Live",
   },
@@ -588,7 +652,7 @@ export const MACHINE = {
 export const BUILDATHON = {
   chips: ["Build-a-thon", "Cash prizes"],
   title: ["Build your", "weird workflow."],
-  when: "Submit by December 23. Winners picked live on CodeTV, December 29.",
+  when: "Submit by 11:59 p.m. ET on December 23. Winners picked live with CodeTV, December 29.",
   cta: { label: "Submit your workflow", href: "#submit" },
   body: "Use all twelve primitives to build one gloriously overengineered workflow that does something really simple, the Rube Goldberg way. Toast a slice of bread. Water a plant. Say good morning.",
   /** The toggle that shows the rules above the form. */
@@ -596,8 +660,16 @@ export const BUILDATHON = {
   /** Replaces the form once submissions close (BUILDATHON_CLOSES_AT). */
   closed: {
     title: "Submissions are closed",
-    body: "Thanks to everyone who built something weird. Watch us pick the winners live on CodeTV, December 29.",
+    body: "Thanks to everyone who built something weird. Watch us pick the winners live with CodeTV, December 29.",
     cta: { label: "Join the livestream", href: "#register" },
+    /** Replaces `body` and `cta` once the replay is up (REPLAY_AT). */
+    replay: {
+      body: "Thanks to everyone who built something weird. See who won in the finale replay.",
+      cta: {
+        label: "Watch the replay",
+        href: `/12-days-of-workflows/live?ref=${REF}-build-a-thon`,
+      },
+    },
   },
   rules: [
     "Your workflow uses all twelve primitives.",
@@ -724,6 +796,20 @@ export function raffleDayAt(now: Date): number | null {
     return t < closes ? day : null;
   }
   return null;
+}
+
+/**
+ * When the last raffle closes (midnight Eastern at the end of December
+ * 18). From here every lesson is out, so the page stops offering the
+ * email sign-up for daily lessons and points at the lessons instead.
+ */
+export const LESSONS_DONE_AT = new Date(
+  unlockAt(UNLOCK_DATES.length).getTime() + 24 * 60 * 60 * 1000
+);
+
+/** True once every lesson is out and the last raffle has closed. */
+export function lessonsDone(now: Date | null): boolean {
+  return now !== null && now.getTime() >= LESSONS_DONE_AT.getTime();
 }
 
 /**
@@ -892,9 +978,9 @@ export const RAFFLE = {
  * instead of the player.
  */
 export const LIVESTREAM = {
-  chips: ["Live on CodeTV", "Free"],
-  title: ["Watch us pick the winners", "live on CodeTV."],
-  body: "After the last door opens, join Inngest and CodeTV live as we build one gloriously overengineered Rube Goldberg machine out of everything behind the doors, show the weirdest build-a-thon entries, and pick the winners on air.",
+  chips: ["Live with CodeTV", "Free"],
+  title: ["Watch us pick the winners", "live with CodeTV."],
+  body: "Join Inngest and CodeTV live as we build one gloriously over-engineered Rube Goldberg machine out of everything behind the 12 doors, show the weirdest build-a-thon entries, and pick the winners on air.",
   when: "December 29 · 10am PT / 1pm ET",
   /**
    * When the stream starts, as an ISO time with its offset, and how long
@@ -904,7 +990,7 @@ export const LIVESTREAM = {
   start: "2026-12-29T10:00:00-08:00",
   minutes: 90,
   /** The YouTube video ID of the stream (the part after `v=`). */
-  youtubeId: "",
+  youtubeId: "qwk52zZd4a0",
   form: {
     title: "Save your spot",
     intro: "We'll email you the link and a reminder before we go live.",
@@ -920,7 +1006,7 @@ export const LIVESTREAM = {
     href: `/12-days-of-workflows/live?ref=${REF}-livestream`,
   },
   live: {
-    chips: ["Live on CodeTV"],
+    chips: ["Live with CodeTV"],
     title: "12 Days of [weird] Workflows: the finale",
     /** The countdown in place of the player, before the stream. */
     countdown: {

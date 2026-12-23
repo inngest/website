@@ -7,9 +7,9 @@ const SEGMENT_DEADLINE_MS = 3000;
 export const runtime = "nodejs";
 
 /**
- * Delivers website form submissions (contact sales, YC, content download)
- * from the server: the Inngest event that routes the lead, plus the
- * Segment event the Customer.io and Attio mappings use.
+ * Delivers website form submissions (contact sales, YC, Startup Program,
+ * content download) from the server: the Inngest event that routes the
+ * lead, plus the Segment event the Customer.io and Attio mappings use.
  *
  * These used to be sent by the browser's Inngest tracker and Segment
  * scripts. Those now only load with consent (utils/consent.ts), so the
@@ -22,6 +22,7 @@ const INNGEST_EVENTS = new Set([
   "contact.form.sent",
   "website/yc-deal.submitted",
   "website/content.downloaded",
+  "website/startup-program.submitted",
 ]);
 const SEGMENT_EVENTS = new Set([
   "Contact Sales Form Submitted",

@@ -1,0 +1,87 @@
+import { Callout } from "shared/Docs/mdx";
+
+export const metaTitle = "Troubleshooting | Inngest compute";
+export const description = "Fix common inngest deploy errors on Inngest compute, from login and Docker to verification, limits, sync failures, and connect rollouts, and see known limitations.";
+
+# Troubleshooting Inngest compute
+
+> Fix common errors, and see known limitations.
+
+<Callout variant="info">
+**Early access.** Inngest compute is only available to select new accounts. If you'd like to try it, ask through [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).
+</Callout>
+
+## Errors from inngest deploy
+
+| You see | What to do |
+| --- | --- |
+| `authentication required; log in with inngest login` | The CLI couldn't log you in, such as when it runs without a terminal. Run `npx inngest-cli@latest login`, then deploy again. |
+| `login was cancelled in the browser` or `login code expired before it was approved in the browser` | Deploy again, and select **Approve access** in the browser. |
+| `store OAuth credential in the OS credential store: ...; on a trusted machine, run inngest login --insecure-storage, then deploy again` | Your machine has no credential store, such as in a container. On a machine you trust, run `npx inngest-cli@latest login --insecure-storage`, then deploy again. |
+| `the Inngest login changed while deploying; run the command again to deploy with the new login` | You ran `inngest login` in another terminal while the deploy ran. Deploy again. |
+| `X-Inngest-Env header is required` | Your login has access to all environments, so the CLI doesn't know which one to deploy to. Run `export INNGEST_ENV=production`, then deploy again. Or log in again with `npx inngest-cli@latest login --force` and give it access to Production only. |
+| `docker is required to build images but was not found in PATH` | Install Docker, such as [Docker Desktop](https://www.docker.com/products/docker-desktop/). |
+| `docker build failed` with an error about connecting to the Docker daemon | Start Docker Desktop and wait until it's running, then deploy again. |
+| `inngest.toml not found in the current directory` | Run the command from the folder with `inngest.toml`, or run `npx inngest-cli@latest deploy` in a terminal to create the file. |
+| `inngest.toml has more than one app` | Name the apps to deploy, such as `npx inngest-cli@latest deploy jobs`. |
+| `[apps.<name>] dockerfile ./Dockerfile: ... no such file or directory` | Add a Dockerfile, or set `dockerfile` in `inngest.toml` to its path. |
+| `images must be built for linux/amd64; remove --platform ...` | Remove `--platform` from the arguments after `--`. The CLI always builds for `linux/amd64`. |
+| `This account must be verified before it can use compute or sandboxes. ...` | Open the link in the error as an account admin and [verify your account](/docs/durable-execution/deploying-functions/inngest-compute/quick-start?ref=docs-inngest-compute-troubleshooting#first-deploy-verify-your-account). Then deploy again. |
+| `Compute early access isn't available for this account yet. ...` | Your account isn't in early access. To ask for access, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com). |
+| `This account has used its free compute allowance for the month ...` | Your account used its monthly compute. It resets at the time in the error. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#when-you-reach-the-limit). |
+| `Compute is not available for this account yet`, `Compute access is not enabled for this account`, `Image builds are not enabled for this account`, or `Compute is suspended for this account. ...` | Your account can't deploy right now. Contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com), and include the error. |
+| `... is more than this account allows, which is ...` | Lower `spec` in `inngest.toml`, or remove it. See [Machine size](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#machine-size). |
+| `secret "..." not found in this environment` or `secrets "...", "..." not found in this environment` | The environment you deploy to has no secret with that name. Create it there under **Compute**, **Secrets**. That environment is Production with the default login, or the environment your login or `INNGEST_ENV` [selects](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-troubleshooting#secrets-belong-to-one-environment). Or remove the name from `secrets` in `inngest.toml`. See [Secrets](/docs/durable-execution/deploying-functions/inngest-compute/reference?ref=docs-inngest-compute-troubleshooting#secrets). |
+| `secret "..." not found in branch environment "..."` or `secrets "...", "..." not found in branch environment "..."` | Branch environments have no secrets. Deploy apps that use secrets to Production or another environment that isn't a branch. |
+| `invalid inngest.toml: undecoded keys: ["apps.<name>.secrets"]` | Your CLI is older than 1.59.0, the first version with `secrets`. Run `npx inngest-cli@latest deploy`. |
+| `invalid inngest.toml: [apps.<name>]: secrets: "..." cannot be used: Inngest sets ... itself` | Inngest sets that variable in your app itself. Give the secret another name, in the dashboard and in `inngest.toml`. |
+| `invalid inngest.toml: ...` | Fix the setting the error names. `npx inngest-cli@latest deploy example-config` prints every setting. |
+| `deploy <id> failed: ...` | Inngest couldn't build the image. Deploy again once. If it fails again, email [support@inngest.com](mailto:support@inngest.com) with the deploy ID. |
+| `app <name> did not sync: ...` | Inngest built the app but couldn't sync it. See [The app doesn't sync](#the-app-doesn-t-sync). |
+| `stopped waiting for deploy <id> after 45m0s; Inngest may still finish it` | Check the app on the **Apps** page in a few minutes. If it hasn't updated, deploy again. |
+| `Compute is temporarily unavailable` | Try again in a few minutes. |
+
+## The app doesn't sync
+
+After Inngest builds a serve app, it starts the app once to sync its functions, and `inngest deploy` waits for the result. When the sync fails, the command fails with the reason and a link to the sync, such as:
+
+```text
+app hello-compute did not sync: the app exited or did not answer Inngest on any port it listens on at path /api/inngest within a minute; check that serve.port and serve.path in inngest.toml match the app's server, and that the app starts without errors; see https://app.inngest.com/env/production/apps/hello-compute/syncs?sync-id=...
+```
+
+To fix it:
+
+- **Check the port and path.** `serve.port` and `serve.path` in `inngest.toml` must match where your app serves the `serve()` handler. Inngest calls the handler at `127.0.0.1` inside the machine, so your app must listen on all interfaces or on `127.0.0.1`.
+- **Check that the app starts.** Build and run the image yourself: `docker build -t my-app . && docker run -p 8080:8080 my-app`, then open `http://localhost:8080/api/inngest`.
+- **Check the event.** A failed sync sends `inngest/deploy.sync_failed` to your environment, with the reason in `event.data.error`. Find it on the **Events** page.
+
+Don't resync a hosted app from the dashboard. Deploy again instead.
+
+## A connect deploy says ready but nothing runs
+
+For a connect app, `inngest deploy` ends with `Deploy <id> of app <name> is ready.  Inngest is starting its workers.` before the rollout finishes, so a rollout that failed can look like a successful deploy. Look for an `inngest/deploy.rollout_failed` event on the **Events** page. Its `event.data.error` says why the rollout stopped:
+
+| Reason | What to do |
+| --- | --- |
+| `its SDK client has app ID "...", but inngest.toml deploys app "..."` | Make the SDK client's app ID match the app name in `inngest.toml`. |
+| `replica has not established a READY connection within 5m0s` | Check that your app calls `connect()` when it starts, doesn't set `instanceId`, and uses a [supported SDK version](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-troubleshooting#requirements). |
+| `app "..." is archived. unarchive it to deploy it` | The app is stopped. Unarchive it in the dashboard, then deploy again. |
+| `... because compute is not enabled for this account` | Your account used its monthly compute or can't run apps. See [Limits and usage](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting). |
+
+## Runs fail because a secret is missing
+
+If runs fail with `could not start a serve worker: invalid_argument: secret "<name>" not found in this environment`, the app lists a secret that was deleted after its deploy, so new instances can't start. Create the secret again under **Compute**, **Secrets**, or remove it from `secrets` in `inngest.toml` and deploy again. A connect app's new workers can't start either.
+
+## Runs wait for a long time
+
+On a free account, only one app instance runs at a time. If another app or a connect worker is using it, steps wait. The run can show that workers are at capacity. Wait for the other work to finish. A running connect worker keeps the instance until it stops, so on a free account it blocks your serve apps. To free it, [stop or delete the connect app](/docs/durable-execution/deploying-functions/inngest-compute/connect?ref=docs-inngest-compute-troubleshooting#stop-or-delete-a-connect-app). See [One instance at a time](/docs/durable-execution/deploying-functions/inngest-compute/limits?ref=docs-inngest-compute-troubleshooting#one-instance-at-a-time).
+
+## Known limitations
+
+- **The CLI reports a connect deploy as ready before the rollout finishes.** Check for `inngest/deploy.rollout_failed`, as above.
+- **No Go or Python connect apps.** No released Go or Python SDK reads the worker ID that rollouts use yet. Serve apps don't use it.
+- **Builds run on your machine.** `inngest deploy` needs Docker locally, and there's no build from a Git repository.
+- **An app's secrets must fit in 64 KiB.** The secrets an app lists, together with the variables Inngest sets, can be at most 64 KiB, counting each `NAME=value`. Above that, the app's instances can't start.
+- **A serve app that Inngest can't launch during its sync looks slow, not failed.** If a secret it lists was deleted while the image was building, the CLI prints `still waiting` for about 10 minutes, then fails with `app <name> did not sync: the app did not sync within 10 minutes`.
+
+To tell us what you need, contact [Inngest support](https://app.inngest.com/support) or email [support@inngest.com](mailto:support@inngest.com).

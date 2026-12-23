@@ -6,7 +6,7 @@ image: /assets/blog/rate-limit-debouncing-throttling-explained/featured-image.pn
 showSubtitle: true
 subtitle: "Throttling queues excess runs, rate limiting drops them, debouncing waits for the last one. Here's which flow control your backend needs, and when."
 date: 2024-09-10
-dateUpdated: 2026-01-07
+dateUpdated: 2026-12-23
 author: Charly Poly
 disableCTA: true
 faq:
@@ -40,7 +40,7 @@ Backend throttling is the subject of this article. It is a rule you set in your 
 
 Interestingly, Throttling is the [Flow Control](/docs/durable-execution/flow-control?ref=blog-rate-limit-debouncing-throttling-explained) feature for dealing with third-party API rate limiting. Instead of dropping unwanted Function runs like Rate limiting and Debouncing, Throttling will buffer the queued Function runs to match the configured frequency and time window.
 
-A good example would be an Inngest Function performing some AI enrichment as part of an ETL pipeline. As events arrive, our Inngest Function needs to match OpenAI's API rate limit by reducing the frequency of runs.
+A good example would be an Inngest Function performing some AI enrichment as part of an ETL pipeline. As events arrive, our Inngest Function needs to match [OpenAI's API rate limit](/blog/llm-rate-limits?ref=blog-rate-limit-debouncing-throttling-explained) by reducing the frequency of runs.
 
 Here is how Throttling operates for a maximum of 3 calls per minute:
 

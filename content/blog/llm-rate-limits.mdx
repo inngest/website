@@ -1,0 +1,173 @@
+---
+tags: ["AI & Agents", "Queues & Flow Control", "Tutorials & Guides"]
+heading: "OpenAI and Anthropic Rate Limits: How to Stay Under Them Without Dropping Requests"
+metaTitle: "OpenAI and Anthropic Rate Limits: How to Stop the 429s"
+subtitle: "What OpenAI and Anthropic rate limits count, why a 429 arrives while you still have headroom, and how to pace your requests with throttle and concurrency."
+showSubtitle: true
+image: /assets/blog/llm-rate-limits/featured-image.jpg
+date: "2026-12-23T12:00:00.000Z"
+author: Inngest
+category: engineering
+searchOnly: true
+faq:
+  - question: "What are OpenAI's API rate limits?"
+    answer: "OpenAI's API rate limits cap how many requests and tokens your organization and project can send to each model per minute and per day. They also cover images per minute and the input tokens queued in batch jobs. Your limits depend on your usage tier, from Free through Build, Launch and Grow, and some model families share one limit. Hitting any single dimension returns a 429, even when the others have room."
+  - question: "Why am I getting a 429 error when I am under my rate limit?"
+    answer: "You can receive a 429 even when you're below your per-minute request limit. Anthropic, for example, can enforce a per-minute limit over shorter intervals, so a burst packed into one second can fail while the minute's total stays low. You may also have exceeded another applicable limit, such as a token quota or a project-level cap. If you've exhausted your account balance or reached a spending limit, you'll need to add credit or raise the spend limit before a retry can succeed."
+  - question: "Do failed requests count toward OpenAI rate limits?"
+    answer: "Yes. OpenAI counts unsuccessful requests toward your per-minute limit, so repeated retries can consume your remaining quota and trigger further 429 errors. When a 429 carries a Retry-After header, wait at least that long, add a random delay, and cap the number of attempts. Retries the OpenAI SDK makes on its own count the same way, and it retries a 429 twice by default, so turn them off if your code already retries."
+  - question: "How do I increase my OpenAI rate limit?"
+    answer: "You increase your OpenAI rate limit by moving up a usage tier, which happens as your total credit purchases pass $5, $100 and $500 for the Build, Launch and Grow tiers. You can also use the Batch API for work that can wait, since it runs against a separate queue limit instead of your synchronous request limits."
+  - question: "Are Anthropic's rate limits the same as OpenAI's?"
+    answer: "No. Anthropic measures requests, input tokens and output tokens per minute for each model class. Its capacity refills continuously through a token bucket rather than resetting each window, and organizations move up tiers automatically based on usage history. Anthropic also returns specific 429 error codes for monthly spend limits and sharp ramps in usage."
+  - question: "Does setting max_tokens change how much of my limit a request uses?"
+    answer: "Setting max_tokens changes your limit usage on OpenAI but not on Anthropic. OpenAI calculates a request's rate limit cost as the larger of max_tokens and the estimated tokens in the request, so set max_tokens close to the response size you expect. Anthropic says max_tokens doesn't factor into its output tokens per minute calculation, so setting a higher value doesn't directly consume more of that quota."
+---
+
+Your AI feature held up in testing, then production traffic arrived and the provider started returning 429s. Both OpenAI and Anthropic impose rate limits on how much you can send per minute, but they measure different metrics. Retries with backoff alone become less effective as traffic increases.
+
+This guide covers what each provider counts, why a 429 can arrive while your dashboard still shows headroom, why retries pile up at volume, and how to pace requests at the source with [throttle](/docs/durable-execution/flow-control/throttling?ref=blog-llm-rate-limits) and [concurrency](/docs/durable-execution/flow-control/concurrency?ref=blog-llm-rate-limits).
+
+## What OpenAI and Anthropic each count against your limit
+
+OpenAI and Anthropic enforce multiple rate limits per organization and per model. Exceeding any of these limits can trigger a 429 error. You can be well under your token budget and still get a 429 because you've used up your requests for the minute.
+
+|  | OpenAI | Anthropic |
+| --- | --- | --- |
+| Requests | Requests per minute and per day | Requests per minute |
+| Tokens | Tokens per minute and per day | Input tokens and output tokens per minute, counted separately |
+| Scope | Organization and project, per model, with some model families sharing one limit | Organization, per model class, with optional lower limits per workspace |
+| How capacity returns | Per-minute and per-day windows | A token bucket that refills continuously |
+| Paid tiers | Build, Launch and Grow, set by total credit purchased | Assigned automatically from usage history |
+
+*Table: What OpenAI and Anthropic count against your rate limits, how far each limit reaches, and how you move up a tier.*
+
+OpenAI also counts images per minute and runs a separate queue limit on the input tokens waiting in batch jobs for a model. Its paid tiers start at $5 of credit purchased for Build, $100 for Launch and $500 for Grow, according to the [OpenAI rate limits guide](https://developers.openai.com/api/docs/guides/rate-limits).
+
+Anthropic meters capacity with a token bucket that refills continuously up to a set maximum rather than resetting at the start of each minute, so steady traffic can get through more reliably than bursts.
+
+## Why a 429 arrives while your dashboard still shows headroom
+
+Your dashboard may show available capacity even when you've exceeded a limit that isn't reflected in its per-minute averages. There are four common reasons for this:
+
+- **Short bursts inside the minute.** [Anthropic notes](https://platform.claude.com/docs/en/api/rate-limits) that 60 requests per minute might be enforced as one request per second.
+- **Limits shared across a model family.** API calls to OpenAI models within the same group count toward a shared quota.
+- **Project or workspace caps.** Individual projects or workspaces can reach their own limits before the organization exhausts its quota.
+- **Failed requests that still count.** OpenAI counts unsuccessful requests toward the per-minute limit.
+
+Retrying doesn't resolve every type of 429 error. OpenAI returns a 429 when your prepaid credit balance runs out or an organization, project or API key spend limit is reached, and retrying won't restore access until you change the credits or the limit.
+
+Anthropic returns a 429 with the error code `enforced_spend_limit_reached` when your organization hits its monthly tier spend limit. The `ramp_limit_exceeded` error code means usage rose too fast, and you need to send less for a while. Anthropic recommends waiting at least the Retry-After value, then raising traffic by no more than one increment per minute. The increment size varies by model, and the error message usually states it.
+
+The response headers tell you which limit you hit. OpenAI sends `x-ratelimit-remaining-requests` and `x-ratelimit-remaining-tokens`, and Anthropic sends headers such as `anthropic-ratelimit-input-tokens-remaining`. A Retry-After header appears on some 429s and not others. Anthropic's spend-limit 429 doesn’t carry one, because usage stays paused until the next month or a higher limit.
+
+## Why exponential backoff stops working at production volume
+
+Exponential backoff is a reactive strategy: by the time you retry, the failed request has already consumed part of your rate limit allowance.
+
+At low volume, backoff spreads retries out enough to recover. At higher volumes, a single burst can trigger multiple retry loops. If those retries occur around the same time, they create another burst and trigger more 429 errors. Adding random jitter helps, and OpenAI recommends treating Retry-After as a minimum wait with a small random delay on top.
+
+Retries also stack. By default, the OpenAI Node SDK retries a request twice with a short backoff when it receives a 429 error. If you add your own retry loop, each attempt can generate up to three API requests.
+
+Retrying an entire function can also increase your API costs. If an agent makes four successful model calls before the fifth hits a 429, retrying the function means paying for those first four calls again. Running each model call in its own [durable step](/docs/durable-execution/primitives/step-run?ref=blog-llm-rate-limits) avoids this problem. Only the failed step runs again, while completed steps return their saved results.
+
+## Pace requests before they leave: throttle and concurrency
+
+By pacing requests at the source, you can queue them before they reach the provider and reduce the risk of 429 errors. Inngest offers three [flow control](/docs/durable-execution/flow-control?ref=blog-llm-rate-limits) settings to help you stay within provider limits, each handling excess work differently.
+
+- [Throttle](/docs/durable-execution/flow-control/throttling?ref=blog-llm-rate-limits) caps how many runs start per period and queues the rest.
+- [Rate limiting](/docs/durable-execution/flow-control/rate-limiting?ref=blog-llm-rate-limits) caps run starts but skips the excess, which suits discardable work.
+- [Concurrency](/docs/durable-execution/flow-control/concurrency?ref=blog-llm-rate-limits) caps how many steps execute at once, which bounds the calls you have in flight.
+
+Throttle takes `limit`, `period`, `burst` and an optional `key`. Concurrency takes `limit`, `key` and a scope of `fn`, `env` or `account`, where `account` shares one ceiling across every function that uses the same key. [The difference between rate limiting, debouncing and throttling](/blog/rate-limit-debouncing-throttling-explained?ref=blog-llm-rate-limits) helps you choose how to handle excess requests.
+
+```ts
+import OpenAI from "openai";
+import { inngest } from "./client";
+
+// Let the step own retries so SDK retries don't stack on top.
+const openai = new OpenAI({ maxRetries: 0 });
+
+export const summarizeTicket = inngest.createFunction(
+  {
+    id: "summarize-ticket",
+    triggers: { event: "support/ticket.created" },
+    // Start at most 50 runs per minute, plus a burst of 10.
+    throttle: { limit: 50, period: "60s", burst: 10 },
+    // At most 20 calls in flight across every function using this key.
+    concurrency: [{ scope: "account", key: '"openai"', limit: 20 }],
+  },
+  async ({ event, step }) => {
+    const summary = await step.run("summarize", async () => {
+      const response = await openai.responses.create({
+        model: "gpt-6.2-sol",
+        input: `Summarize this support ticket: ${event.data.body}`,
+      });
+      return response.output_text;
+    });
+
+    // saveSummary stands in for your own database write.
+    await step.run("save-summary", () =>
+      saveSummary(event.data.ticketId, summary)
+    );
+  }
+);
+```
+
+Throttling controls how often a function starts, regardless of how many API calls it makes. If your function makes three model calls per run, set the throttle limit to no more than one-third of the provider's request limit for the same period. If the save step fails, its retry returns the stored summary instead of calling OpenAI again.
+
+![Inngest function configuration showing retries, rate limit, debounce, concurrency and throttle settings with their limits, periods and partition keys (Source: Inngest).](/assets/blog/llm-rate-limits/05-flow-control-config.png)
+
+## One tenant's burst should not starve every other customer
+
+In a multi-tenant AI product, customers share the same provider quota. A high-volume customer can exhaust that quota, causing requests from other customers to fail with 429 errors. A shared first-in, first-out queue makes it worse because the heavy tenant's backlog sits in front of everyone else's work.
+
+To give each tenant its own allowance, set a key expression such as `event.data.tenant_id` in both the throttle and concurrency settings. An account-wide concurrency limit caps the total number of steps executing simultaneously. Each function supports up to two concurrency constraints.
+
+```ts
+throttle: { limit: 10, period: "60s", key: "event.data.tenant_id" },
+concurrency: [
+  { scope: "account", key: '"openai"', limit: 20 },
+  { key: "event.data.tenant_id", limit: 2 },
+],
+```
+
+You can configure per-key limits directly in the function definition. Key-queue scheduling, which reduces blocking between keys so the scheduler can move past a backed-up tenant, is available to Enterprise customers on request. Per-tenant keys help you [manage multi-tenant AI platforms on flow control](/blog/multi-tenant-ai-platform-flow-control?ref=blog-llm-rate-limits) and [resolve multi-tenant queueing problems](/blog/fixing-multi-tenant-queueing-concurrency-problems?ref=blog-llm-rate-limits) without maintaining a separate queue for each customer.
+
+![Inngest Dev Server runs list filtered by status, showing three queued runs and three failed runs (Source: Inngest).](/assets/blog/llm-rate-limits/03-runs-list-failed-queued.png)
+
+## What changes once pacing is a config value
+
+You can now use the response headers to see which limit a 429 came from, separate the 429s a retry will clear from the balance and spend-limit 429s it never will, and pace requests with flow control before they reach the provider.
+
+Flow control lives in the function definition, so there's no queue service to run next to it. When you run each model call as a separate step, retries resume at the failed step without repeating successful API calls.
+
+If runs stay queued longer than your users can wait, [check whether you need more concurrency](/blog/how-to-know-when-you-need-more-concurrency?ref=blog-llm-rate-limits).
+
+Put a throttle on one workflow that calls a model, send it more traffic than the provider allows, and watch the runs queue instead of failing. [Start free](/sign-up?ref=blog-llm-rate-limits).
+
+## Frequently asked questions about OpenAI and Anthropic rate limits
+
+### What are OpenAI's API rate limits?
+
+OpenAI's API rate limits cap how many requests and tokens your organization and project can send to each model per minute and per day. They also cover images per minute and the input tokens queued in batch jobs. Your limits depend on your usage tier, from Free through Build, Launch and Grow, and some model families share one limit. Hitting any single dimension returns a 429, even when the others have room.
+
+### Why am I getting a 429 error when I am under my rate limit?
+
+You can receive a 429 even when you're below your per-minute request limit. Anthropic, for example, can enforce a per-minute limit over shorter intervals, so a burst packed into one second can fail while the minute's total stays low. You may also have exceeded another applicable limit, such as a token quota or a project-level cap. If you've exhausted your account balance or reached a spending limit, you'll need to add credit or raise the spend limit before a retry can succeed.
+
+### Do failed requests count toward OpenAI rate limits?
+
+Yes. OpenAI counts unsuccessful requests toward your per-minute limit, so repeated retries can consume your remaining quota and trigger further 429 errors. When a 429 carries a Retry-After header, wait at least that long, add a random delay, and cap the number of attempts. Retries the OpenAI SDK makes on its own count the same way, and it retries a 429 twice by default, so turn them off if your code already retries.
+
+### How do I increase my OpenAI rate limit?
+
+You increase your OpenAI rate limit by moving up a usage tier, which happens as your total credit purchases pass $5, $100 and $500 for the Build, Launch and Grow tiers. You can also use the Batch API for work that can wait, since it runs against a separate queue limit instead of your synchronous request limits.
+
+### Are Anthropic's rate limits the same as OpenAI's?
+
+No. Anthropic measures requests, input tokens and output tokens per minute for each model class. Its capacity refills continuously through a token bucket rather than resetting each window, and organizations move up tiers automatically based on usage history. Anthropic also returns specific 429 error codes for monthly spend limits and sharp ramps in usage.
+
+### Does setting max_tokens change how much of my limit a request uses?
+
+Setting max_tokens changes your limit usage on OpenAI but not on Anthropic. OpenAI calculates a request's rate limit cost as the larger of max_tokens and the estimated tokens in the request, so set max_tokens close to the response size you expect. Anthropic says max_tokens doesn't factor into its output tokens per minute calculation, so setting a higher value doesn't directly consume more of that quota.

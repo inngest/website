@@ -7,7 +7,9 @@ import { clearHeroPanel, setHeroPanel } from "@/utils/v1/heroNav";
 import { tweens } from "@/utils/v1/springs";
 import { refLinkProps } from "@/utils/v1/ref";
 import {
-  BUILDATHON_CLOSES_AT,
+  buildathonClosed,
+  lessonsDone,
+  replayUp,
   COLORS,
   HERO,
   LIVESTREAM,
@@ -38,22 +40,27 @@ const entry = (delayMs: number) => ({
  * stop running" posters — with the cat-and-rats wreath on the right.
  */
 /**
- * The hero's second button, by the page clock: the build-a-thon until
- * submissions close, then the livestream sign-up, then the stream itself
- * while it's on, then nothing. Before the clock has ticked (the first
- * render), the build-a-thon button.
+ * The hero buttons, by the page clock:
+ * - Lessons still coming: the email sign-up, then the build-a-thon.
+ *   Also the first render, before the clock has ticked.
+ * - Every lesson out, submissions still open: "Submit your workflow",
+ *   then "Watch the finale".
+ * - Submissions closed: only "Watch the finale", down to the finale
+ *   section. From the start of the stream it goes to the player on
+ *   /live: "Watch live" while it's on, "Watch the finale" after.
  */
-function secondButton(now: Date | null) {
-  if (!now || now < BUILDATHON_CLOSES_AT) return HERO.build;
+function heroButtons(now: Date | null) {
+  if (!lessonsDone(now)) return [HERO.signup, HERO.build] as const;
+  if (!buildathonClosed(now)) return [HERO.build, HERO.finale] as const;
   const start = new Date(LIVESTREAM.start).getTime();
   const end = start + LIVESTREAM.minutes * 60_000;
-  if (now.getTime() < start) return HERO.livestream;
-  if (now.getTime() < end) return HERO.watchLive;
-  return null;
+  const t = now?.getTime() ?? 0;
+  if (t < start) return [HERO.finale, null] as const;
+  return [t < end ? HERO.watchLive : HERO.watchReplay, null] as const;
 }
 
 export default function Hero({ now }: { now: Date | null }) {
-  const second = secondButton(now);
+  const [first, second] = heroButtons(now);
   // Tell the fixed header it sits on salmon, so its nav-hover wipe goes
   // dark instead of vanishing (same signal SplitHero publishes).
   const heroToken = useRef<object>({});
@@ -117,17 +124,23 @@ export default function Hero({ now }: { now: Date | null }) {
             {...entry(440)}
             className="mt-8 max-w-[560px] text-[18px] leading-[28px] sm:text-[20px] sm:leading-[30px]"
           >
-            {HERO.body}
+            {replayUp(now)
+              ? HERO.bodyReplay
+              : buildathonClosed(now)
+              ? HERO.bodyClosed
+              : lessonsDone(now)
+              ? HERO.bodyDone
+              : HERO.body}
           </motion.p>
 
           <motion.div
             {...entry(540)}
             className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center"
           >
-            <a href={HERO.signup.href} className={buttonClass("ink")}>
-              {HERO.signup.label}
+            <a {...refLinkProps(first.href)} className={buttonClass("ink")}>
+              {first.label}
             </a>
-            {/* Second button: changes with the date (secondButton). */}
+            {/* Second button: changes with the date (heroButtons). */}
             {second && (
               <a
                 {...refLinkProps(second.href)}
