@@ -1,0 +1,190 @@
+---
+tags:
+  [
+    "Engineering",
+    "Durable Execution",
+    "Queues & Flow Control",
+  ]
+heading: "Looking for a Drop-in Replacement for MemoryDB: Our Migration to ScyllaDB, Part 2"
+subtitle: "Why we first tried to replace MemoryDB with a Redis-compatible store, and what Valkey, Garnet and Dragonfly taught us before we chose ScyllaDB."
+showSubtitle: true
+image: /assets/blog/iso-replacement-for-memorydb/featured-image.jpg
+date: "2026-12-22"
+author:
+  - Muzammil Abdul Rehman
+  - Riadh Daghmoura
+category: engineering
+---
+
+The [primer](/blog/our-migration-to-scylladb?ref=blog-iso-replacement-for-memorydb) covered why we moved the state store to ScyllaDB. With the increasing cost of MemoryDB, it didn’t remain a feasible solution for the state store. Before ScyllaDB, from August 2025 to April 2026, we tried to replace MemoryDB with a Redis-compatible store: same protocol, same Lua scripts, data on disk instead of in memory, no change to the data model.
+
+It didn't work. MemoryDB's durability is hard to match. Each Redis-compatible store we tried fell short in a different way.
+
+- Valkey still keeps the whole dataset in memory.
+- Garnet, the only one we ran in production, had bugs in the paths our workload depends on: Lua transactions over hashes, lists and sets, checkpoints, and the read cache.
+- KVRocks and Dragonfly were much slower on our workload.
+
+With asynchronous replication on a primary-replica model, all of these systems can lose acknowledged writes on node failures.
+
+## What the state store needs
+
+The state store holds the data an in-flight run needs: its triggering events, each [step](/docs/durable-execution/primitives/step-run?ref=blog-iso-replacement-for-memorydb)'s output and a small metadata record, for example, when a function is triggered or when a run [sleeps](/docs/durable-execution/primitives/step-sleep?ref=blog-iso-replacement-for-memorydb) for a few days, the state store saves that state. The Inngest executor - our orchestration core - reads it on every step and deletes it when the run ends. The workload is write-heavy and delete-heavy, since nearly everything written is deleted soon after. Most runs finish in seconds and some sleep for days.
+
+The table below shows the stats of the state store for one-day period in April 2026. Step outputs are about 217 bytes at the median and up to 4 MB.
+
+| Percentile | Step duration | Step size |
+| --- | --- | --- |
+| p50 | 6.1 s | 217 B |
+| p75 | 5.8 min | 663 B |
+| p90 | 5.4 h | 4.3 KB |
+| p95 | 38 h | 21.7 KB |
+| p99 | 6.9 days | 193 KB |
+| max | 365 days | 4 MB |
+
+On Redis, the state store was Lua-heavy: every state change was a script that Redis runs atomically, start to finish, before serving any other command. Each script updated several keys for one run, and those keys were hashes, lists and sets rather than plain strings. Both facts matter later.
+
+## What MemoryDB provided
+
+We ran the state store on a sharded AWS MemoryDB cluster. Its API is Redis. Its durability model is not: MemoryDB acknowledges a write only after it is committed to a transaction log that spans multiple availability zones, and failover goes through the same log, so only a replica that has caught up can become primary. Reads from a primary are strongly consistent, including across failovers, and an acknowledged write survives the loss of a node. The cost is write latency in the low milliseconds instead of microseconds, which was fine for us. [Marc Brooker's write-up of the MemoryDB paper](https://brooker.co.za/blog/2024/04/25/memorydb/) covers the design.
+
+An ideal drop-in replacement therefore had two requirements:
+
+1. The same protocol, data structures and Lua semantics.
+2. The same durability: an acknowledged write survives the loss of a node.
+
+We were leaving because of the unsustainable cost adding MemoryDB hosts. Even though we had data-tiering enabled, the performance impact of using the disks was significant enough that every byte of in-flight state had to fit in RAM realistically. So capacity meant adding more MemoryDB shards, and by early 2026 we had more than a dozen. Adding one took hours, plus slot rebalancing. We paid for memory whether we used it or not, and our capacity plan showed the cluster would be hard to sustain past October 2026. The cache in front of the state store, described in [How we cut Redis read operations by 67%](/blog/redis-stateful-caching?ref=blog-iso-replacement-for-memorydb), bought time but didn't change that.
+
+## Valkey: the dataset still lives in memory
+
+Inngest's queue runs on Valkey, so we started there. (The [FoundationDB series](/blog/migration-to-foundationdb-part-1?ref=blog-iso-replacement-for-memorydb) covers why the queue is moving off it.) Valkey runs our Lua scripts unchanged, and its persistence options trade latency for durability. With `appendfsync always`, every write waits for an fsync on the single thread that executes all commands, which limits write throughput. With `everysec`, a crash can lose up to a second of writes.
+
+The bigger issue was memory. Valkey with persistence is still an in-memory database with a log on disk. The dataset must fit in RAM, and fork-based snapshots and AOF rewrites need significant memory headroom under write-heavy load. When it reaches its memory limit, it rejects writes, evicts keys or is killed, and none of those is acceptable for run state. A restart loads the full dataset back into memory, and a replica that falls too far behind needs a full resync. Memory was the reason we were leaving MemoryDB.
+
+## Garnet 1.x: layered storage, two separate stores
+
+Garnet is a cache-store from Microsoft Research, written in C#. It speaks RESP (REdis Serialization Protocol), implements the Redis cluster protocol and runs Lua. The [VLDB 2026 paper](https://www.vldb.org/pvldb/vol19/p224-chandramouli.pdf) describes its design. Everything in this post is about Garnet 1.x. Two properties made Garnet 1.x a candidate for us.
+
+**Multi-threaded execution, including Lua.** There is no single event loop: the thread that reads a request from the network executes it against storage. Because Lua scripts can't assume they run alone, Garnet can run each script as a transaction that locks the keys it declares (`LuaTransactionMode`, off by default; we turned it on). Our scripts only touch keys for one run, so two scripts contend only when they belong to the same run.
+
+**Layered storage.** Garnet's storage engine, Tsavorite, is derived from Microsoft's FASTER. A hash index maps keys to addresses in a HybridLog, a single log that spans memory and disk. New records are appended at the tail, in a mutable region where updates happen in place. As the log grows, older records move into a read-only region and then to disk. Updating a read-only record copies it to the tail. There is no per-record LRU tracking; a record's position in the log determines when it is evicted. This matched our access pattern: most runs are created, updated and deleted while their records are still in memory, and runs that sleep for days move to NVMe without intervention.
+
+Garnet 1.x, however, has two stores, not one. The **main store** holds plain strings, inline in its log. The **object store** holds hashes, lists, sets and sorted sets. Its log holds only small fixed-size records, a header plus references to the key and the value, and the values themselves are .NET objects on the managed heap, serialized whole when they move to disk. Each store has its own index, log, disk segments and read cache. One append-only log (the AOF) records writes to both, and one checkpoint covers both. Garnet v2 merges the two stores into one. It was still in beta when we stopped in April 2026, and its first stable release came in July 2026, so we didn't test it.
+
+Nearly all of our state lives in the object store. Most of what follows happened there, or where the two stores meet.
+
+**AOF and checkpoints.** The AOF records every write. A checkpoint snapshots both stores without blocking writes and lets Garnet truncate the AOF behind it. Recovery loads the last checkpoint and replays the AOF from there. Replicas replay the primary's AOF and take their own checkpoints, so a restarted replica can usually catch up from its own disk instead of a full resync. If checkpoints stop, the AOF stops being truncated.
+
+Garnet's durability is closer to Valkey's than to MemoryDB's: replicas receive the AOF asynchronously, and the docs note that a primary failing unexpectedly can lose writes. We accepted that trade-off. What Garnet offered was disk-backed storage on our own hardware with almost no application changes, which mattered with the MemoryDB capacity limit a few months away.
+
+Since Garnet uses asynchronous replication, we were willing to accept a sub-second loss of data in case of primary node failure because of the tiered storage it provided and multi-core scalability support.
+
+For our initial testing, performance was not the primary concern. We ran a one-minute lifecycle benchmark on the same two-core machine: 200 concurrent runs, each created, written 5 to 500 times with step sizes drawn from our production distribution, then deleted. Both systems had AOF enabled and one async replica. Garnet ran 79,379 ops/sec against Valkey's 108,806, with lower median latency and more cores in use, but a longer tail.
+
+![p50 and p99 latency per operation for Valkey and Garnet across create_run, check_exists, save_step, save_step_parallel, update_metadata and delete_run.](/assets/blog/iso-replacement-for-memorydb/lifecycle-latency.jpg)
+
+*p50 and p99 latency per operation, Valkey vs Garnet, from the benchmark's result tables.*
+
+|  | Valkey | Garnet |
+| --- | --- | --- |
+| Throughput (ops/sec) | 108,806 | 79,379 |
+| Primary CPU, avg / peak | 84% / 108% | 178% / 376% |
+| `create_run`, p50 / p99 | 10 ms / 25 ms | 5 ms / 250 ms |
+| `check_exists`, p50 / p99 | 10 ms / 25 ms | 5 ms / 250 ms |
+| `save_step`, p50 / p99 | 5 ms / 10 ms | 2 ms / 25 ms |
+| `update_metadata`, p50 / p99 | 5 ms / 10 ms | 2 ms / 25 ms |
+| `delete_run`, p50 / p99 | 10 ms / 25 ms | 10 ms / 250 ms |
+
+*Latencies are upper bounds of fixed histogram buckets (…, 10, 25, 50, 100, 250 ms, …). Zero errors on both. Despite lower throughput on two-cores, Garnet provided tiered-storage, multi-core support, and a drop-in replacement to MemoryDB.*
+
+## First attempt: Garnet on Kubernetes (August to December 2025)
+
+The project started with a bigger goal: Garnet for the queue first, then the state store. We ran it the way we run most stateful services, under a Kubernetes operator we wrote, which managed cluster topology, ACLs and TLS. The official container image didn't load Lua on ARM64 builds ([garnet#1387](https://github.com/microsoft/garnet/discussions/1387)), so we built our own. In November we moved a staging queue onto it.
+
+Garnet's cluster protocol identifies nodes by IP address. A restarted pod gets a new IP, so the cluster kept stale entries for nodes that no longer existed and didn't recognize the restarted ones. We asked for hostname support ([garnet#1446](https://github.com/microsoft/garnet/issues/1446)); it landed in January 2026, after we had left Kubernetes. Garnet loads its TLS certificate either by subject name from the machine certificate store, which .NET supports only on Windows, or from a password-protected PKCS#12 (`.pfx`) file. On Linux that leaves the `.pfx` file, so the PEM certificates we use for Valkey had to be converted. Our first workaround, terminating TLS in an nginx proxy instead, broke as soon as a node answered with `MOVED`, because Garnet only knew about its own port. Scheduling runs in staging produced unexpected Lua errors, Garnet's logs filled with `Tsavorite.core.CommitFailureException`, and replicas didn't recover reliably after failing over back and forth. In December, we moved the staging queue back to Valkey, dropped the operator and narrowed the project to the state store.
+
+While the state store also had high throughput requirements, its much smaller set of operations and simpler Lua scripts made it easier to reason about, test and validate Garnet for correctness.
+
+## Second attempt: Garnet on bare metal (January to April 2026)
+
+Next we ran Garnet directly on bare-metal machines with local NVMe, deployed with Ansible, and built an internal testbed for it.
+
+The testbed took Garnet through the full cluster lifecycle, with TLS and auth on: creating clusters, adding and removing shards and replicas, rebalancing slots and failing over. Throughout, background workers wrote to both stores, including Lua scripts that mirror the state store's operations, and the tests verified the data after each migration and failover. Two groups of tests ended up marked as known Garnet issues. Rebalancing failed: migrating slots between primaries errored out on keys whose TTL had expired, leaving orphaned keys or slots stuck mid-migration. And under sustained Lua load with an AOF size limit, a checkpoint got stuck permanently, every `SAVE` returned `ERR checkpoint already in progress`, and failover tests hung behind it. We asked upstream for a way to cancel a stuck checkpoint ([garnet#1580](https://github.com/microsoft/garnet/issues/1580)); the maintainers' position was that checkpoints should not stall.
+
+Because slot migration didn't work, in February we decided to run Garnet as a pre-sharded cluster on very large machines: the shard layout fixed up front, so slots never had to move. Increasing capacity would mean sharding in application code, not rebalancing/hashslot migration in Garnet.
+
+That decision moved the work into configuration. Garnet's defaults are sized for much smaller nodes, and with two stores there is no single memory setting: we had to size each store's log, index and read cache separately. The object store's log memory limits only how many records stay in memory. The data itself is on the .NET heap, which is uncapped by default and, on a large node, grows until the process is killed. We capped it, which meant running .NET garbage collection over a heap of hundreds of gigabytes. A new replica had tens of gigabytes to copy, against a default sync timeout of five seconds. Without an AOF size limit the AOF grows indefinitely, so we set one, which makes Garnet checkpoint automatically each time the AOF reaches the limit.
+
+![Garnet settings we changed, shown as a multiple of the default on a log scale: ObjectStoreLogMemorySize 32m to 16g, ObjectStoreIndexSize 16m to 4g, ReplicaSyncTimeout 5s to 1200s, ObjectStoreCompactionMaxSegments 32 to 2790, IndexSize 128m to 2g, AofMemorySize 64m to 1g, CompactionMaxSegments 32 to 310, and MemorySize 16g to 32g.](/assets/blog/iso-replacement-for-memorydb/garnet-settings.jpg)
+
+Individually these are ordinary settings. Together they meant we were running a configuration of Garnet that few other deployments use, with operational tooling we wrote ourselves because none existed.
+
+In production, Garnet sat behind a multi-phase migrator we built into the state proxy, inspired by LaunchDarkly's migration flags. It moves from old only, through dual write, shadow, live and ramp-down, to new only. From the dual-write phase on, every write goes to both MemoryDB and Garnet. When a run is missing from Garnet, the migrator copies it over from MemoryDB on the next read or write (copy-on-read and copy-on-write). This allowed us to incrementally backfill the ongoing runs without migrating the dataset upfront, making them eventually consistent. In the shadow phase it also reads from both and compares a sample of the results. Garnet reached the shadow phase. MemoryDB stayed authoritative, and Garnet never served a customer read.
+
+As we ramped up our writes to Garnet and compared the sampled output from MemoryDB and Garnet, we saw some data mismatch because Garnet read cache was enabled in our production.
+
+## Reading Garnet's code
+
+The failures were not configuration problems, so we read Garnet's source. Most involved the object store, or the main store and object store working together.
+
+**Checkpoint deadlock across the two stores.** In March a primary hung on a checkpoint permanently. One of our systems engineers, Riadh, took a heap dump and found the cause. Before a checkpoint advances, it waits for in-flight transactions to finish. Garnet 1.x registered that wait once per store, creating a new semaphore each time and keeping a reference only to the last one. When the transactions finished, only that semaphore was released, and the checkpoint waited on the first one indefinitely. Our Lua scripts run as transactions, our AOF limit triggered checkpoints automatically, and both stores were in use, so the conditions occurred regularly under load. Riadh's fix ([garnet#1647](https://github.com/microsoft/garnet/pull/1647)) used one semaphore per version and added a regression test. It was closed without merging because Garnet v2 has a single store, where the bug can't occur. On 1.x, a stuck checkpoint means the AOF is never truncated, and our stress tests showed replication failing with it.
+
+**Null reference during slot migration.** Migrating slots scanned the object store's log, including deleted and expired records, and dereferenced the value of a record that no longer had one. The `NullReferenceException` stopped the migration, and recovery failed to return the slots to a stable state. Our workload produces mostly deleted records. We reported it ([garnet#1560](https://github.com/microsoft/garnet/issues/1560)), and by the time it was fixed upstream ([garnet#1612](https://github.com/microsoft/garnet/pull/1612)) we had stopped using slot migration.
+
+**Failover.** Diskless replication hung on failover, so we turned it off. Two failovers in quick succession failed, and after a bad failover or a stuck checkpoint we saw two nodes both claiming to be primary. The runbook became: take a `BGSAVE` before failing over, don't fail back too soon, and before the old primary rejoins, wipe its data directory, run `CLUSTER FORGET` for it on every other node and `CLUSTER RESET HARD` on it.
+
+**Lua 5.4.** Garnet embeds Lua 5.4 where Redis uses 5.1, so whole numbers our scripts wrote came out as `5.0` instead of `5`. We changed the scripts and added compatibility tests that run them against real Valkey and Garnet containers. "Drop-in" described the protocol, not the behavior.
+
+**Read cache data corruption.** Each store has an optional read cache that keeps records read from disk in memory, which is the access pattern of a run waking up after a sleep. In early April we found that with the read cache enabled, some values were returned with extra null bytes appended. Garnet returned no error, only a value longer than the one written. A corrupted step output either fails to deserialize when the run resumes or deserializes into incorrect data. We disabled the read caches the next day. From that point the issue was no longer configuration but whether we could trust the data Garnet returned. We never reported this bug because we decided to move off of Garnet at that point.
+
+## Why we stopped
+
+By then we were running a pre-sharded Garnet which would run into scalability challenges and it no longer remained a drop-in alternative. This static deployment was running with read cache, diskless replication and hash slot migration disabled, and had not yet tested disk-full behavior or failover after missed checkpoints. After the read cache corruption we stopped, in the first week of April, especially since we knew that a primary failure would result in some data loss for almost every asynchronous replication architecture we use.
+
+Shipping it would have required forking Garnet, maintaining our own patches and building our own releases. We had done this on a small scale already, running a build with Riadh's fix for a `ZCOUNT` crash ([garnet#1375](https://github.com/microsoft/garnet/pull/1375)) in development and CI. That fix was small, and the Garnet team reviewed and merged it. A fork for the state store was different. We aren't .NET or Tsavorite experts, and we couldn't take on maintaining a storage engine alongside everything else we run. The Garnet team knows its codebase far better than we do, and a patch of ours that fixed one bug could introduce another in a part of the engine we didn't understand. Forking was too high a risk. Garnet v2, in beta since December 2025, was also replacing the two stores with one, which rewrote the code where our bugs were.
+
+In retrospect, getting off Garnet 1.x was an excellent decision, since Garnet v2 is not backwards compatible.
+
+## Other Redis-compatible systems
+
+We ran some benchmarks against two more Redis-like systems for solidifying our decision to move away from Redis-like database. We already understood the limitations of these systems so the primary purpose of our benchmarks was test-completeness. There were two separate benchmarks:
+
+1. A **state store lifecycle benchmark** where we created states, added steps and then deleted states
+2. A generic **Lua benchmark** for adding, updating and deleting random records. This benchmark test is publicly available on github.
+
+**KVRocks** stores data on disk in RocksDB. With synchronous writes, our cluster test stalled: it completed no runs for the first 8 seconds of seeding, then managed about 70 runs per second: 240 ops/sec overall, against 23,196 ops/sec in the same test with sync off. Others have hit the same limit: with synchronous writes and replication, the KVRocks write path is effectively single-threaded ([kvrocks#3081](https://github.com/apache/kvrocks/discussions/3081)). In the lifecycle benchmark, with the RocksDB WAL alone, it reached 21,189 ops/sec. Replication is asynchronous, and there is no gossip: topology is pushed to every node, and automatic failover needs a separate controller, which we didn't run.
+
+**Dragonfly** is a multi-threaded in-memory implementation, with snapshots for persistence and asynchronous replication. Its Lua support differs from Redis: it runs Lua 5.4, and a script that touches a key not declared in `KEYS` fails with `script tried accessing undeclared key` unless the `allow-undeclared-keys` flag is set, which makes Dragonfly stop all other operations while the script runs. In our state store lifecycle benchmark, the throughput was 12,429 ops/sec.
+
+![Lifecycle benchmark throughput for Valkey, Garnet, KVRocks and Dragonfly: Valkey 108,806 ops/sec, Garnet 79,379, KVRocks 21,189, Dragonfly 12,429.](/assets/blog/iso-replacement-for-memorydb/lifecycle-throughput.jpg)
+
+Because the state store is Lua-heavy, we later measured Lua performance on its own. We measured Valkey 9.1.2 and Dragonfly 2.0.0 on a small workload with 2-core setup. Valkey only acted as a control experiment. The primary goal of the experiment was to evaluate Dragonfly’s Lua performance compared to its own string operations. In our setup, Dragonfly went down from ~320k ops/sec for string operations to ~170k ops/sec for Lua operations.
+
+![Plain commands vs Lua scripts on one node with 2 CPUs and 50 clients. Valkey stays near 540k ops/sec for SET and GET and near 490k to 510k for Lua add, update and delete. Dragonfly is at 63%, 62%, 35%, 37% and 34% of Valkey on those operations.](/assets/blog/iso-replacement-for-memorydb/lua-benchmark.jpg)
+
+*Lua benchmark: same Go client (rueidis), 50 clients, 100k keys, 1M operations, one node with 2 cores and 1 GiB. Source: muzammilar/example/go/rueidis-lua-bench*
+
+**Dragonfly and KVRocks were not viable candidates after evaluating Valkey and Garnet but served to solidify our decision to move away from Redis-like databases.** Neither was a better fit than Valkey or Garnet for our use case.
+
+- KVRocks was a fifth of Valkey's throughput and needed a separate controller for failover.
+- Dragonfly kept everything in memory, something we wanted to avoid when moving away from MemoryDB, and was the slowest of the four on our Lua-heavy workload. Unlike Valkey, it is scalable with the number of cores, but had same durability guarantees as Valkey and required a license for production use.
+
+## What carried over
+
+The code didn't; the approach did.
+
+- **Dual writes before any cutover.** Garnet crashed in production without customer impact because MemoryDB stayed authoritative. The Garnet migrator was removed in May 2026, but the ScyllaDB migration started the same way: mirror writes to the new store and measure it against production traffic before moving any reads (Part 4).
+- **Per-backend metrics** for latency and errors, rebuilt for ScyllaDB.
+- **A testbed and a lifecycle benchmark** that every later candidate went through (Part 2).
+- **Envoy in front of MemoryDB**, added during the Garnet work, fixed a class of I/O timeouts and stayed until we retired MemoryDB.
+
+## What we did differently for ScyllaDB
+
+- Write must-have and nice-to-have criteria before a proof of concept starts.
+- Test failure scenarios of the database before testing with production traffic.
+- Use production-shaped data from the first day. For Garnet, we assumed a drop-in replacement would be a battle-tested production database for our workload. It’s rarely the case.
+
+The Garnet team was responsive: [garnet#1560](https://github.com/microsoft/garnet/issues/1560) was fixed within a month in [garnet#1612](https://github.com/microsoft/garnet/pull/1612), and the answer on [garnet#1580](https://github.com/microsoft/garnet/issues/1580) was the right one. Garnet v2's single store removes the part of the design that caused most of our problems, and Garnet 1.x worked well for string-only workloads. For a durable state store built on hashes, lists and sets, on nodes of this size, it was not ready when we needed it.
+
+## What's next
+
+In the next post, we stop looking for a drop-in replacement. We turned what went wrong here into two requirements, "survive a node loss without losing acknowledged writes" and "add nodes without hash-slot migration", and tested a broader set of databases (including Garnet and Dragonfly) against the state store's workload to find one that met both.
