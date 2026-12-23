@@ -74,7 +74,7 @@ Background agents need a few things to be successful:
 
 One might argue: don't sandbox providers already solve this? They solve a different problem. Sandboxes operate at the compute layer — they answer "where does the agent run?" Some pause and resume the full VM state, which is powerful, but it's a runtime snapshot, not a workflow snapshot. They can't tell you which steps completed, what they returned, or where to resume without re-executing work that already succeeded.
 
-Some folks run a harness within the sandbox itself (e.g. Claude Code, OpenCode). This typically embeds the harness's state in the filesystem of the sandbox, making the sandbox's VM snapshots the durability layer. It turns the sandbox provider into the "orchestration" provider by accident. Actual agent orchestration is now split across multiple layers with mixed levels of observability and durability.
+Some folks run a harness within the sandbox itself (e.g. Claude Code, OpenCode). This typically embeds the harness's state in the filesystem of the sandbox, making the sandbox's VM snapshots the durability layer. It turns the sandbox provider into the "orchestration" provider by accident. [Actual agent orchestration](/blog/agent-orchestration?ref=blog-background-agents-are-here) is now split across multiple layers with mixed levels of observability and durability.
 
 The two layers are complementary, but conflating them is a costly mistake on the road to production. The orchestration layer should sit above the sandboxes, managing the lifecycle of sandboxes and retaining state.
 
