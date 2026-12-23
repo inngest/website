@@ -21,7 +21,7 @@ import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
 import { refLinkProps } from "@/utils/v1/ref";
 
 /**
- * "Everything production apps require" — display headline + body, a
+ * "Everything production background jobs require" — display headline + body, a
  * fixed-aspect illustration panel that swaps between 8 diagrams,
  * and a 4 × 2 feature grid below where every cell is a tab trigger
  * for its corresponding diagram. Active tab gets a salmon dot + full
@@ -88,14 +88,14 @@ const FEATURES: Feature[] = [
   {
     id: "devServer",
     title: "Local dev server",
-    body: "Run npx inngest-cli dev for a local UI with real-time traces, event payloads, and step outputs. No cloud account needed.",
+    body: "Run npx --ignore-scripts=false inngest-cli@latest dev for a local UI with real-time traces, event payloads, and step outputs. No cloud account needed.",
     href: "/docs/local-development?ref=background-jobs-reliability",
   },
   {
     id: "typescript",
     title: "TypeScript-native",
     body: "Define event payload types once. End-to-end type safety from the event sender all the way into your function body.",
-    href: "/docs/durable-execution/flow-control/singleton?ref=background-jobs-reliability",
+    href: "/docs/typescript?ref=background-jobs-reliability",
   },
 ];
 
@@ -166,7 +166,7 @@ export default function Reliability() {
           <>
             Everything production
             <br className="hidden lg:inline" />
-            {" apps require."}
+            {" background jobs require."}
           </>
         }
         body="Reliability, observability, and flow control — all colocated within your code, not spread across separate services that drop context."
@@ -184,7 +184,7 @@ export default function Reliability() {
         itemNoun="feature"
         onPrev={prevFeature}
         onNext={nextFeature}
-        className="mt-v1-stack mb-3 flex items-center justify-between gap-3 lg:hidden"
+        className="mb-3 mt-v1-stack flex items-center justify-between gap-3 lg:hidden"
       />
 
       {/* Illustration panel — uses the shared GradientFrame chrome
@@ -216,7 +216,10 @@ export default function Reliability() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] as const }}
+                transition={{
+                  duration: 0.22,
+                  ease: [0.32, 0.72, 0, 1] as const,
+                }}
               >
                 <ActiveIllustration />
               </motion.div>
@@ -241,7 +244,7 @@ export default function Reliability() {
         {...reveals.item(3)}
         role="tablist"
         aria-label="Production features"
-        className="mt-8 grid grid-cols-1 gap-x-[38px] gap-y-6 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-y-9 lg:gap-x-2"
+        className="mt-8 grid grid-cols-1 gap-x-[38px] gap-y-6 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-x-2 lg:gap-y-9"
       >
         {FEATURES.map((feature) => {
           const isActive = feature.id === active;
@@ -254,11 +257,11 @@ export default function Reliability() {
                 onClick={() => advance(feature.id)}
                 onPointerMove={onCursorSpotlightMove}
                 style={CURSOR_SPOTLIGHT_SEED}
-                className="group/row relative isolate flex w-full items-start gap-[10px] rounded-md px-[22px] py-[10px] text-left motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-v1-out hover:bg-v1-frost/[0.035] focus-visible:bg-v1-frost/[0.035]"
+                className="group/row relative isolate flex w-full items-start gap-[10px] rounded-md px-[22px] py-[10px] text-left hover:bg-v1-frost/[0.035] focus-visible:bg-v1-frost/[0.035] motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-v1-out"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -z-0 rounded-md opacity-0 motion-safe:transition-opacity motion-safe:duration-[420ms] group-hover/row:opacity-100"
+                  className="pointer-events-none absolute inset-0 -z-0 rounded-md opacity-0 group-hover/row:opacity-100 motion-safe:transition-opacity motion-safe:duration-[420ms]"
                   style={{
                     background:
                       "radial-gradient(280px circle at var(--mx) var(--my), rgba(232, 234, 237, 0.07), transparent 65%)",
@@ -282,7 +285,9 @@ export default function Reliability() {
                   <span
                     className={cn(
                       "font-v1Body text-[13px] leading-[1.55] motion-safe:transition-colors motion-safe:duration-300",
-                      isActive ? "text-v1-frost" : "text-v1-frost/50 group-hover/row:text-v1-frost/80"
+                      isActive
+                        ? "text-v1-frost"
+                        : "text-v1-frost/50 group-hover/row:text-v1-frost/80"
                     )}
                   >
                     {feature.body}
@@ -293,7 +298,7 @@ export default function Reliability() {
                 {...refLinkProps(feature.href)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pl-[40px] pr-[22px] pb-2 pt-1 font-v1Label text-[12px] text-v1-frost/40 hover:text-v1-accent-salmon motion-safe:transition-colors motion-safe:duration-200"
+                className="pb-2 pl-[40px] pr-[22px] pt-1 font-v1Label text-[12px] text-v1-frost/40 hover:text-v1-accent-salmon motion-safe:transition-colors motion-safe:duration-200"
               >
                 Read the docs →
               </a>

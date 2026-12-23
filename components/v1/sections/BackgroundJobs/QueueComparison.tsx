@@ -8,7 +8,7 @@ import SectionHeader from "@/components/v1/sections/shared/SectionHeader";
 import { reveals } from "@/utils/v1/reveals";
 
 /**
- * "A queue was never enough" — capability comparison table.
+ * "A queue was never enough for background jobs" — capability comparison table.
  *
  * Layout
  *   - Standard <Section> box (px-8 gutter / 160px vertical at lg).
@@ -91,7 +91,13 @@ const ROWS: ComparisonRow[] = [
 ];
 
 const CheckIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M5 12.5 L 10 17 L 19 7"
       stroke="rgb(var(--color-v1-green-200))"
@@ -104,7 +110,13 @@ const CheckIcon = () => (
 
 const CrossIcon = () => (
   // Thin × in muted carbon/300.
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+  >
     <path
       d="M7 7 17 17 M17 7 7 17"
       stroke="rgb(var(--color-v1-carbon-300))"
@@ -122,16 +134,19 @@ export default function QueueComparison() {
         id="bg-jobs-comparison-heading"
         title={
           <>
-            A queue was never
+            A queue was never enough
             <br className="hidden lg:inline" />
-            {" enough."}
+            {" for background jobs."}
           </>
         }
         body="Inngest replaces the entire background job stack — the queue, the worker, the DLQ, and the observability layer — with a single SDK you drop into your existing codebase."
         bodyClassName="max-w-[760px]"
         actions={
           <div className="flex flex-wrap gap-6">
-            <ButtonLink href="/docs/getting-started/nextjs-quick-start?ref=background-jobs" variant="primary">
+            <ButtonLink
+              href="/docs/getting-started/nextjs-quick-start?ref=background-jobs"
+              variant="primary"
+            >
               Quick start guide →
             </ButtonLink>
             <ButtonLink href="/docs?ref=background-jobs" variant="secondary">
@@ -213,7 +228,7 @@ function HeaderCell({
     >
       {icon}
       <span
-        className="font-v1Mono text-[14px] uppercase leading-[16px] whitespace-nowrap lg:text-[18px]"
+        className="whitespace-nowrap font-v1Mono text-[14px] uppercase leading-[16px] lg:text-[18px]"
         style={{
           color:
             tone === "dim"

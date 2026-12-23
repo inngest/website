@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * Background-jobs "Wrap your code. Send an event. That's it." — the
- * left column stretches to match the steps column's height and lays
- * its contents out as a flex column: the headline sticks at the top
- * (within its own flex-1 wrapper so it releases before "That's it."
- * arrives) and "That's it." anchors at the bottom, naturally lining
- * up with the final step's body.
+ * Background-jobs "Background jobs in your existing app: wrap your
+ * code, send an event. That's it." — the left column stretches to
+ * match the steps column's height and lays its contents out as a
+ * flex column: the headline sticks at the top (within its own
+ * flex-1 wrapper so it releases before "That's it." arrives) and
+ * "That's it." anchors at the bottom, naturally lining up with the
+ * final step's body.
  */
 
 import { motion } from "motion/react";
@@ -63,14 +64,13 @@ export default function HowItWorks() {
               // overlapping it. `pb-2` clears the descenders.
               className={cn(
                 V1_SECTION_TITLE,
-                "relative z-10 bg-v1-canvasBase pb-2 lg:sticky lg:top-[22vh]",
+                "relative z-10 bg-v1-canvasBase pb-2 lg:sticky lg:top-[22vh]"
               )}
             >
-              {["Wrap your code.", "Send an event."].map((line, i) => (
-                <motion.span key={i} {...reveals.item(i)} className="block">
-                  {line}
-                </motion.span>
-              ))}
+              <motion.span {...reveals.item(0)} className="block">
+                Background jobs in your existing app: wrap your code, send an
+                event.
+              </motion.span>
             </h2>
           </div>
           <motion.p {...reveals.item(3)} className={V1_SECTION_TITLE}>
@@ -90,10 +90,7 @@ export default function HowItWorks() {
 
 function StepRow({ step, index }: { step: Step; index: number }) {
   return (
-    <motion.li
-      {...reveals.item(index)}
-      className="flex flex-col gap-[7px]"
-    >
+    <motion.li {...reveals.item(index)} className="flex flex-col gap-[7px]">
       <p className="font-v1Mono text-[20.54px] leading-[41px] tracking-[-0.01em]">
         {step.number}
       </p>

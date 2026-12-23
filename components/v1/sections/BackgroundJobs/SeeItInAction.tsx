@@ -58,9 +58,7 @@ const Str = ({ children }: { children: React.ReactNode }) => (
 const Dot = () => <span style={{ color: CLR_DOT }}>.</span>;
 // Default — full-opacity white. Used for plain identifiers
 // (property names after a dot), braces, parens, commas.
-const T = ({ children }: { children: React.ReactNode }) => (
-  <>{children}</>
-);
+const T = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 function Region({
   id,
@@ -105,9 +103,9 @@ function CodeBlock({ active }: { active: RegionId }) {
         <T>createFunction(</T>
         {"\n  { id: "}
         <Str>{'"post-signup-flow"'}</Str>
-        {" },\n  { event: "}
+        {", triggers: { event: "}
         <Str>{'"user/signup"'}</Str>
-        {" },\n  "}
+        {" } },\n  "}
         <Kw>async</Kw>
         <T>{` ({ event, step }) => {`}</T>
         {"\n"}
@@ -167,7 +165,7 @@ function CodeBlock({ active }: { active: RegionId }) {
         <T>email,</T>
         {"\n      });\n    });\n\n    "}
         <Cmt>{`// If "sync-to-crm" fails and retries, "send-welcome-email" does NOT re-run.\n    `}</Cmt>
-        <Cmt>{`// Completed steps are memoized. No duplicate emails. Ever.\n`}</Cmt>
+        <Cmt>{`// Completed steps are memoized. No duplicate emails.\n`}</Cmt>
         {"  }\n);\n\n"}
         <Cmt>{`// Trigger from your API route, webhook handler, or anywhere in your codebase\n`}</Cmt>
         <Kw>await </Kw>
@@ -272,7 +270,10 @@ export default function SeeItInAction() {
       aria-labelledby="bg-jobs-see-heading"
       className="relative"
     >
-      <SectionHeader id="bg-jobs-see-heading" title="See it in action" />
+      <SectionHeader
+        id="bg-jobs-see-heading"
+        title="See a background job in action"
+      />
 
       <motion.div
         {...reveals.item(1)}
