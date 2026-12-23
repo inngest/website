@@ -140,9 +140,6 @@ export interface SplitHeroProps {
   canvas: (api: { isDesktop: boolean }) => ReactNode;
   /** Left-panel + CTA colourway. Defaults to the salmon look. */
   palette?: HeroPalette;
-  /** Display headlines are uppercase by default. Sentence case keeps
-   *  the same type scale without forcing capitals. */
-  headlineCase?: "upper" | "sentence";
   /** Pass `null` to hide the docs button (no public docs yet). */
   docsHref?: string | null;
   signupHref?: string;
@@ -218,7 +215,6 @@ export default function SplitHero({
   bodyLines,
   canvas,
   palette = "salmon",
-  headlineCase = "upper",
   docsHref = DOCS_URL,
   signupHref = SIGNUP_URL,
   desktopMinHeightClassName,
@@ -347,10 +343,7 @@ export default function SplitHero({
           )}
           <motion.p
             aria-hidden="true"
-            className={cn(
-              "text-v1-display-xs text-v1-frost",
-              headlineCase === "sentence" ? "normal-case" : "uppercase"
-            )}
+            className="text-v1-display-xs uppercase text-v1-frost"
             {...heroWordEntry(60)}
           >
             {srHeadline}
@@ -367,10 +360,7 @@ export default function SplitHero({
           <p
             aria-hidden="true"
             className={cn(
-              "text-v1-display-xs text-v1-frost lg:tracking-[-0.01em] lg:[font-size:clamp(2.5rem,4.4vw,4rem)]",
-              headlineCase === "sentence"
-                ? "normal-case lg:leading-[1.12]"
-                : "uppercase lg:leading-[1]",
+              "text-v1-display-xs uppercase text-v1-frost lg:leading-[1] lg:tracking-[-0.01em] lg:[font-size:clamp(2.5rem,4.4vw,4rem)]",
               leftHeadlineClassName
             )}
           >
@@ -391,10 +381,7 @@ export default function SplitHero({
           <motion.p
             aria-hidden="true"
             className={cn(
-              "text-v1-display-xs hidden text-v1-frost lg:block lg:tracking-[-0.01em] lg:[font-size:clamp(2.5rem,4.4vw,4rem)]",
-              headlineCase === "sentence"
-                ? "normal-case lg:leading-[1.12]"
-                : "uppercase lg:leading-[1]",
+              "text-v1-display-xs hidden uppercase text-v1-frost lg:block lg:leading-[1] lg:tracking-[-0.01em] lg:[font-size:clamp(2.5rem,4.4vw,4rem)]",
               rightHeadlineClassName
             )}
             {...heroWordEntry(320)}
