@@ -211,6 +211,11 @@ const RESOURCES_MENU: NavMenu = {
           description: "See how Inngest compares",
         },
         {
+          label: "Inngest vs. Trigger.dev",
+          href: "/compare-to-trigger-dev",
+          description: "See how Inngest compares",
+        },
+        {
           label: "Inngest vs. Traditional Queues",
           href: "/platform/flow-control",
           description: "See how Inngest compares",

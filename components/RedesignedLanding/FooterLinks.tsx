@@ -47,6 +47,10 @@ export const navigation = {
       href: "/compare-to-temporal?ref=footer-links",
     },
     {
+      name: "Inngest vs. Trigger.dev",
+      href: "/compare-to-trigger-dev?ref=footer-links",
+    },
+    {
       name: "Solving for Next.js Timeouts",
       href: "/blog/how-to-solve-nextjs-timeouts?ref=footer-links",
     },
