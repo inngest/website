@@ -205,8 +205,8 @@ export const permanentRedirects = [
 
   // Other pages
   ["/uses/zero-infra-llm-ai", "/ai"],
-  // Was -> /uses/workflow-engine, which now redirects to /uses/webhooks.
-  // Point straight at the final destination to avoid a redirect chain.
+  // internal-tools used to chain through /uses/workflow-engine. That URL is
+  // a workflow-engine page again; internal-tools still lands on webhooks.
   ["/uses/internal-tools", "/uses/webhooks"],
   ["/uses/user-journey-automation", "/blog/lifecycle-emails-with-resend"],
 
@@ -422,7 +422,6 @@ export const permanentRedirects = [
   ["/compare-to-legacy-queues", "/platform/flow-control"],
   ["/uses/serverless-queues", "/platform/flow-control"],
   ["/uses/serverless-cron-jobs", "/uses/scheduled-jobs"],
-  ["/uses/workflow-engine", "/uses/webhooks"],
   ["/durable-endpoints", "/platform/durable-execution"],
   ["/platform", "/platform/durable-execution"],
   ["/ai-personalized-documentation", "/docs/ai-dev-tools/agent-skills"],
