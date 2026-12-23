@@ -22,6 +22,11 @@ export const FAQS: FaqSchemaInput[] = [
       "You set flow control on each Inngest function, with options for step concurrency, throttling, rate limiting, batching, singleton, debounce, priority and multi-tenancy. A concurrency key scoped to a tenant ID caps that tenant's share, so one customer's backlog doesn't hold up everyone else's. Waiting runs don't use a concurrency slot. Trigger.dev also supports per-tenant concurrency keys, and its plans cap concurrent runs.",
   },
   {
+    question: "What do Inngest and Trigger.dev cost?",
+    answer:
+      "Paid plans start at $99 a month on Inngest and $10 a month on Trigger.dev, but the two platforms use different billing models. Inngest bills for executions: each run plus each step. Inngest compute, in early access, also bills for vCPU and memory, and both draw down the plan's monthly commitment. Trigger.dev bills for compute seconds by machine size, plus a fee per run.",
+  },
+  {
     question: "Which one should you choose?",
     answer:
       "Choose Inngest if you want durable execution in the app you already run, with flow control declared in code. Choose Trigger.dev if you'd rather use managed compute and choose a machine size per task.",

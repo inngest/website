@@ -6,6 +6,7 @@ import CopyLink from "@/components/v1/sections/CompareTriggerDev/CopyLink";
 import ArchitectureCards from "@/components/v1/sections/CompareTriggerDev/ArchitectureCards";
 import TradeoffVisual from "@/components/v1/sections/CompareTriggerDev/TradeoffVisual";
 import SdkVisual from "@/components/v1/sections/CompareTriggerDev/SdkVisual";
+import { HostingCostChart } from "@/components/v1/sections/CompareTriggerDev/CostChart";
 import ConcurrencyKeys from "@/components/v1/sections/CompareTriggerDev/ConcurrencyKeys";
 import LogoStrip from "@/components/v1/sections/Home/LogoStrip";
 import Section from "@/components/v1/sections/shared/Section";
@@ -85,6 +86,31 @@ const CONCURRENCY_CEILINGS = [
     label: "Next plan up",
     inngest: "500 concurrent steps on Business",
     trigger: "200 or more concurrent runs on Pro",
+  },
+];
+
+const PLAN_PRICES = [
+  {
+    label: "Free",
+    inngest: "$0, with 50,000 executions",
+    compute:
+      "$0, with 50,000 executions and 100 hours of 1 vCPU / 1 GiB compute",
+    trigger: "$0, with $5 of usage credit",
+  },
+  {
+    label: "Entry paid plan",
+    inngest: "Pro, $99 monthly commitment, which covers 1 million executions",
+    compute:
+      "Same $99 commitment, spent on executions and on compute at $0.000011 per vCPU-second and $0.000003 per GB-second",
+    trigger: "Hobby, $10 a month, with $10 of usage credit",
+  },
+  {
+    label: "Next plan up",
+    inngest:
+      "Business, $499 monthly commitment, with executions at $35 per million",
+    compute:
+      "Same $499 commitment, spent on executions and on compute at the same rates",
+    trigger: "Pro, $50 a month, with $50 of usage credit",
   },
 ];
 
@@ -285,6 +311,65 @@ export default function CompareToTriggerDev() {
               labelHeader="Plan ceiling"
               rows={CONCURRENCY_CEILINGS}
             />
+          </div>
+        </Section>
+
+        <Section
+          aria-labelledby="ctd-cost-heading"
+          className="relative"
+          containerClassName="flex flex-col"
+        >
+          <SectionHeader
+            id="ctd-cost-heading"
+            title="What do Inngest and Trigger.dev cost?"
+            titleClassName="lg:max-w-[1100px]"
+            body="Paid plans start at $99 a month on Inngest and $10 a month on Trigger.dev, but the two platforms use different billing models. Inngest bills for executions: each run plus each step. Inngest compute, in early access, also bills for vCPU and memory, and both draw down the plan's monthly commitment. Trigger.dev bills for compute seconds by machine size, plus a fee per run."
+            bodyClassName="max-w-[760px]"
+          />
+          <div className={`${V1_HEADER_CONTENT_MT} flex flex-col gap-10`}>
+            <ComparisonTable
+              caption="Table: Plan prices and what each covers. You pay an Inngest plan's commitment or your usage, whichever is larger. Inngest compute is in early access."
+              labelHeader="Plan"
+              inngestHeader="Inngest, your hosting"
+              rows={PLAN_PRICES}
+            />
+            <HostingCostChart />
+            <div className="flex max-w-[760px] flex-col gap-6">
+              <h3 className="text-v1-heading-md text-v1-frost">
+                One workload, priced three ways
+              </h3>
+              <p className="text-v1-body-lg-loose">
+                Take 100,000 runs a month of a five-step function, with 30
+                seconds of active compute per run.
+              </p>
+              <p className="text-v1-body-lg-loose">
+                Inngest, your hosting: Each run counts as 6 executions, the run
+                plus its five steps, for 600,000 in total. Events and scores are
+                not executions. It fits within Pro&apos;s 1 million, making the
+                bill $99, plus the existing hosting fees for your app.
+              </p>
+              <p className="text-v1-body-lg-loose">
+                Inngest compute: The same 600,000 executions cost $59.40 on Pro.
+                At 1 vCPU and 1 GB, 3 million compute seconds cost $42. Usage
+                comes to $101.40, just above the $99 commitment. Inngest compute
+                is in early access.
+              </p>
+              <p className="text-v1-body-lg-loose">
+                Trigger.dev: On the default Small 1x machine, 3 million compute
+                seconds cost $101.40, plus $2.50 in run fees. Total usage comes
+                to approximately $104 before applying the plan&apos;s included
+                credit. Waits longer than five seconds aren&apos;t billed as
+                compute.
+              </p>
+              <p className="text-v1-body-lg-loose">
+                At this volume, the three are within about $5 of each other,
+                before your own hosting fees. Below it, Trigger.dev costs the
+                least for this workload. Above it, Trigger.dev costs the most.
+              </p>
+              <CopyLink href={`/pricing?ref=${REF}`}>
+                Compare Inngest plans →
+              </CopyLink>
+            </div>
           </div>
         </Section>
 
