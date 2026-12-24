@@ -173,7 +173,7 @@ card: {
 - **`description`** is the only text a model matches on. It can be `{ does, use, avoid }`.
 - **`tags`** are labels that filters match exactly. A model never sees them.
 - **`effects`** is `"read"`, `"write"` (the default) or `"destructive"`. Filters match it exactly. It adds no approval step.
-- **`share`** is `"private"` (the default, visible to agents in its own app) or `"team"` (every app in the environment). Other apps see a card after the app announces it, which happens when the app syncs and every six hours. The announcement on sync needs an event key. `share` isn't access control: code in your app can start any agent it imports.
+- **`share`** is `"private"` (the default, visible to agents in its own app) or `"team"` (every app in the environment). The card travels on the agent's function metadata, so other apps see it once the app has synced with Inngest. `share` isn't access control: code in your app can start any agent it imports.
 
 `list_agents` takes no input and returns every agent the caller can see, with its address, description, input, skills, `effects` and whether it's paused. There's no search: the model reads the list and picks. An agent never lists itself. The [reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#cards-and-discovery) lists every card field.
 
