@@ -1,7 +1,7 @@
-import { Info } from "shared/Docs/mdx";
+import { Info, VersionBadge } from "shared/Docs/mdx";
 
 export const metaTitle = "Agents reference | Inngest Agents";
-export const description = "Signatures, options and defaults for inngest/experimental/agents: createAgents, the definition and handler, the handler's thread, thread handles, messages, the inbox, the loop, models, limits, cards and discovery, model tools and scores.";
+export const description = "Signatures, options and defaults for inngest/experimental/agents: createAgents, the definition and handler, the handler's thread, thread handles, shared threads, messages, the inbox, the loop, models, limits, cards and discovery, model tools and scores.";
 
 # Agents reference
 
@@ -20,6 +20,7 @@ Everything here is a named export of `inngest/experimental/agents`, except `even
 - [The handler's thread](#the-handler-s-thread)
 - [Agent](#agent)
 - [Thread handles](#thread-handles)
+- [Shared threads](#shared-threads)
 - [Messages](#messages)
 - [Inbox](#inbox)
 - [The loop](#the-loop)
@@ -41,12 +42,15 @@ createAgents(
 ): Agents
 
 agents.agent(definition, handler?): AgentFunction<TOutput, TInput>
+agents.thread(key: string): SharedThread
+agents.threads(config: { id: string; wakes?: SharedThreadWakes }): SharedThreads
 agents.functions(): InngestFunction[]
 ```
 
 - `tools`: Experimental. The shared tools (`tool.shared()`) this app hosts. Each becomes a function, and its card is announced with the app's agents. [Tools and sandboxes reference](/docs/labs/agents/reference-sandboxes?ref=docs-labs-agents-reference)
 - `agents.agent()`: defines an agent and registers it when its module is imported. [The definition](#the-definition), [The handler](#the-handler)
-- `agents.functions()`: every function to serve. Each agent brings the function that runs the handler, the object that holds its threads, and, when it has event or cron triggers or placed `inbox` sources, a routing function ([The thread](#the-thread)). Each shared tool in `tools` brings one too. The app also gets one function, `agents-announce`, that announces its cards. Import each agent module before calling it.
+- `agents.thread()` and `agents.threads()`: Experimental. Handles to threads that several agents share. [Shared threads](#shared-threads)
+- `agents.functions()`: every function to serve. Each agent brings the function that runs the handler, the object that holds its threads, and, when it has event or cron triggers or placed `inbox` sources, a routing function ([The thread](#the-thread)). Each shared tool in `tools` brings one too. The app also gets one object, `shared-thread`, that holds its [shared threads](#shared-threads), and one function, `agents-announce`, that announces its cards. Import each agent module before calling it.
 
 `createAgents()` adds `inboxMiddleware()` to the client. An app whose agents list sandboxes adds `middleware: [sandboxMiddleware()]`, from `inngest/experimental`, to its client.
 
@@ -373,6 +377,86 @@ const reviews = await Promise.all(
   }),
 );
 ```
+
+## Shared threads <VersionBadge version="v4.29.0+" />
+
+Experimental. One log that several agents read and write. `agents.thread(key)` gives a handle whose entries wake every member except the author. `agents.threads({ id, wakes })` gives threads that use their own `wakes` rule. See [Share a thread between agents](/docs/labs/agents/agent-teams?ref=docs-labs-agents-reference#share-a-thread-between-agents).
+
+```typescript {{ title: "Signature" }}
+type AgentRef = string | { readonly address: string };
+
+type SharedThread = {
+  readonly key: string;
+  add(...members: SharedThreadMemberInput[]): Promise<void>;
+  remove(...members: AgentRef[]): Promise<void>;
+  message(content: Json): Promise<void>;
+  listen(
+    event: string | EventType,
+    where?: Record<string, string | number | boolean>,
+  ): Promise<void>;
+  unlisten(
+    event: string | EventType,
+    where?: Record<string, string | number | boolean>,
+  ): Promise<void>;
+  read(): Promise<SharedThreadSnapshot>;
+};
+
+type SharedThreads = {
+  readonly id: string;
+  thread(key: string): SharedThread;
+};
+
+type SharedThreadMemberInput =
+  | AgentRef
+  | { agent: AgentRef; brief?: string; thread?: string };
+
+type SharedThreadMember = { agent: string; brief?: string; thread?: string };
+
+type SharedThreadSnapshot = {
+  entries: SharedThreadEntry[];
+  members: SharedThreadMember[];
+};
+
+type SharedThreadEntry = {
+  seq: number;
+  at: number;
+  from:
+    | { kind: "agent"; agent: string }
+    | { kind: "event"; event: string }
+    | { kind: "caller" };
+  content: Json;
+  woke: string[];
+};
+
+type SharedThreadWakes = (context: {
+  entry: SharedThreadEntry;
+  members: SharedThreadMember[];
+  others: SharedThreadMember[];
+  entries: readonly SharedThreadEntry[];
+}) => readonly AgentRef[] | Promise<readonly AgentRef[]>;
+```
+
+- An `AgentRef` is an agent from `agents.agent()`, or an address, `"<appId>/<agentId>"`, for an agent of another app.
+- Each method works inside an Inngest function, where it is a step, and outside one, such as in an API route.
+- A handle is only a key. Two handles with the same key in one app are the same thread. A thread from `agents.threads()` has the key `<id>:<key>`.
+- `add(...members)`: adds members. `brief` says why the agent is there and is shown to it with every message the thread brings it. Adding a member again updates its `brief`. `thread` is the key of a thread the agent already has, which takes part with everything it knows. Without it, the member takes part from a thread of its own keyed `shared:<key>`. A member that joins a thread that already has entries is brought the whole log, if the latest entry wakes it.
+- `remove(...members)`: removes members. A removed member isn't woken again, and a reply it is still writing is dropped.
+- `message(content)`: text or JSON. Adds an entry from `{ kind: "caller" }` and returns once it is sent. It doesn't wait for replies.
+- `listen(event, where?)`: the thread watches for an event and adds each one that arrives as an entry from `{ kind: "event" }`, with the event's data as its `content`. `where` is paths into the event and the values they must have. Without `where`, every event of that name is taken. The thread holds the subscription, so it outlives the function that asked for it. It throws for an `agent/` or `inngest/` event and for a name with a `*`.
+- `unlisten(event, where?)`: stops watching. `event` and `where` must be the ones it was asked to watch with.
+- `read()`: the log, oldest first, and the members. A thread nothing has been done with reads as empty.
+- Each woken member is sent the entries it hasn't read, who wrote each, the other members, and its `brief`. Its run's final answer is added to the log as an entry from `{ kind: "agent" }`. An answer of `PASS`, an empty answer, no output, or a run that doesn't complete adds nothing and wakes nobody.
+- `seq` counts from 1. `at` is milliseconds since the epoch. `woke` lists the addresses of the members the entry woke.
+
+`agents.threads()` takes these options:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `id` | required | The ID of these threads, unique in the app. A second `agents.threads()` with the same `id` throws. |
+| `wakes` | every member but the author | Which members each new entry wakes. It gets the new `entry`, the `members`, the `others` (members but the author) and the `entries` before it. Agents that aren't members are ignored. It may wake the author. It runs once for each entry, inside the shared thread's object, so keep it quick and free of side effects. |
+
+- Nothing stops members from replying to each other forever, so a `wakes` rule should return `[]` at some point.
+- The log isn't trimmed, so a very long thread hits the state limit.
 
 ## Messages
 

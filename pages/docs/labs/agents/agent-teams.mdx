@@ -1,4 +1,4 @@
-import { Info, AnnotatedCode, Annotation } from "shared/Docs/mdx";
+import { Info, AnnotatedCode, Annotation, VersionBadge } from "shared/Docs/mdx";
 
 export const metaTitle = "Agent teams | Inngest Agents";
 export const description = "Build teams of Inngest agents: start an agent from code and wait for its result, talk to it while it works, and let the model start and message agents.";
@@ -209,6 +209,62 @@ if (message.is(agentFinished) && message.data.outcome === "failed") {
   });
 }
 ```
+
+## Share a thread between agents <VersionBadge version="v4.29.0+" />
+
+Experimental. A shared thread is one log that several agents read and write. You add agents as members and post a message. The thread wakes the members, and each member's final answer goes back into the log for the others to read.
+
+```typescript
+const incident = agents.thread("incident-42");
+
+await incident.add(refunds, {
+  agent: comms,
+  brief: "Tell the customer what happened.",
+});
+await incident.message("cus_123 was charged twice");
+
+const { entries, members } = await incident.read();
+```
+
+- **A handle is only a key.** `agents.thread(key)` creates nothing. A thread exists once something is done with it, and two handles with the same key in one app are the same thread.
+- **It works anywhere.** Inside an Inngest function, each method is a step. Outside one, such as in an API route, it sends an event.
+- **`brief` says why an agent is there.** The member sees it with every message the thread brings it. Adding a member again updates its `brief`.
+- **Members work in private.** Each member works in a private thread of its own, `shared:<key>`, so its tools, sandboxes and model calls stay private. Pass `thread` to `add()` to bring a thread the agent already has, such as `{ agent: refunds, thread: thread.key }`.
+- **Only the final answer is posted.** A member that answers `PASS`, returns nothing, or fails posts nothing and wakes nobody.
+- **A member is brought only what it hasn't read.** A member that joins a thread that already has entries gets the whole log, if the latest entry wakes it.
+- **`message()` doesn't wait for replies.** Replies arrive in the log, and `read()` returns the log and the members.
+- **`remove()` takes members out.** A removed member isn't woken again, and a reply it is still writing is dropped.
+
+A shared thread can also watch for events. Each matching event is added to the log as an entry and wakes members like a message does:
+
+```typescript
+await incident.listen(chargeRefunded, { "data.customer": "cus_123" });
+```
+
+### Choose who each entry wakes
+
+By default, an entry wakes every member except the one that wrote it. To build a different pattern, such as a lead that routes all the work or agents that only respond when mentioned, create the threads with `agents.threads()` and a `wakes` rule:
+
+```typescript
+const incidents = agents.threads({
+  id: "incidents",
+  wakes: ({ entry, members, others, entries }) => {
+    return entry.from.kind === "agent" && entry.from.agent === lead.address
+      ? others
+      : [lead];
+  },
+});
+
+await incidents.thread("42").message("cus_123 was charged twice");
+```
+
+`wakes` runs once for each new entry and returns the agents to wake. Agents that aren't members are ignored. It runs inside the shared thread's function, so keep it fast and free of side effects.
+
+<Info>
+  Nothing stops members from replying to each other forever, so make sure `wakes` returns `[]` at some point. The log is never trimmed, so a very long thread will hit the state limit.
+</Info>
+
+See the [shared threads reference](/docs/labs/agents/reference?ref=docs-labs-agents-agent-teams#shared-threads) for every method and type.
 
 ## Run work in the background
 
