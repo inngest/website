@@ -154,7 +154,7 @@ await group.sandbox("build", async (sb) => {
 <SdkUnsupported title="Go" feature="Sandboxes" />
 </CodeGroup>
 
-`group` comes from the function's arguments, next to `step`: `async ({ event, step, group }) => {}`. `group.sandbox()` uses 2 vCPU and 2048 MiB when you pass only an ID. `step.sandbox.create()` needs `name`, `vcpu`, and `memoryMb`.
+`group` comes from the function's arguments, next to `step`: `async ({ event, step, group }) => {}`. `group.sandbox()` uses the plan's [default size](/docs/sandboxes/features/base-images?ref=docs-sandboxes-managed-lifecycle#use-the-plans-default-size) when you pass only an ID. `step.sandbox.create()` needs `name`; set both `vcpu` and `memoryMb` or neither. Before v4.28.2, an ID alone gets 2 vCPU and 2048 MiB, and `create()` requires `vcpu` and `memoryMb`.
 
 Durations such as `runningTimeout` and `timeout` accept compound strings like `"4m30s"`.
 

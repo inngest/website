@@ -129,4 +129,21 @@ Fresh Sandboxes accept 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per 
 | 8 | 8192, 16384, 32768 |
 | 16 | 16384, 32768, 65536 |
 
-Other sizes are not available. The API does not accept a size profile name. A snapshot clone inherits the snapshot's CPU and memory. Access or available capacity can still prevent a supported size from starting; missing capacity returns `503 compute_unavailable`.
+Other sizes are not available. The API does not accept a size profile name. Your plan can also cap the size; a larger size returns `403 sandbox_size_limit_exceeded`.
+
+### Use the plan's default size <VersionBadge version="v4.28.2+" />
+
+Set both `vcpu` and `memoryMb`, or neither. Omit both and the Sandbox gets the largest default size your plan allows: 2 vCPU and 2048 MiB on paid plans, 1 vCPU and 1024 MiB on the free plan. Setting only one of them throws `SandboxValidationError` before any request is sent.
+
+<CodeGroup>
+```typescript {{ title: "TypeScript" }}
+await step.sandbox.create("build", { name: "build" });
+```
+
+<SdkUnsupported title="Python" feature="Sandboxes" />
+<SdkUnsupported title="Go" feature="Sandboxes" />
+</CodeGroup>
+
+`group.sandbox()` with only an ID, the [one-call runners](/docs/sandboxes/features/run-code?ref=docs-sandboxes-base-images), and agent sandbox definitions also use the plan's default size when you give none. If you give them only one of `vcpu` or `memoryMb`, they fill the other from 2 vCPU or 2048 MiB.
+
+In earlier SDK versions, `vcpu` and `memoryMb` are required on create, and the other surfaces always request 2 vCPU and 2048 MiB. A snapshot clone inherits the snapshot's CPU and memory. Access or available capacity can still prevent a supported size from starting; missing capacity returns `503 compute_unavailable`.
