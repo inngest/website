@@ -215,8 +215,6 @@ const inngest = new Inngest({ id: "custom-image-demo", isDev: false });
 
 const sandbox = await inngest.sandboxes.create({
   name: `python-${crypto.randomUUID()}`,
-  vcpu: 2,
-  memoryMb: 2048,
   from: image.custom("my-python:v1"),
   runningTimeout: "3m",
 });
