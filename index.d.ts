@@ -38,6 +38,12 @@ declare global {
     Inngest: any;
     _inngestQueue: { [key: string]: any }[];
     dataLayer: any[]; // Google Tag Manager
+    /** Segment, set once it loads (utils/segment.ts). */
+    analytics?: import("@segment/analytics-next").Analytics;
+    /** Amplitude Web Experiment (components/AmplitudeWebExperiment.tsx). */
+    webExperiment?: {
+      setConsentStatus?: (status: "granted" | "denied") => void;
+    };
   }
 }
 

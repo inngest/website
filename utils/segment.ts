@@ -79,4 +79,10 @@ export function loadSegment() {
       },
     }
   );
+  // Amplitude Web Experiment's Segment integration (see
+  // components/AmplitudeWebExperiment.tsx) reads the standard
+  // `window.analytics` global, which the npm client doesn't set.
+  void analytics.then(([instance]) => {
+    window.analytics = instance;
+  });
 }

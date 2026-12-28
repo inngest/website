@@ -95,6 +95,7 @@ function setState(
   if (source === "datagrail") fromDataGrail = true;
   state = next;
   listeners.forEach((listener) => listener());
+  syncWebExperiment(next, source);
 
   // Scripts that already loaded (Segment, FullStory, ad pixels) can't be
   // unloaded, and we block DataGrail's own reload so accepting doesn't cost
@@ -116,6 +117,27 @@ function setState(
       () => window.location.reload(),
       WITHDRAWAL_RELOAD_DELAY_MS
     );
+  }
+}
+
+/**
+ * Amplitude Web Experiment (components/AmplitudeWebExperiment.tsx) loads
+ * with consent "pending": it applies variants but keeps its storage and
+ * impressions in memory. It's analytics, so it follows Performance, like
+ * Segment. Grant as soon as Performance is allowed. Deny only on an explicit
+ * DataGrail answer; the location fallback never denies, so a visitor we
+ * haven't heard about stays pending (nothing stored or sent).
+ */
+function syncWebExperiment(
+  next: ConsentState,
+  source: "datagrail" | "fallback"
+) {
+  const webExperiment = window.webExperiment;
+  if (!webExperiment?.setConsentStatus) return;
+  if (next.performance) {
+    webExperiment.setConsentStatus("granted");
+  } else if (source === "datagrail") {
+    webExperiment.setConsentStatus("denied");
   }
 }
 
