@@ -12,10 +12,12 @@
 // Impressions go to Amplitude through Segment (`?integration=segment`), which
 // reads `window.analytics`; utils/segment.ts sets that once Segment loads.
 //
-// Renders nothing until NEXT_PUBLIC_AMPLITUDE_WEB_EXPERIMENT_API_KEY is set
-// (the API key of the "Inngest" Amplitude project), so previews and forks
-// without it are unaffected.
-const apiKey = process.env.NEXT_PUBLIC_AMPLITUDE_WEB_EXPERIMENT_API_KEY;
+// Renders nothing until AMPLITUDE_WEB_EXPERIMENT_API_KEY is set (the API
+// key of the "Inngest" Amplitude project), so previews and forks without it
+// are unaffected. This is a server component, so the key is read at build
+// time and doesn't need a NEXT_PUBLIC_ prefix. (The key itself isn't secret:
+// it ends up in the script URL.)
+const apiKey = process.env.AMPLITUDE_WEB_EXPERIMENT_API_KEY;
 
 export default function AmplitudeWebExperiment() {
   if (!apiKey) return null;
