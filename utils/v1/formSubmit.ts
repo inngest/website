@@ -1,5 +1,9 @@
 import { analytics } from "@/utils/segment";
 import { hasConsent } from "@/utils/consent";
+import {
+  stripAttributionFromSearch,
+  stripAttributionFromUrl,
+} from "@/utils/v1/attributionParams";
 
 /**
  * Sends a website form submission through /api/forms/submit, which
@@ -71,6 +75,27 @@ const CAMPAIGN_PARAMS: Record<string, string> = {
 };
 
 /**
+ * Page URL, query string and referrer for the event context. Without
+ * Marketing consent they lose their attribution parameters (UTMs, `ref`,
+ * ad click IDs), which would otherwise carry the campaign details the
+ * Marketing check below withholds.
+ */
+function pageLocation(marketing: boolean): {
+  url: string;
+  search: string;
+  referrer: string;
+} {
+  const { href, search } = window.location;
+  const { referrer } = document;
+  if (marketing) return { url: href, search, referrer };
+  return {
+    url: stripAttributionFromUrl(href),
+    search: stripAttributionFromSearch(search),
+    referrer: stripAttributionFromUrl(referrer),
+  };
+}
+
+/**
  * The context Segment's browser library adds on its own, rebuilt here
  * because the event is now sent from the server: page details and
  * locale with Performance consent, UTM campaign details with Marketing.
@@ -79,18 +104,20 @@ function browserContext(): Record<string, unknown> | undefined {
   if (typeof window === "undefined" || !hasConsent("performance")) {
     return undefined;
   }
+  const marketing = hasConsent("marketing");
+  const { url, search, referrer } = pageLocation(marketing);
   const context: Record<string, unknown> = {
     page: {
       path: window.location.pathname,
-      referrer: document.referrer,
-      search: window.location.search,
+      referrer,
+      search,
       title: document.title,
-      url: window.location.href,
+      url,
     },
     locale: navigator.language,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
-  if (hasConsent("marketing")) {
+  if (marketing) {
     const params = new URLSearchParams(window.location.search);
     const campaign: Record<string, string> = {};
     for (const [param, key] of Object.entries(CAMPAIGN_PARAMS)) {
@@ -114,23 +141,26 @@ const INNGEST_UTM_KEYS = [
  * The `data.context` object the browser Inngest tracker used to add to
  * every event (public/inngest-sdk.js). Downstream functions read it (the
  * "Sales: Contact form" function reads `context.referrer`), so it is
- * always sent, as `{}` at least: page details with Performance consent,
- * UTM params with Marketing consent.
+ * always sent, as `{}` at least: page details with Performance consent
+ * (without attribution parameters unless Marketing is allowed too), UTM
+ * params with Marketing consent.
  */
 function inngestContext(): Record<string, unknown> {
   const context: Record<string, unknown> = {};
   if (typeof window === "undefined") return context;
+  const marketing = hasConsent("marketing");
   if (hasConsent("performance")) {
+    const { url, search, referrer } = pageLocation(marketing);
     Object.assign(context, {
       path: window.location.pathname,
-      url: window.location.href,
+      url,
       title: document.title,
-      search: window.location.search,
-      referrer: document.referrer,
+      search,
+      referrer,
       user_agent: navigator.userAgent,
     });
   }
-  if (hasConsent("marketing")) {
+  if (marketing) {
     const params = new URLSearchParams(window.location.search);
     for (const key of INNGEST_UTM_KEYS) {
       context[key] = params.get(key);
