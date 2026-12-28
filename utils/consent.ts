@@ -72,6 +72,12 @@ const OPT_IN_SUBDIVISIONS = new Set(["CA-QC"]);
 let state: ConsentState | null = null;
 let fromDataGrail = false;
 let started = false;
+/**
+ * Whether DataGrail's answer reflects something the visitor (or their
+ * browser's privacy signal) actually chose, not just their region's policy
+ * defaults on a first visit. See syncWebExperiment().
+ */
+let visitorChose = false;
 const listeners = new Set<() => void>();
 
 const CATEGORIES: ConsentCategory[] = ["functional", "performance", "marketing"];
@@ -95,6 +101,7 @@ function setState(
   if (source === "datagrail") fromDataGrail = true;
   state = next;
   listeners.forEach((listener) => listener());
+  syncWebExperiment(next, source);
 
   // Scripts that already loaded (Segment, FullStory, ad pixels) can't be
   // unloaded, and we block DataGrail's own reload so accepting doesn't cost
@@ -116,6 +123,31 @@ function setState(
       () => window.location.reload(),
       WITHDRAWAL_RELOAD_DELAY_MS
     );
+  }
+}
+
+/**
+ * Amplitude Web Experiment (components/AmplitudeWebExperiment.tsx) loads
+ * with consent "pending": it applies variants but keeps its storage and
+ * impressions in memory. It's analytics, so it follows Performance, like
+ * Segment. Grant as soon as Performance is allowed. Deny only when the
+ * visitor actually declined: on a first visit in an opt-in region, DataGrail's
+ * page-load answer is the policy default (Performance off), not a refusal.
+ * Denying then would erase the impressions buffered for this page, so a
+ * visitor who accepts the banner a moment later would lose them. Until they
+ * choose, it stays pending, which stores and sends nothing. The location
+ * fallback never denies either.
+ */
+function syncWebExperiment(
+  next: ConsentState,
+  source: "datagrail" | "fallback"
+) {
+  const webExperiment = window.webExperiment;
+  if (!webExperiment?.setConsentStatus) return;
+  if (next.performance) {
+    webExperiment.setConsentStatus("granted");
+  } else if (source === "datagrail" && visitorChose) {
+    webExperiment.setConsentStatus("denied");
   }
 }
 
@@ -193,11 +225,14 @@ export function startConsent() {
       preferences?.action === "page_load" &&
       preferences?.consentPreferences?.isCustomised !== true;
     if (policyDefaults && sendsPrivacySignal()) next.marketing = false;
+    if (!policyDefaults) visitorChose = true;
     setState(next, "datagrail");
   };
   const handleUpdate = (preferences: DataGrailPreferences) => {
     const next = fromPreferences(preferences);
-    if (next) setState(next, "datagrail", isBrowserSignalAction(preferences));
+    if (!next) return;
+    visitorChose = true;
+    setState(next, "datagrail", isBrowserSignalAction(preferences));
   };
   window.dgEvent = window.dgEvent || [];
   window.dgEvent.push({

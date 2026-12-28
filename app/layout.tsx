@@ -8,6 +8,7 @@ import { getFullURL } from "src/utils/social";
 
 import "./globals.css";
 import Analytics from "@/components/Analytics";
+import AmplitudeWebExperiment from "@/components/AmplitudeWebExperiment";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
@@ -60,6 +61,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* First in <head> so experiment variants apply before paint. */}
+        <AmplitudeWebExperiment />
         <link
           rel="preconnect"
           href="https://fonts-cdn.inngest.com/"
