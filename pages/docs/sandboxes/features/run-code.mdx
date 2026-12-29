@@ -179,7 +179,7 @@ type RunnerOptions = {
 };
 ```
 
-- The defaults are 2 `vcpu`, 2048 `memoryMb`, and a `timeout` of `"30s"`, which you can raise to `"5m"`. See [limits](/docs/sandboxes/limits).
+- Without `vcpu` and `memoryMb`, the Sandbox gets the plan's [default size](/docs/sandboxes/features/base-images?ref=docs-sandboxes-run-code#use-the-plans-default-size) (before v4.28.2: 2 vCPU and 2048 MiB). Set only one and the other is 2 vCPU or 2048 MiB. The default `timeout` is `"30s"`, which you can raise to `"5m"`. See [limits](/docs/sandboxes/limits).
 - `from` is [`image.inngest()` or `image.custom()`](/docs/sandboxes/features/base-images#choose-an-image).
 - [`tools`](/docs/sandboxes/features/tools) and [`owner`](/docs/sandboxes/features/run-owned) are covered on their own pages.
 
