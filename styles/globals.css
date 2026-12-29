@@ -153,6 +153,52 @@ html.docs:has(.docs-callout) {
   }
 }
 
+/* LanguageSection (shared/Docs/Code.tsx) server-renders unselected languages
+   in <div data-language-section hidden> so crawlers see every language. Those
+   hidden wrappers still count as siblings, so these rules skip over them (up
+   to 3; a LanguageSelector has at most 4 languages) to keep the prose rules
+   that drop the top margin after a heading or at the start of a container,
+   and the bottom margin at the end of one. */
+.prose :is(h1, h2, h3, h4, hr) + [data-language-section][hidden] + *,
+.prose
+  :is(h1, h2, h3, h4, hr)
+  + [data-language-section][hidden]
+  + [data-language-section][hidden]
+  + *,
+.prose
+  :is(h1, h2, h3, h4, hr)
+  + [data-language-section][hidden]
+  + [data-language-section][hidden]
+  + [data-language-section][hidden]
+  + *,
+.prose [data-language-section][hidden]:first-child + *,
+.prose
+  [data-language-section][hidden]:first-child
+  + [data-language-section][hidden]
+  + *,
+.prose
+  [data-language-section][hidden]:first-child
+  + [data-language-section][hidden]
+  + [data-language-section][hidden]
+  + * {
+  margin-top: 0;
+}
+
+.prose :has(+ [data-language-section][hidden]:last-child),
+.prose
+  :has(
+    + [data-language-section][hidden]
+      + [data-language-section][hidden]:last-child
+  ),
+.prose
+  :has(
+    + [data-language-section][hidden]
+      + [data-language-section][hidden]
+      + [data-language-section][hidden]:last-child
+  ) {
+  margin-bottom: 0;
+}
+
 /* Tool pages with a full-width tool (the flow control simulator): the text
    drops the prose column's max-width and centering so it lines up with the
    tool instead of sitting in a narrow column beside it. */

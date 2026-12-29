@@ -824,17 +824,16 @@ export function LanguageSection({
   show: string;
 }) {
   let context = useContext(LanguageSelectorContext);
-  // Always render every language's section so it's in the server-rendered
-  // HTML for crawlers and agents. Unselected sections are hidden with the
-  // `hidden` attribute; the selected one uses `display: contents` so the
-  // wrapper doesn't affect layout.
-  const isSelected = show === context.selected;
+  // Render unselected languages too, hidden, so every language's content is
+  // in the server-rendered HTML for crawlers and agents. The selected
+  // language renders without a wrapper, exactly as before. Rules in
+  // styles/globals.css keep prose spacing unchanged around the hidden
+  // wrappers.
+  if (show === context.selected) {
+    return <>{children}</>;
+  }
   return (
-    <div
-      data-language-section={show}
-      hidden={!isSelected}
-      className={isSelected ? "contents" : undefined}
-    >
+    <div data-language-section={show} hidden>
       {children}
     </div>
   );
