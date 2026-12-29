@@ -240,7 +240,10 @@ function CodeGroupPanels({ hasTabs, children, ...props }) {
     return (
       <TabPanels>
         {Children.map(children, (child) => (
-          <TabPanel>
+          // Keep inactive tabs in the server-rendered HTML (hidden with the
+          // `hidden` attribute) so crawlers and agents that don't run JS or
+          // click tabs still see every language's code.
+          <TabPanel unmount={false}>
             <CodePanel {...props}>{child}</CodePanel>
           </TabPanel>
         ))}
@@ -821,10 +824,20 @@ export function LanguageSection({
   show: string;
 }) {
   let context = useContext(LanguageSelectorContext);
-  if (show === context.selected) {
-    return <>{children}</>;
-  }
-  return null;
+  // Always render every language's section so it's in the server-rendered
+  // HTML for crawlers and agents. Unselected sections are hidden with the
+  // `hidden` attribute; the selected one uses `display: contents` so the
+  // wrapper doesn't affect layout.
+  const isSelected = show === context.selected;
+  return (
+    <div
+      data-language-section={show}
+      hidden={!isSelected}
+      className={isSelected ? "contents" : undefined}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function LanguageTitle() {
