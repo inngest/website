@@ -4,7 +4,7 @@ import { COLORS, LIVESTREAM } from "@/components/v1/sections/TwelveDays/data";
 import { useCalendarClock } from "@/components/v1/sections/TwelveDays/useCalendarClock";
 
 /** How long before the start the player replaces the countdown. */
-const PLAYER_LEAD_MS = 15 * 60_000;
+const PLAYER_LEAD_MS = 7 * 24 * 60 * 60_000;
 
 /** Days, hours and minutes left, rounded up to the next minute. */
 function remaining(ms: number) {
