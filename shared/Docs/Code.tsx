@@ -766,23 +766,55 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
   // saved language, and it's cleared as soon as they pick a language.
   const [hashLanguage, setHashLanguage] = useState<string | null>(null);
   const [scrollToId, setScrollToId] = useState<string | null>(null);
+
+  // Which language each heading belongs to, read from the MDX content rather
+  // than the DOM: on page load the DOM still shows the first language, before
+  // the effect below switches to the reader's saved one.
+  const headingLanguages = useMemo(() => {
+    const map = new Map<string, string>();
+    const collect = (node: React.ReactNode, language: string) =>
+      Children.forEach(node, (child) => {
+        if (
+          !React.isValidElement<{ id?: string; children?: React.ReactNode }>(
+            child
+          )
+        ) {
+          return;
+        }
+        if (child.props.id) map.set(child.props.id, language);
+        collect(child.props.children, language);
+      });
+    Children.forEach(children, (child) => {
+      if (
+        React.isValidElement<{ show?: string; children?: React.ReactNode }>(
+          child
+        ) &&
+        child.props.show
+      ) {
+        collect(child.props.children, child.props.show);
+      }
+    });
+    return map;
+  }, [children]);
   // Read through a ref so the effect below runs on page load and link clicks
   // only. Re-running it on re-render would undo a language the reader picks
   // while the old link is still in the address bar.
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
+  const headingLanguagesRef = useRef(headingLanguages);
+  headingLanguagesRef.current = headingLanguages;
+  // Set while this component updates the saved language itself (from a
+  // `?guide=` link), so that update doesn't count as the reader picking one.
+  const isSyncingGlobalLanguage = useRef(false);
 
   useEffect(() => {
     function showLanguageForHash() {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!id) return;
-      const section = document
-        .getElementById(id)
-        ?.closest<HTMLElement>("[data-language-section][hidden]");
-      const language = section?.dataset.languageSection;
-      if (!language || !optionsRef.current.some((o) => o.key === language)) {
-        return;
+      let id: string;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return; // Malformed fragment, e.g. "#%"
       }
+      const language = id && headingLanguagesRef.current.get(id);
+      if (!language) return;
       setHashLanguage(language);
       setScrollToId(id);
     }
@@ -808,7 +840,13 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
 
   // Clear the override whenever the reader picks a language, even the one
   // that's already saved: the store notifies subscribers on every update.
-  useEffect(() => useLanguageStore.subscribe(() => setHashLanguage(null)), []);
+  useEffect(
+    () =>
+      useLanguageStore.subscribe(() => {
+        if (!isSyncingGlobalLanguage.current) setHashLanguage(null);
+      }),
+    []
+  );
 
   // Let the language picker show the language on the page while the override
   // is active, so picking the saved language there switches back to it.
@@ -834,7 +872,9 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
       // Also sync to global store
       const sdkLang = GUIDE_KEY_TO_SDK[qsCurrentLanguage.toLowerCase()];
       if (sdkLang) {
+        isSyncingGlobalLanguage.current = true;
         setGlobalLanguage(sdkLang);
+        isSyncingGlobalLanguage.current = false;
       }
       return;
     }
