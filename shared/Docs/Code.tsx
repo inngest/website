@@ -805,12 +805,9 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
     });
   }, [scrollToId]);
 
-  const lastGlobalLanguage = useRef(globalLanguage);
-  useEffect(() => {
-    if (lastGlobalLanguage.current === globalLanguage) return;
-    lastGlobalLanguage.current = globalLanguage;
-    setHashLanguage(null);
-  }, [globalLanguage]);
+  // Clear the override whenever the reader picks a language, even the one
+  // that's already saved: the store notifies subscribers on every update.
+  useEffect(() => useLanguageStore.subscribe(() => setHashLanguage(null)), []);
 
   // Sync with global language store when it changes
   useEffect(() => {
