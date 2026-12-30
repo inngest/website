@@ -76,6 +76,17 @@ export const useLanguageStore = create<LanguageState>()(
   )
 );
 
+// A language shown on the current page only, without changing the saved
+// language: set when a link points to a heading in another language's hidden
+// LanguageSection (see LanguageSelector in Code.tsx). Not persisted.
+export const usePageLanguageStore = create<{
+  language: SDKLanguage | null;
+  setLanguage: (lang: SDKLanguage | null) => void;
+}>()((set) => ({
+  language: null,
+  setLanguage: (language) => set({ language }),
+}));
+
 /**
  * Check if a given URL path belongs to a specific SDK
  */

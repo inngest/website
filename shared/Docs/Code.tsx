@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocalStorage } from "react-use";
 import {
   useLanguageStore,
+  usePageLanguageStore,
   SDK_LANGUAGES,
   type SDKLanguage,
 } from "./LanguageStore";
@@ -240,7 +241,10 @@ function CodeGroupPanels({ hasTabs, children, ...props }) {
     return (
       <TabPanels>
         {Children.map(children, (child) => (
-          <TabPanel>
+          // Keep inactive tabs in the server-rendered HTML (hidden with the
+          // `hidden` attribute) so crawlers and agents that don't run JS or
+          // click tabs still see every language's code.
+          <TabPanel unmount={false}>
             <CodePanel {...props}>{child}</CodePanel>
           </TabPanel>
         ))}
@@ -756,6 +760,135 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
     options[0]?.key ?? SDK_LANGUAGES[0].id
   );
 
+  // A link to a heading inside another language's hidden section (a search
+  // result, an "On this page" entry, a shared deep link) shows that language
+  // on this page and scrolls to the heading. It doesn't change the reader's
+  // saved language, and it's cleared as soon as they pick a language.
+  const [hashLanguage, setHashLanguage] = useState<string | null>(null);
+  const [scrollToId, setScrollToId] = useState<string | null>(null);
+
+  // Which language each anchor belongs to, read from the MDX content. The
+  // DOM check below misses anchors in the section shown on page load, before
+  // the effect below switches to the reader's saved language. Covers element
+  // `id`s (headings) and `Property` names, which render as `<li id={name}>`.
+  // An anchor that appears in more than one language maps to null.
+  const headingLanguages = useMemo(() => {
+    const map = new Map<string, string | null>();
+    const add = (id: string, language: string) =>
+      map.set(id, map.has(id) && map.get(id) !== language ? null : language);
+    const collect = (node: React.ReactNode, language: string) =>
+      Children.forEach(node, (child) => {
+        if (
+          !React.isValidElement<{
+            id?: string;
+            name?: unknown;
+            children?: React.ReactNode;
+          }>(child)
+        ) {
+          return;
+        }
+        if (child.props.id) add(child.props.id, language);
+        if (typeof child.props.name === "string") {
+          add(child.props.name, language);
+        }
+        collect(child.props.children, language);
+      });
+    Children.forEach(children, (child) => {
+      if (
+        React.isValidElement<{ show?: string; children?: React.ReactNode }>(
+          child
+        ) &&
+        child.props.show
+      ) {
+        collect(child.props.children, child.props.show);
+      }
+    });
+    return map;
+  }, [children]);
+  // Read through a ref so the effect below runs on page load and link clicks
+  // only. Re-running it on re-render would undo a language the reader picks
+  // while the old link is still in the address bar.
+  const headingLanguagesRef = useRef(headingLanguages);
+  headingLanguagesRef.current = headingLanguages;
+  // Set while this component updates the saved language itself (from a
+  // `?guide=` link), so that update doesn't count as the reader picking one.
+  const isSyncingGlobalLanguage = useRef(false);
+
+  useEffect(() => {
+    function showLanguageForHash() {
+      let id: string;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return; // Malformed fragment, e.g. "#%"
+      }
+      if (!id) return;
+      const hiddenLanguage = (el: Element) =>
+        el.closest<HTMLElement>("[data-language-section][hidden]")?.dataset
+          .languageSection;
+      // The same anchor can exist in several languages (e.g. a `message`
+      // Property). If one of them is showing, scroll to it: the browser only
+      // tries the first, which may be in a hidden language.
+      const matches = Array.from(
+        document.querySelectorAll(`[id="${CSS.escape(id)}"]`)
+      );
+      if (matches.length === 0) return;
+      const visible = matches.filter((el) => !hiddenLanguage(el));
+      if (visible.length > 0 && matches.length > 1) {
+        if (matches[0] !== visible[0]) visible[0].scrollIntoView();
+        return;
+      }
+      // An anchor inside a hidden section names its language directly, which
+      // also covers anchors that components create. A visible one may be in
+      // the section shown on page load, so check the MDX lookup.
+      const language =
+        visible.length === 0
+          ? hiddenLanguage(matches[0])
+          : headingLanguagesRef.current.get(id);
+      if (!language) return;
+      setHashLanguage(language);
+      setScrollToId(id);
+    }
+    showLanguageForHash();
+    // Links to headings on the same page go through the Next router, which
+    // doesn't fire `hashchange`; links typed or pasted into the address bar do.
+    window.addEventListener("hashchange", showLanguageForHash);
+    router.events.on("hashChangeComplete", showLanguageForHash);
+    return () => {
+      window.removeEventListener("hashchange", showLanguageForHash);
+      router.events.off("hashChangeComplete", showLanguageForHash);
+    };
+  }, [router.events]);
+
+  useEffect(() => {
+    if (!scrollToId) return;
+    setScrollToId(null);
+    // The heading only becomes visible once its section renders.
+    window.requestAnimationFrame(() => {
+      document.getElementById(scrollToId)?.scrollIntoView();
+    });
+  }, [scrollToId]);
+
+  // Clear the override whenever the reader picks a language, even the one
+  // that's already saved: the store notifies subscribers on every update.
+  useEffect(
+    () =>
+      useLanguageStore.subscribe(() => {
+        if (!isSyncingGlobalLanguage.current) setHashLanguage(null);
+      }),
+    []
+  );
+
+  // Let the language picker show the language on the page while the override
+  // is active, so picking the saved language there switches back to it.
+  const setPageLanguage = usePageLanguageStore((s) => s.setLanguage);
+  useEffect(() => {
+    setPageLanguage(
+      hashLanguage ? GUIDE_KEY_TO_SDK[hashLanguage.toLowerCase()] ?? null : null
+    );
+  }, [hashLanguage, setPageLanguage]);
+  useEffect(() => () => setPageLanguage(null), [setPageLanguage]);
+
   // Sync with global language store when it changes
   useEffect(() => {
     if (options.length === 0) return;
@@ -770,7 +903,9 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
       // Also sync to global store
       const sdkLang = GUIDE_KEY_TO_SDK[qsCurrentLanguage.toLowerCase()];
       if (sdkLang) {
+        isSyncingGlobalLanguage.current = true;
         setGlobalLanguage(sdkLang);
+        isSyncingGlobalLanguage.current = false;
       }
       return;
     }
@@ -807,7 +942,9 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
   ]);
 
   return (
-    <LanguageSelectorContext.Provider value={{ selected, options }}>
+    <LanguageSelectorContext.Provider
+      value={{ selected: hashLanguage ?? selected, options }}
+    >
       {children}
     </LanguageSelectorContext.Provider>
   );
@@ -821,10 +958,19 @@ export function LanguageSection({
   show: string;
 }) {
   let context = useContext(LanguageSelectorContext);
+  // Render unselected languages too, hidden, so every language's content is
+  // in the server-rendered HTML for crawlers and agents. The selected
+  // language renders without a wrapper, exactly as before. Rules in
+  // styles/globals.css keep prose spacing unchanged around the hidden
+  // wrappers.
   if (show === context.selected) {
     return <>{children}</>;
   }
-  return null;
+  return (
+    <div data-language-section={show} hidden>
+      {children}
+    </div>
+  );
 }
 
 export function LanguageTitle() {
