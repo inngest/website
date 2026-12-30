@@ -759,6 +759,59 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
     options[0]?.key ?? SDK_LANGUAGES[0].id
   );
 
+  // A link to a heading inside another language's hidden section (a search
+  // result, an "On this page" entry, a shared deep link) shows that language
+  // on this page and scrolls to the heading. It doesn't change the reader's
+  // saved language, and it's cleared as soon as they pick a language.
+  const [hashLanguage, setHashLanguage] = useState<string | null>(null);
+  const [scrollToId, setScrollToId] = useState<string | null>(null);
+  // Read through a ref so the effect below runs on page load and link clicks
+  // only. Re-running it on re-render would undo a language the reader picks
+  // while the old link is still in the address bar.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  useEffect(() => {
+    function showLanguageForHash() {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id) return;
+      const section = document
+        .getElementById(id)
+        ?.closest<HTMLElement>("[data-language-section][hidden]");
+      const language = section?.dataset.languageSection;
+      if (!language || !optionsRef.current.some((o) => o.key === language)) {
+        return;
+      }
+      setHashLanguage(language);
+      setScrollToId(id);
+    }
+    showLanguageForHash();
+    // Links to headings on the same page go through the Next router, which
+    // doesn't fire `hashchange`; links typed or pasted into the address bar do.
+    window.addEventListener("hashchange", showLanguageForHash);
+    router.events.on("hashChangeComplete", showLanguageForHash);
+    return () => {
+      window.removeEventListener("hashchange", showLanguageForHash);
+      router.events.off("hashChangeComplete", showLanguageForHash);
+    };
+  }, [router.events]);
+
+  useEffect(() => {
+    if (!scrollToId) return;
+    setScrollToId(null);
+    // The heading only becomes visible once its section renders.
+    window.requestAnimationFrame(() => {
+      document.getElementById(scrollToId)?.scrollIntoView();
+    });
+  }, [scrollToId]);
+
+  const lastGlobalLanguage = useRef(globalLanguage);
+  useEffect(() => {
+    if (lastGlobalLanguage.current === globalLanguage) return;
+    lastGlobalLanguage.current = globalLanguage;
+    setHashLanguage(null);
+  }, [globalLanguage]);
+
   // Sync with global language store when it changes
   useEffect(() => {
     if (options.length === 0) return;
@@ -810,7 +863,9 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
   ]);
 
   return (
-    <LanguageSelectorContext.Provider value={{ selected, options }}>
+    <LanguageSelectorContext.Provider
+      value={{ selected: hashLanguage ?? selected, options }}
+    >
       {children}
     </LanguageSelectorContext.Provider>
   );
