@@ -29,7 +29,7 @@ If your app already has its own OpenTelemetry provider, keep it — see [manual 
 
 ## Step 2: Make sure your AI calls emit `gen_ai.*` spans
 
-Inngest's extractor only reads spans with [OpenTelemetry GenAI semantic convention](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) attributes (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, and so on). Depending on how you call your model, you may need to do one of the following:
+Inngest's extractor only reads spans with [OpenTelemetry GenAI semantic convention](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/client-inference.md) attributes (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, and so on). Depending on how you call your model, you may need to do one of the following:
 
 - **OpenAI, Anthropic, or Google Generative AI SDKs directly:** `@inngest/otel`'s preload auto-instruments these SDKs and emits `gen_ai.*` spans for you — nothing else to configure once Step 1's preload is loaded.
 - **Vercel AI SDK:** the `ai` package emits `gen_ai.*` attributes natively, but telemetry is opt-in per call. Set `experimental_telemetry: { isEnabled: true }` on each `generateText`/`streamText`/etc. call you want captured:
@@ -44,7 +44,7 @@ await generateText({
 });
 ```
 
-If you're using a different SDK or a custom HTTP client, it needs to emit spans with the same `gen_ai.*` attributes for Inngest to pick them up — check the [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md) for the attribute names to set.
+If you're using a different SDK or a custom HTTP client, it needs to emit spans with the same `gen_ai.*` attributes for Inngest to pick them up — check the [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/registry/spans/gen_ai.client.inference.md) for the attribute names to set.
 
 ## Step 3: Verify it in a run
 
