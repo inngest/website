@@ -172,6 +172,11 @@ export default function StartupForm() {
           {email} within {REVIEW_TIME_LABEL}.
         </p>
         <p className="text-v1-body-sm-loose text-v1-frost/70">
+          Please stay on the Free plan until you hear from us. If you&apos;re
+          approved, we apply your discount once your card is added, and then you
+          upgrade to Pro.
+        </p>
+        <p className="text-v1-body-sm-loose text-v1-frost/70">
           While you wait, start building on the Free plan.{" "}
           <a
             {...refLinkProps("/docs?ref=startups-confirmation")}

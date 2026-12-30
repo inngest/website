@@ -37,8 +37,8 @@ const STEPS: { title: string; body: ReactNode }[] = [
     title: "Upgrade at 50% off",
     body: (
       <>
-        Once approved, add a card and upgrade to Pro. Your discount is applied
-        for you.
+        Once approved, add a card and we&apos;ll apply your discount. Then
+        upgrade to Pro.
       </>
     ),
   },
