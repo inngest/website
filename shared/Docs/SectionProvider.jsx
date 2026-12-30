@@ -76,8 +76,12 @@ function useVisibleSections(sectionStore) {
 
       for (let i = 0; i < sections.length; i++) {
         let section = sections[i];
-        let rect = section.headingRef?.current?.getBoundingClientRect();
-        if (!rect) continue;
+        let heading = section.headingRef?.current;
+        // Skip headings that aren't rendered, such as those in another
+        // language's hidden LanguageSection (shared/Docs/Code.tsx). Hidden
+        // elements report top: 0, which would count as scrolled past.
+        if (!heading || heading.getClientRects().length === 0) continue;
+        let rect = heading.getBoundingClientRect();
 
         // If this section's top is above the threshold, it's the current candidate.
         if (rect.top < topThreshold) {
