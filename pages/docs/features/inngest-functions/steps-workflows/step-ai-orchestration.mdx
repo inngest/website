@@ -338,7 +338,7 @@ Here's an example of a single model call:
 <CodeGroup>
 ```ts {{ title: "TypeScript" }}
 
-import { Agent, agenticOpenai as openai, createAgent } from "@inngest/agent-kit";
+import { createAgent, openai } from "@inngest/agent-kit";
 export default inngest.createFunction(
   { id: "summarize-contents", triggers: { event: "app/ticket.created" } },
   async ({ event, step }) => {
@@ -347,7 +347,7 @@ export default inngest.createFunction(
     const writer = createAgent({
       name: "writer",
       system: "You are an expert writer.  You write readable, concise, simple content.",
-      model: openai({ model: "gpt-4o", step }),
+      model: openai({ model: "gpt-4o" }),
     });
 
     // Run the agent with an input.  This automatically uses steps
