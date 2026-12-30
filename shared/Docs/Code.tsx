@@ -767,21 +767,30 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
   const [hashLanguage, setHashLanguage] = useState<string | null>(null);
   const [scrollToId, setScrollToId] = useState<string | null>(null);
 
-  // Which language each heading belongs to, read from the MDX content rather
-  // than the DOM: on page load the DOM still shows the first language, before
-  // the effect below switches to the reader's saved one.
+  // Which language each anchor belongs to, read from the MDX content. The
+  // DOM check below misses anchors in the section shown on page load, before
+  // the effect below switches to the reader's saved language. Covers element
+  // `id`s (headings) and `Property` names, which render as `<li id={name}>`.
+  // An anchor that appears in more than one language maps to null.
   const headingLanguages = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, string | null>();
+    const add = (id: string, language: string) =>
+      map.set(id, map.has(id) && map.get(id) !== language ? null : language);
     const collect = (node: React.ReactNode, language: string) =>
       Children.forEach(node, (child) => {
         if (
-          !React.isValidElement<{ id?: string; children?: React.ReactNode }>(
-            child
-          )
+          !React.isValidElement<{
+            id?: string;
+            name?: unknown;
+            children?: React.ReactNode;
+          }>(child)
         ) {
           return;
         }
-        if (child.props.id) map.set(child.props.id, language);
+        if (child.props.id) add(child.props.id, language);
+        if (typeof child.props.name === "string") {
+          add(child.props.name, language);
+        }
         collect(child.props.children, language);
       });
     Children.forEach(children, (child) => {
@@ -813,7 +822,29 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
       } catch {
         return; // Malformed fragment, e.g. "#%"
       }
-      const language = id && headingLanguagesRef.current.get(id);
+      if (!id) return;
+      const hiddenLanguage = (el: Element) =>
+        el.closest<HTMLElement>("[data-language-section][hidden]")?.dataset
+          .languageSection;
+      // The same anchor can exist in several languages (e.g. a `message`
+      // Property). If one of them is showing, scroll to it: the browser only
+      // tries the first, which may be in a hidden language.
+      const matches = Array.from(
+        document.querySelectorAll(`[id="${CSS.escape(id)}"]`)
+      );
+      if (matches.length === 0) return;
+      const visible = matches.filter((el) => !hiddenLanguage(el));
+      if (visible.length > 0 && matches.length > 1) {
+        if (matches[0] !== visible[0]) visible[0].scrollIntoView();
+        return;
+      }
+      // An anchor inside a hidden section names its language directly, which
+      // also covers anchors that components create. A visible one may be in
+      // the section shown on page load, so check the MDX lookup.
+      const language =
+        visible.length === 0
+          ? hiddenLanguage(matches[0])
+          : headingLanguagesRef.current.get(id);
       if (!language) return;
       setHashLanguage(language);
       setScrollToId(id);
