@@ -110,7 +110,7 @@ const COOKIE_CATEGORIES: CookieCategory[] = [
     name: "Marketing",
     purpose:
       "Measure our ads, show you relevant ads on other sites, understand which companies and business contacts visit our site, and connect website activity to our marketing tools.",
-    examples: "Google Ads, LinkedIn, Meta, and Vector",
+    examples: "Google Ads, LinkedIn, Meta, Reddit, TikTok, X, and Vector",
   },
 ];
 
@@ -254,16 +254,17 @@ export default function Privacy() {
                 <p className="text-v1-body-lg pl-9 text-v1-frost/50">
                   When Marketing cookies are on, our advertising and data
                   partners may receive device and browser identifiers, your IP
-                  address, pages you visit, and ad click IDs. Some US state
-                  privacy laws treat this as &ldquo;selling&rdquo; or
-                  &ldquo;sharing&rdquo; personal information, or &ldquo;targeted
-                  advertising.&rdquo; We don&rsquo;t sell personal information
-                  for money.
+                  address, pages you visit, and ad click IDs. If you sign up,
+                  they may also receive a hashed version of your email address.
+                  Some US state privacy laws treat this as &ldquo;selling&rdquo;
+                  or &ldquo;sharing&rdquo; personal information, or
+                  &ldquo;targeted advertising.&rdquo; We don&rsquo;t sell
+                  personal information for money.
                 </p>
                 <p className="text-v1-body-lg pl-9 text-v1-frost/50">
-                  This includes visitor-identification partners, which may
-                  match your IP address and browser identifiers to the company
-                  you work for or to a business contact profile.
+                  This includes visitor-identification partners, which may match
+                  your IP address and browser identifiers to the company you
+                  work for or to a business contact profile.
                 </p>
               </li>
               <li className="flex flex-col gap-4">
@@ -339,7 +340,7 @@ export default function Privacy() {
             {/* gap-[27px] = the blank line between the two paragraphs
                 (one body-lg-loose line box). */}
             <div className="text-v1-body-lg-loose flex flex-col gap-[27px] text-white">
-              <p>Last updated: December 11, 2026</p>
+              <p>Last updated: December 30, 2026</p>
               <p>
                 This document has been created with the iubenda{" "}
                 <FootnoteLink href="https://www.iubenda.com/en/privacy-and-cookie-policy-generator">
