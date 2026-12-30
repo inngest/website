@@ -43,6 +43,7 @@ import { MobileSearch } from "./Search";
 import * as Select from "@radix-ui/react-select";
 import {
   useLanguageStore,
+  usePageLanguageStore,
   SDK_LANGUAGES,
   SDK_HOME_PAGES,
   getLanguageFromPath,
@@ -955,6 +956,9 @@ export function Navigation(props) {
   const { activeSection } = useActiveSection();
   const { effectiveLanguage, effectiveTsVersion, setLanguage, setTsVersion } =
     useHydratedLanguageState(pathname);
+  // Set while a link shows another language on this page (see
+  // LanguageSelector in Code.tsx); only the picker's display uses it.
+  const pageLanguage = usePageLanguageStore((s) => s.language);
 
   const unreleasedLabels = useUnreleasedLabels();
   const visibleMenuTabs = filterUnreleasedNav(menuTabs, unreleasedLabels);
@@ -1068,7 +1072,7 @@ export function Navigation(props) {
               })}
             </div>
             <LanguageSwitcher
-              displayLanguage={effectiveLanguage}
+              displayLanguage={pageLanguage ?? effectiveLanguage}
               setLanguage={setLanguage}
               activeSection={activeSection}
               tsVersion={effectiveTsVersion}

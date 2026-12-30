@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocalStorage } from "react-use";
 import {
   useLanguageStore,
+  usePageLanguageStore,
   SDK_LANGUAGES,
   type SDKLanguage,
 } from "./LanguageStore";
@@ -808,6 +809,16 @@ export function LanguageSelector({ children }: { children: React.ReactNode }) {
   // Clear the override whenever the reader picks a language, even the one
   // that's already saved: the store notifies subscribers on every update.
   useEffect(() => useLanguageStore.subscribe(() => setHashLanguage(null)), []);
+
+  // Let the language picker show the language on the page while the override
+  // is active, so picking the saved language there switches back to it.
+  const setPageLanguage = usePageLanguageStore((s) => s.setLanguage);
+  useEffect(() => {
+    setPageLanguage(
+      hashLanguage ? GUIDE_KEY_TO_SDK[hashLanguage.toLowerCase()] ?? null : null
+    );
+  }, [hashLanguage, setPageLanguage]);
+  useEffect(() => () => setPageLanguage(null), [setPageLanguage]);
 
   // Sync with global language store when it changes
   useEffect(() => {
