@@ -39,7 +39,7 @@
     "env:add": "vercel env add",
     "env:rm": "vercel env rm",
     "github:stars": "pnpm dlx ts-node ./scripts/updateGithubStars.ts",
-    "test": "pnpm test:redirects && pnpm test:docs-markdown && pnpm test:ref-handoff && pnpm test:docs-canonical && pnpm test:middleware && pnpm test:sitemap-lastmod && pnpm test:ref-links && pnpm test:consent",
+    "test": "pnpm test:redirects && pnpm test:docs-markdown && pnpm test:ref-handoff && pnpm test:docs-canonical && pnpm test:middleware && pnpm test:sitemap-lastmod && pnpm test:ref-links && pnpm test:consent && pnpm test:attribution-params",
     "test:middleware": "pnpm dlx tsx --test ./middleware.test.ts",
     "test:ref-handoff": "pnpm dlx ts-node ./utils/v1/refHandoff.test.ts",
     "test:docs-canonical": "node --test ./utils/docsCanonical.test.mjs",
@@ -48,7 +48,8 @@
     "test:docs-markdown": "pnpm dlx ts-node ./mdx/utils/docs.test.ts",
     "test:redirects": "node --test ./redirects.test.mjs",
     "preinstall": "npx only-allow pnpm",
-    "test:consent": "pnpm dlx tsx --test ./utils/consent.test.ts"
+    "test:consent": "pnpm dlx tsx --test ./utils/consent.test.ts",
+    "test:attribution-params": "pnpm dlx tsx --test ./utils/v1/attributionParams.test.ts"
   },
   "dependencies": {
     "@algolia/autocomplete-core": "1.7.4",
