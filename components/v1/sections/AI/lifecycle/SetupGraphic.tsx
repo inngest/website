@@ -20,6 +20,8 @@ const CODE = `export const analyzeDoc = inngest.createFunction(
   { event: 'doc.uploaded' },
   async ({ event, step }) => { ... }
 )`;
+// For the hidden text copy of this tab in Lifecycle.tsx.
+export const SETUP_CODE = CODE;
 
 export default function SetupGraphic() {
   return (
@@ -82,7 +84,10 @@ function CodeSnippet() {
       className="font-v1Mono leading-[1.7] text-v1-frost"
       style={{ fontSize: FS_CODE }}
     >
-      {done ? <ColorizedCode /> : visible}
+      {/* Full snippet as text for crawlers; the typed version below starts
+          empty. Screen readers get the graphic's aria-label (role="img"). */}
+      <span className="sr-only">{CODE}</span>
+      <span aria-hidden="true">{done ? <ColorizedCode /> : visible}</span>
       {!done && (
         <span
           aria-hidden="true"

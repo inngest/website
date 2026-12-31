@@ -22,6 +22,8 @@ const CODE = `createFunction({
   throttle:    { limit: 100, period: '1m' },
   priority:    { run: 'event.data.plan == "pro"' }
 }); // no custom rate-limit code required`;
+// For the hidden text copy of this tab in Lifecycle.tsx.
+export const SCALE_CODE = CODE;
 
 export default function ScaleGraphic() {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,7 +66,10 @@ export default function ScaleGraphic() {
         className="absolute inset-x-[7%] top-[44%] font-v1Mono leading-[1.6] text-v1-frost/85"
         style={{ fontSize: "clamp(13px, 1.7cqw, 17px)" }}
       >
-        {done ? <ColorizedCode /> : visible}
+        {/* Full snippet as text for crawlers; the typed version below starts
+            empty. Screen readers get the graphic's aria-label (role="img"). */}
+        <span className="sr-only">{CODE}</span>
+        <span aria-hidden="true">{done ? <ColorizedCode /> : visible}</span>
         {!done && (
           <span
             aria-hidden="true"

@@ -300,6 +300,10 @@ function Typewriter({
   // `flat` is a moderately expensive O(n) scramble of the input
   // tuples; memoise so the per-tick re-render doesn't rebuild it.
   const flat = useMemo(() => flattenLines(lines), [lines]);
+  const fullText = useMemo(
+    () => lines.map((line) => line.map(([text]) => text).join("")).join("\n"),
+    [lines]
+  );
   // +1 so the caret has a slot past the last character to blink in.
   const total = flat.length + 1;
   const [visible, setVisible] = useState(0);
@@ -412,7 +416,10 @@ function Typewriter({
       className="min-w-0 flex-1 whitespace-pre-wrap break-words font-v1Mono leading-[1.55] text-v1-frost"
       style={{ fontSize }}
     >
-      {lineNodes}
+      {/* The full snippet as text, so it's in the server-rendered HTML for
+          crawlers and screen readers. The animation below starts empty. */}
+      <span className="sr-only">{fullText}</span>
+      <div aria-hidden="true">{lineNodes}</div>
     </pre>
   );
 }
