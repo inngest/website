@@ -72,3 +72,9 @@ For a direct equality on one field, use `match: "data.reminderId"` instead of `i
 
 - A function can listen for up to five cancellation events.
 - Cancellation takes effect between steps. It can stop the reminder while the run sleeps, but it cannot interrupt a `step.run` that has already begun sending it.
+
+## Timing of cancellation
+
+Cancellation is anchored to the moment a run is *scheduled*, not the moment its trigger was received: a cancellation event is only applied if it was received *after* the run was scheduled. A cancellation event that Inngest receives before the run is scheduled — for example, one sent immediately after the trigger while the run is still being queued — is ignored, and the function runs to completion.
+
+This window is usually milliseconds wide, but queueing or slow event persistence can widen it. Sending systems cannot observe when a run is scheduled, so a cancellation sent very shortly after its trigger can in rare cases land within this window and be skipped.
