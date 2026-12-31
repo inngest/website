@@ -15,7 +15,7 @@ export const AGENT_SETUP = {
   claudePluginInstall: "claude plugin install inngest@anthropic-plugin-directory",
   claudeDevMcpAdd:
     "claude mcp add --transport http inngest-dev http://127.0.0.1:8288/mcp",
-  skillsInstall: "npx skills add inngest/inngest-skills",
+  skillsInstall: "npx skills add inngest/inngest-skills -y",
   openApiSpecUrl: "https://api-docs.inngest.com/api-specs/v2.json",
 } as const;
 
