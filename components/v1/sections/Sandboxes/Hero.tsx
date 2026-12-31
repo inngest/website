@@ -524,6 +524,14 @@ export default function Hero() {
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <div className="border-b border-v1-subtle lg:border-b-0 lg:border-r">
               <CodePane key={chapter.id} chapter={chapter} steps={steps} />
+              {/* The other chapters' code as plain text, hidden, so it's in
+                  the server-rendered HTML for crawlers and agents. */}
+              {CHAPTERS.filter((c) => c.id !== chapter.id).map((c) => (
+                <div key={c.id} hidden>
+                  <div>{c.file}</div>
+                  <pre>{c.code.map((line) => line.text).join("\n")}</pre>
+                </div>
+              ))}
             </div>
             <div className="relative" style={{ minHeight: frameH }}>
               {/* Placeholder until the frame has painted. */}

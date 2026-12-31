@@ -8,9 +8,13 @@ import { WipeLabel } from "@/components/v1/sections/shared/WipeLabel";
 import { tweens, V1_CYCLE_MS } from "@/utils/v1/springs";
 import { cn } from "@/utils/v1/cn";
 import Section from "@/components/v1/sections/shared/Section";
-import SetupGraphic from "@/components/v1/sections/AI/lifecycle/SetupGraphic";
+import SetupGraphic, {
+  SETUP_CODE,
+} from "@/components/v1/sections/AI/lifecycle/SetupGraphic";
 import ReliabilityGraphic from "@/components/v1/sections/AI/lifecycle/ReliabilityGraphic";
-import ScaleGraphic from "@/components/v1/sections/AI/lifecycle/ScaleGraphic";
+import ScaleGraphic, {
+  SCALE_CODE,
+} from "@/components/v1/sections/AI/lifecycle/ScaleGraphic";
 import ObserveGraphic from "@/components/v1/sections/AI/lifecycle/ObserveGraphic";
 
 /**
@@ -41,6 +45,8 @@ interface Tab {
   body: ReactNode;
   ctaLabel: string;
   ctaHref: string;
+  /** Code shown in the graphic, for the hidden text copy of the tab. */
+  code?: string;
   /**
    * Code-rendered illustration for this tab. Replaces the raster
    * /assets/v1/lifecycle/N.webp images so the chrome stays crisp at
@@ -61,6 +67,7 @@ const TABS: Tab[] = [
     body: "Install the SDK.\nServe one HTTP endpoint.\nWrap any async function.",
     ctaLabel: "Quick Start",
     ctaHref: "/docs/getting-started/python-quick-start",
+    code: SETUP_CODE,
     graphic: <SetupGraphic />,
   },
   {
@@ -91,6 +98,7 @@ const TABS: Tab[] = [
     body: "Per-user concurrency limits, global throttles, and priority queuing for premium tiers — all in config. One user's burst can't exhaust your rate limits for everyone else.",
     ctaLabel: "Flow Control Docs",
     ctaHref: "/docs/durable-execution/flow-control",
+    code: SCALE_CODE,
     graphic: <ScaleGraphic />,
   },
   {
@@ -216,6 +224,9 @@ export default function Lifecycle() {
           <TabBody tab={tab} />
         </motion.div>
       </AnimatePresence>
+      {TABS.filter((t) => t.id !== tab.id).map((t) => (
+        <HiddenTabBody key={t.id} tab={t} />
+      ))}
     </Section>
   );
 }
@@ -412,6 +423,29 @@ function TabBody({ tab }: { tab: Tab }) {
           {tab.ctaLabel}
         </ButtonLink>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A text-only copy of a tab that isn't showing, hidden, so its copy and code
+ * are in the server-rendered HTML for crawlers and agents. The animated
+ * graphic only renders for the active tab.
+ */
+function HiddenTabBody({ tab }: { tab: Tab }) {
+  return (
+    <div
+      role="tabpanel"
+      id={`lifecycle-panel-${tab.id}`}
+      aria-labelledby={`lifecycle-tab-${tab.id}`}
+      hidden
+    >
+      <h3>{tab.title}</h3>
+      <p>{tab.body}</p>
+      {tab.code && <pre>{tab.code}</pre>}
+      <ButtonLink href={appendRef(tab.ctaHref, "ai")} variant="primary">
+        {tab.ctaLabel}
+      </ButtonLink>
     </div>
   );
 }
