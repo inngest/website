@@ -35,15 +35,11 @@ import { image } from "inngest/experimental";
 
 await step.sandbox.create("build", {
   name: "build",
-  vcpu: 2,
-  memoryMb: 2048,
   from: image.inngest("base"),
 });
 
 await step.sandbox.create("custom", {
   name: "custom",
-  vcpu: 2,
-  memoryMb: 2048,
   from: image.custom("my-image:v1"),
 });
 ```
@@ -128,5 +124,7 @@ Fresh Sandboxes accept 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per 
 | 4 | 4096, 8192, 16384 |
 | 8 | 8192, 16384, 32768 |
 | 16 | 16384, 32768, 65536 |
+
+Set both `vcpu` and `memoryMb`, or omit both. Omitting both gives the largest default your plan allows: 2 vCPU / 2048 MiB on paid plans and 1 vCPU / 1024 MiB for free accounts that have Sandbox access. Your plan caps the size (see [limits](/docs/sandboxes/limits)), and a larger size returns `403 sandbox_size_limit_exceeded`.
 
 Other sizes are not available. The API does not accept a size profile name. A snapshot clone inherits the snapshot's CPU and memory. Access or available capacity can still prevent a supported size from starting; missing capacity returns `503 compute_unavailable`.

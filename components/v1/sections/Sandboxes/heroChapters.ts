@@ -52,7 +52,7 @@ export const CHAPTERS: readonly Chapter[] = [
         step: "create-sandbox",
       },
       { text: '      "create-sandbox",', step: "create-sandbox" },
-      { text: "      { vcpu: 2, memoryMb: 2048 },", step: "create-sandbox" },
+      { text: '      { name: "demo" },', step: "create-sandbox" },
       { text: "    );", step: "create-sandbox" },
       {
         text: "    const sandbox = await created.waitUntilRunning(",
@@ -97,7 +97,7 @@ export const CHAPTERS: readonly Chapter[] = [
         step: "create-sandbox",
       },
       { text: '      "create-sandbox",', step: "create-sandbox" },
-      { text: "      { vcpu: 2, memoryMb: 2048 },", step: "create-sandbox" },
+      { text: '      { name: "demo" },', step: "create-sandbox" },
       { text: "    );", step: "create-sandbox" },
       {
         text: "    const sandbox = await created.waitUntilRunning(",

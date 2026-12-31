@@ -29,9 +29,9 @@ When a Sandbox operation fails, find its step in the run trace or inspect the di
 
 ## Create rejects a size or cannot place the Sandbox
 
-**Check:** A fresh beta Sandbox accepts 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU (for example `2 / 2048`, `2 / 4096`, or `2 / 8192`). Other sizes return `400 invalid_field_format`. A supported size can still fail when no matching capacity is available. That returns `503 compute_unavailable`, the same code as any other temporary compute or storage availability failure.
+**Check:** A fresh beta Sandbox accepts 1, 2, 4, 8, or 16 vCPU with 1, 2, or 4 GiB of memory per vCPU (for example `2 / 2048`, `2 / 4096`, or `2 / 8192`). Other sizes return `400 invalid_field_format`. Your plan caps the size (see [limits](/docs/sandboxes/limits)), and a larger size returns `403 sandbox_size_limit_exceeded`. Omitting both `vcpu` and `memoryMb` gives the largest default your plan allows: 2 vCPU / 2048 MiB on paid plans and 1 vCPU / 1024 MiB for free accounts that have Sandbox access. A supported size can still fail when no matching capacity is available. That returns `503 compute_unavailable`, the same code as any other temporary compute or storage availability failure.
 
-**Fix:** Correct an unsupported size. For `compute_unavailable`, retry later or use another supported size. If Create returned an unconfirmed availability failure, reuse the **same active name and configuration** rather than making a second named Sandbox. Do not claim a placement time from the SDK’s readiness wait.
+**Fix:** Correct an unsupported size. For `sandbox_size_limit_exceeded`, choose a size your plan allows, omit the size, or [upgrade your plan](https://app.inngest.com/billing/plans). For `compute_unavailable`, retry later or use another supported size. If Create returned an unconfirmed availability failure, reuse the **same active name and configuration** rather than making a second named Sandbox. Do not claim a placement time from the SDK’s readiness wait.
 
 ## Create returns `409 sandbox_name_taken`
 
