@@ -34,7 +34,10 @@ const processOrder = inngest.createFunction(
 </CodeGroup>
 
 ## Keep useful context
-Include an order, customer, or request ID in structured fields. Use the run ID and trace to follow the execution path. Do not log secrets or full sensitive payloads. A logger that supports child loggers can add function, event, and run metadata automatically.
+Include an order, customer, or request ID in structured fields. Use the run ID and trace to follow the execution path. Do not log secrets or full sensitive payloads.
+
+If your logger implements `.child()`, the TypeScript v4 SDK passes `runID` and `eventName` to the child logger. It also passes `requestId` and `jobId` when they are available in the function context.
+
 ## Configure the logger
 Pass a logger to the Inngest client so functions receive it through `ctx.logger`. TypeScript v4 expects object-first structured logging. Wrap a string-first logger if needed. Route SDK internal logs separately with `internalLogger` when operational messages need a different destination.
 Use [Middleware](/docs/durable-execution/guides-and-advanced/middleware) for shared logging behavior across functions. Use run traces to inspect step timing and retries.

@@ -120,21 +120,22 @@ See the [Logging reference](/docs/reference/typescript/v4/logging) for more deta
 
 ## Enriched logs with function metadata
 
-If the logger library supports a child logger `.child()` implementation, the built-in middleware will utilize it to add function runtime metadata to your logs automatically:
+If your logger implements `.child()`, the built-in middleware passes run metadata to the child logger.
 
-- Function name
-- Event name
-- Run ID
+- `runID` and `eventName` for each function run
+- `requestId` and `jobId` when the corresponding values are available in the function context
 
 ```ts {{ title: "Example usage with Pino logger" }}
 await step.run("summarize-content", async ({ step, logger }) => {
   logger.info({ max_tokens: 1000 }, "Calling Claude");
 });
 ```
-```json {{ title: "Example log output" }}
-{"eventName":"inngest/function.invoked","functionName":"Summarize content via GPT-4",
-"level":"info","max_tokens":1000,"message":"Calling Claude",
-"runID":"01KB7YQXYNPEX3XB257A3RQDRX"}
+```json {{ title: "Example log fields" }}
+{
+  "runID": "01KB7YQXYNPEX3XB257A3RQDRX",
+  "eventName": "inngest/function.invoked",
+  "max_tokens": 1000
+}
 ```
 
 ## Loggers supported
