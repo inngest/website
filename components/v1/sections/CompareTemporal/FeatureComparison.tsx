@@ -994,6 +994,39 @@ export default function FeatureComparison() {
           })}
         </motion.div>
       </div>
+
+      {/* The other roles' comparisons, hidden, so their rows are in the
+          server-rendered HTML for crawlers and agents. */}
+      {PERSONAS.filter((p) => p.key !== persona.key).map((p) => (
+        <div key={p.key} hidden>
+          <h3>{p.label}</h3>
+          {p.categories.map((cat) => (
+            <table key={cat.key}>
+              <caption>{cat.label}</caption>
+              <thead>
+                <tr>
+                  <th>Feature</th>
+                  <th>Temporal</th>
+                  <th>Inngest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cat.rows.map((row) => (
+                  <tr key={row.feature}>
+                    <td>{row.feature}</td>
+                    <td>
+                      <RichCell cell={row.temporal} tone="dim" />
+                    </td>
+                    <td>
+                      <RichCell cell={row.inngest} tone="frost" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        </div>
+      ))}
     </Section>
   );
 }

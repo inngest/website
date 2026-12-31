@@ -66,8 +66,8 @@ export default function ScaleGraphic() {
         className="absolute inset-x-[7%] top-[44%] font-v1Mono leading-[1.6] text-v1-frost/85"
         style={{ fontSize: "clamp(13px, 1.7cqw, 17px)" }}
       >
-        {/* Full snippet as text for crawlers and screen readers; the typed
-            version below starts empty. */}
+        {/* Full snippet as text for crawlers; the typed version below starts
+            empty. Screen readers get the graphic's aria-label (role="img"). */}
         <span className="sr-only">{CODE}</span>
         <span aria-hidden="true">{done ? <ColorizedCode /> : visible}</span>
         {!done && (

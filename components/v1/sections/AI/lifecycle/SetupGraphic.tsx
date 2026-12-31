@@ -84,8 +84,8 @@ function CodeSnippet() {
       className="font-v1Mono leading-[1.7] text-v1-frost"
       style={{ fontSize: FS_CODE }}
     >
-      {/* Full snippet as text for crawlers and screen readers; the typed
-          version below starts empty. */}
+      {/* Full snippet as text for crawlers; the typed version below starts
+          empty. Screen readers get the graphic's aria-label (role="img"). */}
       <span className="sr-only">{CODE}</span>
       <span aria-hidden="true">{done ? <ColorizedCode /> : visible}</span>
       {!done && (
